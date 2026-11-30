@@ -251,6 +251,8 @@ ol.refs-list li::marker { color: var(--muted); font-variant-numeric: tabular-num
 
 <p lang="en">The multi-stream residual contains two things: the share kept and the write factor at each step of the main stream (64 scalars), and the two extra streams. Training only the first, without the two extra streams, gets 49% of the whole gain (3.146). So about half of the gain comes from re-weighting the main stream, and the other half from the two extra streams.</p><p lang="zh">multi-stream residual 里有两样东西：主流上每一步的保留比例和写入倍数（64 个标量），以及旁边的两条流。只训练前一样、不设旁边两条流，拿到全部收益的 49%（3.146）。所以大约一半的收益来自对主流的重新加权，另一半来自旁边的两条流。</p>
 
+<p lang="en">The weight of these 384 scalars has to be read correctly. With the two extra streams switched on, the state passed between in-context layers goes from one stream of width 1,024 to three. The gain therefore comes from a change of architecture (a wider residual stream), and the scalars are the switch that turns it on gradually; it should not be read as "384 numbers are worth 0.05".</p><p lang="zh">要注意这 384 个标量的分量。打开旁边的两条流之后，in-context layer 之间传递的状态从 1,024 维变成了三条 1,024 维的流。所以这里的收益来自一次架构上的改动（更宽的 residual stream），标量只是把它逐步打开的开关；不能理解成“384 个数本身值 0.05”。</p>
+
 <p lang="en">So at this scale the experiment says the following: starting from an interpreter that computes plain GPT-2, gradient descent on the 384 scalars of the multi-stream residual turns it on and lowers the loss by about 0.05.</p><p lang="zh">所以在这个规模上，这个实验说明的是：从一个计算普通 GPT-2 的解释器出发，对 multi-stream residual 的 384 个标量做梯度下降，会把它打开，并使 loss 降低约 0.05。</p>
 
 <h3 id="residual-stream"><span lang="en">What the trained residual stream looks like</span><span lang="zh">训练出来的 residual stream 是什么样子</span></h3>
