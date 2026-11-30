@@ -169,7 +169,7 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: now
 </div>
 
 <h2>1. 记号</h2>
-<p>词表大小为 $V$，隐藏维度 $d = 1024$。冻结的 in-context LLM 记作 $p_W(\,\cdot \mid \text{前文})$，它的权重是</p>
+<p>词表大小为 $V = 50{,}304$（GPT-2 的 50,257 个 token，加上 47 个补齐用的空行），隐藏维度 $d = 1024$。冻结的 in-context LLM 记作 $p_W(\,\cdot \mid \text{前文})$，它的权重是</p>
 $$W = (E,\; U,\; b,\; \Theta).$$
 <ul>
 <li>$E \in \mathbb{R}^{V \times d}$：in-context embedding。$E_v$ 是 token $v$ 的那一行。</li>
@@ -177,7 +177,7 @@ $$W = (E,\; U,\; b,\; \Theta).$$
 <li>$b \in \mathbb{R}^{V}$：unembedding 的偏置。</li>
 <li>$\Theta$：其余全部 in-context weights（16 个 in-context layer）。</li>
 </ul>
-<p>in-context LLM 对 token $v$ 的打分是 $\langle h, U_v\rangle + b_v$，其中 $h$ 是最后一层的 hidden state。$E$ 和 $U$ 是两张独立的表。</p>
+<p>in-context LLM 对 token $v$ 的打分是 $\langle h, U_v\rangle + b_v$，其中 $h$ 是最后一层之后、经过最后一个 LayerNorm 的 hidden state。$E$ 和 $U$ 是两张独立的表。</p>
 
 <h2>2. 一个样本</h2>
 <p>从语料里取连续的 1,025 个 token $x_1, \dots, x_{1025}$，分成两段：</p>
@@ -223,7 +223,7 @@ $$L_Q(W^{\circ}) = 4.27 .$$
 <h3>(c) 抹掉，然后微调这 16 个 token 的行</h3>
 <p>对每个样本单独解下面的问题。可训练的变量只有 $\theta$，其余 in-context weights 全部冻结。训练数据只有这一段文本 $S$。</p>
 $$\min_{\theta}\;\; L_S\bigl(W^{\circ}[\theta]\bigr) \;+\; \lambda\, R(\theta),$$
-<p>其中 $R$ 把这些行拉向它们的初始值：</p>
+<p>其中 $R$ 把 $E_v$ 和 $U_v$ 拉向它们的初始值。偏置 $b_v$ 也被优化，但不加这一项：</p>
 $$R(\theta) = \sum_{v \in A} \left[ \frac{\lVert E_v - E^{\circ}_v\rVert^2}{d\,\sigma_E^2} + \frac{\lVert U_v - U^{\circ}_v\rVert^2}{d\,\sigma_U^2} \right].$$
 <p>从 $\theta^{\circ}$ 出发，用 Adam 走 $K$ 步，学习率为 $\eta$。每一步都是在同一段 $S$ 上的全量梯度。得到 $\theta_K$ 之后，报告</p>
 $$L_Q\bigl(W^{\circ}[\theta_K]\bigr) = 3.67 .$$
@@ -231,7 +231,7 @@ $$L_Q\bigl(W^{\circ}[\theta_K]\bigr) = 3.67 .$$
 <p>用一句话说：这就是“把这段文本当训练集，只微调这 16 个 token 的 embedding 和 unembedding 行”，也就是给 LLM 加新词时最常见的做法。</p>
 
 <h3>(d) 抹掉，由更新网络写回</h3>
-<p>更新网络 $g_\psi$ 是一个 3 层 transformer，参数 $\psi$ 约 3,540 万个。按通常的叫法它是一个 hypernetwork。它是一个映射：</p>
+<p>更新网络 $g_\psi$ 是一个 3 层 transformer，宽度 1,024，参数 $\psi$ 约 3,540 万个。按通常的叫法它是一个 hypernetwork。它是一个映射：</p>
 $$\hat\theta \;=\; g_\psi\bigl(S,\, A,\, W^{\circ}\bigr).$$
 <p>报告的是</p>
 $$L_Q\bigl(W^{\circ}[\hat\theta]\bigr) = 3.36 .$$
@@ -241,17 +241,23 @@ $$\min_{\psi}\;\; \mathbb{E}_{(S,Q),\,A,\,z}\; \Bigl[\, L_Q\bigl(W^{\circ}\bigl[
 <p>期望取自训练语料里的样本，每个样本重新抽 $A$ 和 $z$。梯度从 $L_Q$ 出发，经过冻结的 in-context LLM 在 $Q$ 上的计算传回 $\hat\theta$，再传到 $\psi$。$W$ 始终不更新。训练 30,000 步，每步 64 个样本。</p>
 <p>$g_\psi$ 的输入是：</p>
 <ul>
-<li>在 $S$ 的每个位置 $t$：token $x_t$ 当前的 embedding 行；in-context LLM（权重为 $W^{\circ}$）读 $S$ 时在位置 $t$ 和 $t-1$ 的最后一层 hidden state；它在位置 $t-1$ 对下一个 token 的预测分布 $\pi_{t-1} \in \mathbb{R}^{V}$，以 $\pi_{t-1}^{\top} E$ 和 $\pi_{t-1}^{\top} U$ 这两个向量的形式给出。</li>
-<li>对 $A$ 中的每个 token $v$：它当前的行 $(E^{\circ}_v, U^{\circ}_v, b^{\circ}_v)$ 和一个随机编码。同一个编码也加在 $S$ 中 $x_t = v$ 的那些位置上，用来标明“哪些位置是这个 token”。</li>
+<li>在 $S$ 的每个位置 $t$：token $x_t$ 当前的 embedding 行；in-context LLM（权重为 $W^{\circ}$）读 $S$ 时在位置 $t$ 和 $t-1$ 的最后一层 hidden state；它在位置 $t-1$ 对下一个 token 的预测分布 $\pi_{t-1} \in \mathbb{R}^{V}$，以 $\pi_{t-1}^{\top} E^{\circ}$ 和 $\pi_{t-1}^{\top} U^{\circ}$ 这两个向量的形式给出。注意这里用的是抹掉之后的表 $E^{\circ}$、$U^{\circ}$：如果用原来的表，被抹掉的 token 的真实行会通过 $\pi$ 泄露给更新网络。在 $t = 1$ 没有前一个位置，这几项取零向量。</li>
+<li>对 $A$ 中的每个 token $v$：它当前的行 $(E^{\circ}_v, U^{\circ}_v, b^{\circ}_v)$ 和一个随机编码。同一个编码也加在 $S$ 中 $x_t = v$ 的那些位置上，用来标明“哪些位置是这个 token”。在 $g_\psi$ 的输入序列里，每个 $v$ 占两个位置：一个放 $E^{\circ}_v$，一个放 $U^{\circ}_v$ 和 $b^{\circ}_v$。</li>
+</ul>
+<p>另外三个实现细节：</p>
+<ul>
+<li>注意力的方向。$S$ 的 768 个位置之间是因果注意力，并且看不到那些行的位置。行的位置可以看到 $S$ 的全部位置，也可以互相看到。</li>
+<li>尺度。所有 $E$ 空间的向量在输入时除以 $\sigma_E$，$U$ 空间的除以 $\sigma_U$，输出时再乘回去。</li>
+<li>输出的是增量。$g_\psi$ 输出 $(\Delta E_v, \Delta U_v, \Delta b_v)$，加到 $(E^{\circ}_v, U^{\circ}_v, b^{\circ}_v)$ 上得到 $\hat\theta$。输出层初始化为零，所以训练开始时 $\hat\theta = \theta^{\circ}$。</li>
 </ul>
 <p>所以 $g_\psi$ 被告知了 $A$ 是哪 16 个 token。</p>
 
 <h3>(e) 抹掉，然后把文本接在前面一起读</h3>
-<p>不改那 16 行。为了让这种做法有同样多的可训练参数，给 in-context LLM 所有层的矩阵加一组低秩增量 $\Delta_\phi$（LoRA，秩 120，$\phi$ 约 3,540 万个参数），训练目标是</p>
+<p>不改那 16 行。为了让这种做法有同样多的可训练参数，给 $\Theta$ 里的矩阵加一组低秩增量 $\Delta_\phi$（LoRA，秩 120，$\phi$ 约 3,540 万个参数）。具体是 16 个 in-context layer 各自的 6 个矩阵，共 96 个。$E^{\circ}$、$U^{\circ}$、$b^{\circ}$ 不加增量。下面把加了增量的权重简写成 $W^{\circ} + \Delta_\phi$。训练目标是</p>
 $$\min_{\phi}\;\; \mathbb{E}\; \Bigl[\, L_{Q \mid S}\bigl(W^{\circ} + \Delta_\phi\bigr) \Bigr],$$
 <p>同样训练 30,000 步。报告的是</p>
 $$L_{Q \mid S}\bigl(W^{\circ} + \Delta_\phi\bigr) = 3.27 .$$
-<p>这一边没有被告知 $A$。</p>
+<p>这一边没有被告知 $A$。训练了两次，种子不同，结果是 3.272 和 3.270。</p>
 
 <h3>(f) 两者一起</h3>
 <p>用更新网络写出的行，同时把 $S$ 接在前面一起读。没有为这种组合做任何训练。</p>
@@ -292,7 +298,8 @@ $$L_{Q \mid S}\bigl(W^{\circ}[\hat\theta]\bigr) = 3.19 .$$
 <h2>7. 目前的不足</h2>
 <ul>
 <li>(c) 的网格里，最好的 $\lambda = 0.1$ 落在网格的最小值上，更小的值（包括 $\lambda = 0$）还没有试，所以 3.67 可能还能再低一点。补充的实验在排队。</li>
-<li>(d) 被告知了 $A$，(e) 没有。不告知 $A$ 的更新网络正在训练。</li>
+<li>(d) 被告知了 $A$，(e) 没有。不告知 $A$ 的更新网络已经训练完：把文本里出现的所有 token（最多 512 个）的行都交给它，由它自己决定改哪些。它用的是另一批评估样本，那批样本上没抹掉是 3.35，抹掉不处理是 4.34。在无关的测试文本上它达到 3.42，修复了 92% 的损伤。在原来的测试段上它达到 3.31，比没抹掉的 3.37 还低，因为它同时也把已知 token 的行朝这段文本调了一点。</li>
+<li>样本是从语料里连续截取的，71% 的评估样本跨过了文档边界。只在单篇文档内取样的版本，更新网络修复 95%。</li>
 <li>in-context LLM 是我们自己训练的 3.06 亿参数模型。在公开的预训练模型上的重复正在进行。</li>
 </ul>
 
@@ -305,16 +312,16 @@ $$L_{Q \mid S}\bigl(W^{\circ}[\hat\theta]\bigr) = 3.19 .$$
 <thead><tr><th>段</th><th>里面放什么</th><th>大小</th></tr></thead>
 <tbody>
 <tr><td>token 编号码</td><td>这个位置的 token 是第几号（只有文本位置用）</td><td>$2n$ 个数</td></tr>
-<tr><td>位置编号码</td><td>这是文本的第几个位置（只有文本位置用）</td><td>几十个数</td></tr>
+<tr><td>位置编号码</td><td>这是文本的第几个位置</td><td>几十个数</td></tr>
 <tr><td>一行 in-context weights</td><td>某个矩阵的一行（只有权重位置用）</td><td>上千个数</td></tr>
-<tr><td>行号码</td><td>这是哪张表的第几行（只有权重位置用）</td><td>几十个数</td></tr>
+<tr><td>行号码</td><td>这是哪张表的第几行</td><td>几十个数</td></tr>
 <tr><td>工作区</td><td>outer LLM 运行时放 in-context LLM 的 hidden state 和中间结果</td><td>其余坐标</td></tr>
 </tbody></table>
 
 <h3>编号的二进制码</h3>
 <p>把一个编号 $v$ 写成 $n$ 位二进制 $v = \sum_{k=1}^{n} \beta_k 2^{k-1}$，$\beta_k \in \{0, 1\}$。它的码是 $2n$ 个 $\pm 1$：</p>
 $$c(v) = \bigl(s_1, \dots, s_n,\; -s_1, \dots, -s_n\bigr), \qquad s_k = 2\beta_k - 1 .$$
-<p>例子：词表只有 8 个 token 时 $n = 3$。5 号 token 的二进制是 101，所以 $c(5) = (+1, -1, +1,\; -1, +1, -1)$。</p>
+<p>例子：词表有 16 个 token 时 $n = 4$。5 号 token 从低位到高位是 1、0、1、0，所以 $c(5) = (+1, -1, +1, -1,\; -1, +1, -1, +1)$。（实现里 $n$ 总是取偶数，GPT-2 的词表用 $n = 16$。）</p>
 <p>两个码的内积只在编号相同时最大：</p>
 $$\langle c(u), c(v)\rangle \;=\; 2n - 4 \cdot \#\{\,k : u \text{ 和 } v \text{ 的第 } k \text{ 位不同}\,\}.$$
 <p>所以 $u = v$ 时内积是 $2n$，$u \ne v$ 时至多是 $2n - 4$。</p>
@@ -324,7 +331,8 @@ $$\langle c(u), c(v)\rangle \;=\; 2n - 4 \cdot \#\{\,k : u \text{ 和 } v \text{
 <p>所以 outer embedding 只告诉 outer LLM“这是第几号 token”。它不含这个 token 的意思。</p>
 
 <h3>权重位置：直接给向量</h3>
-<p>prompt 里放 in-context weights 的那些位置不经过 outer embedding。每个位置直接是一个实数向量：在“一行 in-context weights”那一段放这一行的数值，在“行号码”那一段放一个码，说明这是哪张表的第几行。对 in-context embedding 的第 $u$ 行，这个码就是 $c(u)$。</p>
+<p>prompt 里放 in-context weights 的那些位置不经过 outer embedding。每个位置直接是一个实数向量：在“一行 in-context weights”那一段放这一行的数值，“行号码”那一段是一个码，说明这是哪张表的第几行。对 in-context embedding 的第 $u$ 行，这个码就是 $c(u)$。</p>
+<p>行号码和位置编号码不需要从外面给：权重在 prompt 里的排列是固定的，所以这两种码写在 outer LLM 的位置嵌入（outer positional embedding）里，同样由程序填好。只有更新网络新写出的行是例外，它们的行号码随输入一起给。</p>
 
 <h3>第一个 outer layer 用注意力查表</h3>
 <p>文本位置上是 token $v$。一个 outer attention head 做下面的事：</p>
@@ -336,7 +344,7 @@ $$\langle c(u), c(v)\rangle \;=\; 2n - 4 \cdot \#\{\,k : u \text{ 和 } v \text{
 <p>注意力权重是</p>
 $$\alpha_u = \frac{\exp\bigl(\beta \langle c(v), c(u)\rangle\bigr)}{\sum_{u'} \exp\bigl(\beta \langle c(v), c(u')\rangle\bigr)} ,$$
 <p>$\beta$ 足够大时，$\alpha_v \approx 1$，其余接近 0。这个 head 的输出就是 $\sum_u \alpha_u E_u \approx E_v$：它把 in-context embedding 的第 $v$ 行抄进了这个文本位置的 outer residual stream。</p>
-<p>从这一步之后，outer residual stream 里带的就是 in-context LLM 的 hidden state，后面的 outer layer 一层一层地执行 in-context layer 的计算。输出端同理：in-context unembedding 也在 prompt 里，outer LLM 用注意力算出 hidden state 与各行 $U_u$ 的内积，得到 in-context LLM 的 logits。</p>
+<p>从这一步之后，outer residual stream 里带的就是 in-context LLM 的 hidden state，后面的 outer layer 一层一层地执行 in-context layer 的计算。输出端的 in-context unembedding 也在 prompt 里，outer LLM 同样用注意力读它，算出 $\langle h, U_u\rangle + b_u$，得到 in-context LLM 的 logits。这里的注意力不是上面那种“只看一行”的查表：要得到的是内积的数值，所以用的是另一种构造（几个 head 以很小的角度去读，再把结果组合起来消掉误差），细节见正文。</p>
 
 <div class="def">
 <p><span class="tag">一句话。</span>outer embedding 只负责报编号。token 的意思存在 in-context embedding 里，由 outer LLM 用注意力到 prompt 里查出来。所以同一个 outer LLM 换一个 prompt，就能运行另一个 in-context LLM。</p>
