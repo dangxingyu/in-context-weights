@@ -158,7 +158,7 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: now
 <tr><td><a href="#partA">第一部分</a></td><td>学会 16 个不认识的 token（只改 in-context embedding 和 in-context unembedding 的行）</td><td>已完成，作为说明机制的小例子</td></tr>
 <tr><td><a href="#partB">第二部分</a></td><td>把一段文本写进每一层的矩阵</td><td>已完成</td></tr>
 <tr><td><a href="#partC">第三部分</a></td><td>两个诊断实验：误差信号有没有用；这种写入最多能装多少</td><td>已完成</td></tr>
-<tr><td><a href="#partD">第四部分</a></td><td>现实任务：公开模型读新材料，先量空间</td><td>第一阶段完成，第二阶段在测</td></tr>
+<tr><td><a href="#partD">第四部分</a></td><td>现实任务：公开模型读新材料，先量空间</td><td>两个阶段都已完成</td></tr>
 <tr><td><a href="#partE">第五部分</a></td><td>计划中的主实验：用一次前向读取完成微调</td><td>计划，尚未训练</td></tr>
 <tr><td><a href="#appendix">附录</a></td><td>outer embedding 是怎么实现的</td><td></td></tr>
 </tbody></table>
@@ -470,13 +470,59 @@ $$L_W(T \mid O,\, C).$$
 </tbody></table>
 <p>词频缓存在每一行都只比 (1) 低 0.01 以内，表里省略。从 $H = 4{,}096$ 到 $16{,}384$，检索拿不到的那部分变成原来的 2 到 4 倍。</p>
 
-<h2>D5. 这张表目前的不足</h2>
+<h2>D5. 第二阶段：更长的材料，以及“多轮微调”这个对手</h2>
+<p>第二阶段在第一阶段的基础上改了四处，全部重新测量：</p>
 <ul>
-<li>(4) 的学习率在多数行选到了网格的最小值，arXiv 和 OCaml 两行没有试更小的值。所以 (4)、(5) 可能还能更低，“留下的空间”是上界。</li>
-<li>代码来源的“无关文档”是同一种语言的另一个仓库，不能代表对一般文本的影响。</li>
-<li>只到 $H = 16{,}384$。更长的材料、按子领域和时间组织的 arXiv 来源、以及“多轮微调能到多少”正在测。</li>
-<li>in-context LLM 的原生窗口是 32,768 个 token。超过它之后 (6) 不再是有效的上限。</li>
-<li>仓库级代码补全的公开测试集在这个规模上分辨不出各方法：(6) 只把下一行的完全匹配率从 15.0% 提到 18.8%，而 160 个样本的标准误差约 3 个百分点。</li>
+<li>dynamic evaluation 的学习率网格向下扩到 $10^{-6}$，不再选在网格边缘。</li>
+<li>检索可以取 6 个或 12 个片段，在调参样本上选。</li>
+<li>“不伤害其他文本”的限制改成两条同时满足：同一类来源的另一个文档，以及一段无关的普通英文文本，损失上升都不超过 0.01。</li>
+<li>新增一种做法 (7)，见下。</li>
+</ul>
+<h3>(7) 多轮微调</h3>
+<p>把 $O$ 当训练集，训练 3 轮。两种形式：只训练每层两个输出矩阵上的低秩增量（LoRA，秩 64），或者训练全部权重。两种都加了向原权重回拉的正则，强度在调参样本上选，并满足上面的两条限制。训练完之后报告 $L_{W'}(T \mid C)$，也报告与检索合用的结果。它回答的问题是：用梯度把材料写进权重，最多能到哪里。</p>
+<p>这一阶段的样本和第一阶段不是同一批（每类 12 个调参样本、48 个报告样本），所以绝对数值不能和 D4 逐格比较。</p>
+
+<h3>结果一：0.5B 的 in-context LLM，$H = 16{,}384$ 和 $32{,}768$</h3>
+<table class="small">
+<thead><tr><th>来源</th><th>$H$</th><th>(1) 不用</th><th>(3) 检索</th><th>(5) 检索 + dyn. eval.</th><th>检索 + 全量微调</th><th>(6) 全部接上</th><th>留下的空间</th></tr></thead>
+<tbody>
+<tr><td>一篇 arXiv 论文</td><td class="num">16k</td><td class="num">1.21</td><td class="num">1.12</td><td class="num">1.09</td><td class="num">1.08</td><td class="num">1.02</td><td class="num">0.07</td></tr>
+<tr><td>一篇 arXiv 论文</td><td class="num">32k</td><td class="num">1.21</td><td class="num">1.11</td><td class="num">1.08</td><td class="num">1.06</td><td class="num">0.97</td><td class="num">0.10</td></tr>
+<tr><td>OCaml 仓库</td><td class="num">16k</td><td class="num">1.01</td><td class="num">0.96</td><td class="num">0.96</td><td class="num">0.96</td><td class="num">0.92</td><td class="num">0.04</td></tr>
+<tr><td>OCaml 仓库</td><td class="num">32k</td><td class="num">1.01</td><td class="num">0.90</td><td class="num">0.89</td><td class="num">0.88</td><td class="num">0.81</td><td class="num">0.08</td></tr>
+<tr><td>Python 仓库</td><td class="num">16k</td><td class="num">1.19</td><td class="num">1.16</td><td class="num">1.15</td><td class="num">1.15</td><td class="num">1.13</td><td class="num">0.02</td></tr>
+<tr><td>Python 仓库</td><td class="num">32k</td><td class="num">1.19</td><td class="num">1.16</td><td class="num">1.14</td><td class="num">1.14</td><td class="num">1.09</td><td class="num">0.05</td></tr>
+</tbody></table>
+<p>读法：</p>
+<ul>
+<li>“检索 + 全量微调”和“检索 + dynamic evaluation”几乎一样，最多相差 0.01。也就是说，在不伤害其他文本的限制下，多轮微调并不比只读一遍的 dynamic evaluation 强。只训练低秩增量的那种微调在每一行都不如 dynamic evaluation，表里省略。</li>
+<li>“留下的空间”从 16k 到 32k 变成 1.5 到 2.2 倍。这部分只有把材料全部接在前面才拿得到，现有的梯度类做法都拿不到。</li>
+</ul>
+
+<h3>结果二：1.5B 的 in-context LLM，三种组织 arXiv 材料的方式</h3>
+<table class="small">
+<thead><tr><th>窗口外的材料</th><th>$H$</th><th>(1) 不用</th><th>(3) 检索</th><th>(5) 检索 + dyn. eval.</th><th>检索 + 全量微调</th><th>(6) 全部接上</th></tr></thead>
+<tbody>
+<tr><td>同一个子领域里更早的论文</td><td class="num">16k</td><td class="num">1.70</td><td class="num">1.71</td><td class="num">1.71</td><td class="num">1.71</td><td class="num">1.71</td></tr>
+<tr><td>同一个子领域里更早的论文</td><td class="num">130k</td><td class="num">1.70</td><td class="num">1.71</td><td class="num">1.71</td><td class="num">1.71</td><td class="num">超出窗口</td></tr>
+<tr><td>同一个研究组更早的论文</td><td class="num">16k</td><td class="num">1.44</td><td class="num">1.35</td><td class="num">1.35</td><td class="num">1.34</td><td class="num">1.30</td></tr>
+<tr><td>同一个研究组更早的论文</td><td class="num">64k</td><td class="num">1.44</td><td class="num">1.29</td><td class="num">1.26</td><td class="num">1.27</td><td class="num">超出窗口</td></tr>
+<tr><td>同一篇论文的前文</td><td class="num">16k</td><td class="num">1.06</td><td class="num">1.00</td><td class="num">0.99</td><td class="num">0.99</td><td class="num">0.93</td></tr>
+<tr><td>同一篇论文的前文</td><td class="num">32k</td><td class="num">1.06</td><td class="num">0.97</td><td class="num">0.96</td><td class="num">0.95</td><td class="num">0.86</td></tr>
+</tbody></table>
+<p>读法：</p>
+<ul>
+<li>同一个子领域的论文没有用，读到 13 万 token 也一样。</li>
+<li>同一个研究组更早的论文有用，而且越长越有用：64k 时检索带来 0.14，再加 dynamic evaluation 到 0.18。这是一个不依赖单篇长文档的真实来源。</li>
+<li>这个 LLM 的位置编码标称支持 131,072 个 token，但实测超过 32,768 之后损失变差（在连续的普通文本上，64k 时差 0.07，130k 时差 0.47）。所以超过 32k 时“全部接上”不能当上限，表里写“超出窗口”。只把最近的 32k 接上，在“研究组”那一行 64k 处是 1.19。</li>
+</ul>
+
+<h2>D6. 目前的不足</h2>
+<ul>
+<li>第二阶段的记录还没有经过审计逐条核对。</li>
+<li>第二阶段每类只有 48 个报告样本（1.5B 上是 32 个），0.01 量级的差别不能当真。</li>
+<li>代码仓库只按“2025 年新建、非 fork”筛选，排除不了把旧代码重新上传的情况。</li>
+<li>仓库级代码补全的公开测试集分辨不出各方法，已放弃：在 1.5B 的代码模型上，检索把下一行的完全匹配率从 20.5% 提到 25.5%，全部接上是 28.5%，200 个样本的标准误差约 3 个百分点。</li>
 </ul>
 
 <div class="part" id="partE"><span>第五部分</span>计划中的主实验：用一次前向读取完成微调</div>
@@ -517,7 +563,7 @@ $$\min_{\psi}\;\; \mathbb{E}\,\Bigl[\; L_{W \oplus \Delta^{(K)}}(T \mid C) \;+\;
 <ul>
 <li>材料很多、算力不限时，多轮微调会赢。要报告的是交叉点在哪里，以及各自的代价。</li>
 <li>“给预测误差”在读单段时没有用（C1）。它在读多段时是否有用是待检验的假设，会带一组不给误差的对照。</li>
-<li>如果 D4 里“留下的空间”不随 $N$ 继续增长，这个实验就不做。</li>
+<li>D5 的测量显示“留下的空间”随材料长度增长，而多轮微调拿不到它。所以对手是 dynamic evaluation 和多轮微调两者，目标是那部分留下的空间。</li>
 </ul>
 
 
