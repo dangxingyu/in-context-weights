@@ -324,6 +324,7 @@ ol.refs-list li::marker { color: var(--muted); font-variant-numeric: tabular-num
   <p lang="en">The interpreter's weights depend only on the shape of the model in the prompt (width, depth, heads, vocabulary). One set of weights runs GPT-2, GPT-2 Medium, Large and XL, and for each of them all 1,024 next tokens of a text match. The interpreter is evaluated in float64. For these models its logits agree with a float64 run of the model to 9 to 11 digits; ordinary float32 inference agrees to 3 or 4. A second interpreter, built from the same GPT-2 parts, runs the Llama family. The largest model we have put in the prompt is Qwen3-30B-A3B (the Instruct release of July 2025), a mixture-of-experts model with 128 experts in every layer (30.5 billion parameters, 10,189,939 prompt positions). The 94 tokens it generates through the interpreter equal those of the model run directly.</p><p lang="zh">解释器的权重只取决于 prompt 里的模型的形状（宽度、层数、头数、词表）。同一套权重运行 GPT-2、GPT-2 Medium、Large 和 XL，每个模型在一段 1,024 个 token 的文本上，每个位置的下一个 token 全部一致。解释器用 float64 计算。对这几个模型，它的 logits 与该模型 float64 运行的结果对上 9 到 11 位；普通 float32 推理只对上 3 到 4 位。第二个解释器用同样的 GPT-2 零件搭成，运行 Llama 家族。我们装进 prompt 的最大模型是 Qwen3-30B-A3B（2025 年 7 月的 Instruct 版本），一个每层有 128 个专家的混合专家模型（305 亿参数，占 10,189,939 个 prompt 位置）。通过解释器生成的 94 个 token 与直接运行该模型的结果相同。</p>
   <p lang="en">The model is part of the input, so an operation on a model's weights becomes an operation on a prompt. Changing 768 numbers of the prompt steers GPT-2 toward a topic. Swapping the weights in the prompt before every token lets two models write one text in turns. Gradient descent on the prompt trains the model that is in it.</p><p lang="zh">模型是输入的一部分，所以对模型权重做的操作就变成了对 prompt 做的操作。改动 prompt 里的 768 个数，就能把 GPT-2 引向某个话题。在每个 token 之前更换 prompt 里的权重，两个模型就能轮流写同一段文字。对 prompt 做梯度下降，训练的就是 prompt 里的那个模型。</p>
   <p lang="en">The interpreter itself can be trained as well. We gave it four mechanisms with 2,864 learnable scalars and trained them together with the weights of a 306M-parameter in-context LLM (at this size the training computes the interpreter's function directly, which the section below checks against the interpreter). After 3.0 billion tokens the validation loss is 3.118, against 3.170 with the interpreter left as written. Most of the gain comes from one mechanism that makes a training step 10% slower; a plain model made 32% slower by six more layers only matches that mechanism alone. The gain is also there at 163M and 1.0B parameters, at 10 billion tokens and on code, and the trained scalars can be moved to another run, another size or another corpus without training them again.</p><p lang="zh">解释器自己也可以训练。我们给它加了四种机制，共 2,864 个可学的标量，并把它们和一个 3.06 亿参数的 in-context LLM 的权重一起训练（这个规模的训练直接计算解释器所算的函数，下文有它与解释器的核对）。30 亿 token 之后验证 loss 是 3.118，解释器保持原样时是 3.170。大部分收益来自其中一种机制，它只让每一步训练慢 10%；多加 6 层、每步慢 32% 的普通模型，结果只和单独这一种机制持平。在 1.63 亿和 10 亿参数的模型上、在 100 亿 token 上、在代码上，这个收益同样存在；训练好的标量还可以搬到另一次训练、另一种大小或另一种语料上，不用重新训练。</p>
+  <p lang="en">The interpreter can also add to its own prompt while it runs. A rule written into it appends one position for every token the in-context LLM reads, and one more attention head reads these positions back. With 64,000 tokens of a research group&rsquo;s earlier papers, twice what Qwen2.5-1.5B can hold in its window, the loss on the next 256 tokens falls from 1.410 to 1.243. Gradient steps on all weights while reading (dynamic evaluation) reach 1.338. Retrieval alone does better (1.180), and retrieval with the rule better still (1.144). The rule is built as layers of the interpreter; its check at 306M parameters is still running.</p><p lang="zh">解释器还可以在运行的过程中往自己的 prompt 里添东西。我们往解释器里写了一条规则：in-context LLM 每读一个 token，就追加一个位置；之后由新增的一个 attention head 把这些位置读回来。材料是一个研究组更早的论文，共 6.4 万 token，是 Qwen2.5-1.5B 窗口的两倍；这时后面 256 个 token 上的 loss 从 1.410 降到 1.243。边读边对全部权重走梯度步（dynamic evaluation）是 1.338。单独的检索更好（1.180），检索加上这条规则还要更好（1.144）。这条规则已经做成了解释器的层；它在 3.06 亿参数上的核对还在跑。</p>
 </div>
 
 <figure id="fig-opening"><div class="fig-title"><h4><span lang="en">One interpreter, two prompts</span><span lang="zh">同一个解释器，两个 prompt</span></h4></div>
@@ -1868,16 +1869,16 @@ Finally, I combine the results from the units and tens places to get the final a
 <section id="writing">
 <h2><span lang="en">Letting the interpreter add to its own prompt while it reads</span><span lang="zh">让解释器边读边往自己的 prompt 里写</span></h2>
 <p lang="en">In every section above, the prompt was changed from outside: we exchanged the in-context weights, edited them, or trained them by gradient descent. Here the interpreter appends new positions to its own prompt while it runs, and reads them alongside the in-context weights. We wrote a rule into the interpreter that does this as the in-context LLM reads, and measured whether later text is then predicted better.</p><p lang="zh">在上面的每一节里，prompt 都是从外面改的：把 in-context weights 换掉、改几个数、或者用梯度下降训练。这一节里，解释器在运行的过程中往自己的 prompt 里追加新的位置，并且把它们和 in-context weights 一起读。我们往解释器里写了一条规则，让它在 in-context LLM 读材料的同时做这件事，然后测量后面的文本有没有被预测得更好。</p>
-<p lang="en"><b>The task.</b> A language model sees a limited stretch of text. Take a long document. The in-context LLM is about to predict 256 tokens and sees the 768 tokens just before them. Everything earlier, 16,000 to 64,000 tokens, lies outside what it sees. The question is how much of the value of that earlier material can be kept. We use public models and material published after they were trained: single arXiv papers (Qwen2.5-0.5B), and earlier papers by the same research group as the paper being predicted (Qwen2.5-1.5B).</p><p lang="zh"><b>任务。</b>语言模型一次只能看到有限的一段文本。取一份很长的材料。in-context LLM 要预测 256 个 token，它能看到紧挨在前面的 768 个 token。更早的内容有 1.6 万到 6.4 万个 token，都在它看到的范围之外。问题是：这些更早的材料的价值能留住多少。我们用公开的模型，以及在模型训练之后才发表的材料：单篇 arXiv 论文（Qwen2.5-0.5B），以及同一研究组更早发表的论文（Qwen2.5-1.5B）。</p>
+<p lang="en"><b>The task.</b> A language model sees a limited stretch of text. Take a long document. The in-context LLM is about to predict 256 tokens and sees the 768 tokens just before them. Everything earlier, 16,000 to 64,000 tokens, lies outside what it sees. The question is how much of the value of that earlier material can be kept. We use three public models, each with material published after it was trained: earlier papers by the same research group as the paper being predicted (Qwen2.5-1.5B), single arXiv papers (Qwen2.5-0.5B), and OCaml code repositories (Qwen2.5-Coder-0.5B).</p><p lang="zh"><b>任务。</b>语言模型一次只能看到有限的一段文本。取一份很长的材料。in-context LLM 要预测 256 个 token，它能看到紧挨在前面的 768 个 token。更早的内容有 1.6 万到 6.4 万个 token，都在它看到的范围之外。问题是：这些更早的材料的价值能留住多少。我们用三个公开的模型，各配上在它训练之后才发表的材料：同一研究组更早发表的论文（Qwen2.5-1.5B），单篇 arXiv 论文（Qwen2.5-0.5B），以及 OCaml 代码仓库（Qwen2.5-Coder-0.5B）。</p>
 <p lang="en"><b>The rule.</b> It has four steps (Figure 7).</p><p lang="zh"><b>规则。</b>一共四步（图 7）。</p>
 <ol>
-<li><span lang="en">The in-context LLM reads the earlier material, 768 tokens at a time. At every token it predicts the next one, and the real next token is known.</span><span lang="zh">in-context LLM 读更早的材料，每次 768 个 token。在每个 token 上它预测下一个 token，而真实的下一个 token 是已知的。</span></li>
-<li><span lang="en">For every token, the interpreter appends one position to its prompt. The position holds two vectors. The key is the state of the in-context LLM&rsquo;s last layer at that token, minus the average of the states read so far. The value is a direction in the residual stream that would have made the real next token more likely. It is computed from the prediction alone, without a backward pass.</span><span lang="zh">每读一个 token，解释器就往 prompt 里追加一个位置。这个位置存两个向量。key 是 in-context LLM 最后一层在这个 token 上的状态，减去到目前为止读过的状态的平均。value 是 residual stream 里的一个方向，加上它会提高真实下一个 token 的概率。它只用预测本身就能算出来，不需要反向传播。</span></li>
-<li><span lang="en">Later, at every new token, one more attention head of the interpreter reads all appended positions and one fixed position that holds nothing. A position gets weight when its key is close to the current last-layer state. The head adds the weighted sum of the values to the residual stream, just before the in-context unembedding.</span><span lang="zh">之后在每个新的 token 上，解释器新增的一个 attention head 读取所有追加的位置，以及一个固定的、什么都不存的位置。哪个位置的 key 和当前最后一层的状态接近，哪个位置就得到权重。这个 head 把各个 value 的加权和加到 residual stream 上，位置就在 in-context unembedding 之前。</span></li>
-<li><span lang="en">When no key is close, the weight goes to the empty position and the prediction is unchanged.</span><span lang="zh">如果没有哪个 key 接近，权重就落在那个空位置上，预测不变。</span></li>
+<li><span lang="en">The in-context LLM reads the earlier material, 768 tokens at a time. At every token the real next token is known.</span><span lang="zh">in-context LLM 读更早的材料，每次 768 个 token。在每个 token 上，真实的下一个 token 是已知的。</span></li>
+<li><span lang="en">For every token, the interpreter appends one position to its prompt. The position holds a key and a value. The key is the state of the in-context LLM&rsquo;s last layer at that token, minus the average state over the material. The value is the real next token.</span><span lang="zh">每读一个 token，解释器就往 prompt 里追加一个位置。这个位置存一个 key 和一个 value。key 是 in-context LLM 最后一层在这个 token 上的状态，减去整份材料上的平均状态。value 是真实的下一个 token。</span></li>
+<li><span lang="en">Later, at every new token, one more attention head of the interpreter reads all appended positions and one fixed position that holds nothing. A position gets weight when its key is close to the current last-layer state. Adding up the weights of the positions that stored the same token gives a list of next tokens that followed similar states, each with a weight.</span><span lang="zh">之后在每个新的 token 上，解释器新增的一个 attention head 读取所有追加的位置，以及一个固定的、什么都不存的位置。哪个位置的 key 和当前最后一层的状态接近，哪个位置就得到权重。把存有相同 token 的位置的权重相加，就得到一张表：在相似的状态之后出现过哪些 token，各占多少权重。</span></li>
+<li><span lang="en">The interpreter mixes this list into the in-context LLM&rsquo;s own prediction. The share of the mix is a fixed fraction of the weight that did not go to the empty position. When no key is close, all weight is on the empty position and the prediction is unchanged.</span><span lang="zh">解释器把这张表混进 in-context LLM 自己的预测里。混入的比例是“没有落在空位置上的那部分权重”乘以一个固定的系数。如果没有哪个 key 接近，权重全部落在空位置上，预测不变。</span></li>
 </ol>
 <figure id="fig-rewrite"><div class="fig-title"><h4><span lang="en">Figure 7. One appended position per token read, and one attention head that reads them</span><span lang="zh">图 7. 每读一个 token 追加一个位置，再用一个 attention head 去读它们</span></h4></div>
-<div class="chart"><svg viewBox="0 0 880 516" width="100%" role="img" aria-label="appending key-value positions while reading and reading them with one attention head plus NUL before unembedding">
+<div class="chart"><svg viewBox="0 0 880 536" width="100%" role="img" aria-label="appending key-value positions while reading and mixing the head output with the in-context LLM prediction after in-context unembedding">
   <defs>
     <pattern id="rm-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
       <rect width="7" height="7" fill="#fdf6ee"/>
@@ -1896,226 +1897,229 @@ Finally, I combine the results from the units and tens places to get the final a
   <text x="602" y="18" style="font-size:12.5px;font-weight:700;fill:var(--ink)"><tspan lang="en">3. At a later token</tspan><tspan lang="zh">3. 读到后续 token 时</tspan></text>
 
   <!-- Progression arrows between steps -->
-  <path d="M283,128 H296" stroke="#98a1ae" stroke-width="1.8" fill="none" marker-end="url(#rm-m)"/>
-  <path d="M584,128 H597" stroke="#98a1ae" stroke-width="1.8" fill="none" marker-end="url(#rm-m)"/>
+  <path d="M283,139 H296" stroke="#98a1ae" stroke-width="1.8" fill="none" marker-end="url(#rm-m)"/>
+  <path d="M584,139 H597" stroke="#98a1ae" stroke-width="1.8" fill="none" marker-end="url(#rm-m)"/>
 
   <!-- ==================== COLUMN 1: READ THE MATERIAL ==================== -->
   <!-- The interpreter (above) -->
-  <rect x="0" y="30" width="278" height="196" rx="12" fill="#ffffff" stroke="var(--ink)" stroke-width="1.8"/>
+  <rect x="0" y="30" width="278" height="218" rx="12" fill="#ffffff" stroke="var(--ink)" stroke-width="1.8"/>
   <text x="14" y="49" style="font-size:10.5px;font-weight:700;fill:var(--muted)"><tspan lang="en">the interpreter</tspan><tspan lang="zh">解释器</tspan></text>
 
-  <!-- Prediction error at top -->
-  <rect x="64" y="58" width="150" height="30" rx="7" fill="var(--wash-i)" stroke="var(--I)" stroke-width="1.5"/>
-  <text x="139" y="77" text-anchor="middle" style="font-size:11.5px;font-weight:700;fill:var(--I)"><tspan lang="en">prediction error</tspan><tspan lang="zh">预测误差</tspan></text>
+  <!-- Two outputs ready to store: last-layer state (left, blue) & real next token (right, orange) -->
+  <rect x="12" y="66" width="122" height="58" rx="7" fill="var(--wash-o)" stroke="var(--O)" stroke-width="1.5"/>
+  <text x="73" y="91" text-anchor="middle" style="font-size:11px;font-weight:700;fill:var(--O)"><tspan lang="en">last-layer state</tspan><tspan lang="zh">最后一层状态</tspan></text>
+  <text x="73" y="109" text-anchor="middle" style="font-size:10px;fill:var(--muted)"><tspan lang="en">comes out</tspan><tspan lang="zh">输出状态</tspan></text>
 
-  <!-- Compare prediction vs real next token (generous middle gap for both 'vs' and '对照') -->
-  <rect x="12" y="110" width="102" height="34" rx="7" fill="var(--panel, #f3f5f8)" stroke="var(--rule-2, #cdd3dc)" stroke-width="1.2"/>
-  <text x="63" y="131" text-anchor="middle" style="font-size:11px;font-weight:600;fill:var(--ink)"><tspan lang="en">prediction</tspan><tspan lang="zh">预测结果</tspan></text>
+  <rect x="142" y="66" width="124" height="58" rx="7" fill="var(--wash-i)" stroke="var(--I)" stroke-width="1.4"/>
+  <text x="204" y="91" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--I)"><tspan lang="en">the real next token</tspan><tspan lang="zh">真实的下一个 token</tspan></text>
+  <text x="204" y="109" text-anchor="middle" style="font-size:10px;fill:#7c4213"><tspan lang="en">known</tspan><tspan lang="zh">已知</tspan></text>
 
-  <text x="134" y="131" text-anchor="middle" style="font-size:11px;font-weight:700;fill:var(--muted)"><tspan lang="en">vs</tspan><tspan lang="zh">对照</tspan></text>
+  <!-- in-context LLM (bottom-left of interpreter, leaves clean vertical lane on right for real next token) -->
+  <rect x="12" y="180" width="188" height="48" rx="8" fill="var(--wash-o)" stroke="var(--O)" stroke-width="1.5"/>
+  <text x="106" y="201" text-anchor="middle" style="font-size:11.5px;font-weight:700;fill:var(--O)">in-context LLM</text>
+  <text x="106" y="218" text-anchor="middle" style="font-size:10.5px;fill:var(--text)"><tspan lang="en">last layer</tspan><tspan lang="zh">最后一层</tspan></text>
 
-  <rect x="154" y="110" width="112" height="34" rx="7" fill="var(--wash-o)" stroke="var(--O)" stroke-width="1.4"/>
-  <text x="210" y="131" text-anchor="middle" style="font-size:10.8px;font-weight:700;fill:var(--O)"><tspan lang="en">real next token</tspan><tspan lang="zh">真实下一个 token</tspan></text>
-
-  <!-- Arrows from comparison up to prediction error -->
-  <path d="M63,110 V98 H139 V91" stroke="var(--I)" stroke-width="1.5" fill="none" marker-end="url(#rm-i)"/>
-  <path d="M210,110 V98 H139" stroke="var(--I)" stroke-width="1.5" fill="none"/>
-
-  <!-- in-context LLM last layer (bottom of interpreter) -->
-  <rect x="14" y="168" width="250" height="44" rx="8" fill="var(--wash-o)" stroke="var(--O)" stroke-width="1.5"/>
-  <text x="139" y="187" text-anchor="middle" style="font-size:11.5px;font-weight:700;fill:var(--O)"><tspan lang="en">in-context LLM</tspan><tspan lang="zh">in-context LLM</tspan></text>
-  <text x="139" y="203" text-anchor="middle" style="font-size:10.5px;fill:var(--text)"><tspan lang="en">last-layer state</tspan><tspan lang="zh">最后一层状态</tspan></text>
-
-  <!-- Arrow up from last-layer state to prediction -->
-  <path d="M63,168 V147" stroke="var(--O)" stroke-width="1.7" fill="none" marker-end="url(#rm-o)"/>
+  <!-- Arrow up from in-context LLM to last-layer state -->
+  <path d="M73,180 V127" stroke="var(--O)" stroke-width="1.8" fill="none" marker-end="url(#rm-o)"/>
 
   <!-- Prompt 1 -->
-  <rect x="0" y="266" width="278" height="76" rx="12" fill="#ffffff" stroke="var(--ink)" stroke-width="1.8"/>
-  <rect x="10" y="276" width="76" height="36" rx="5" fill="var(--wash-i)" stroke="var(--I)" stroke-width="1.3"/><rect x="16" y="283" width="64" height="5" rx="1.5" fill="var(--I)" fill-opacity="0.45"/><rect x="16" y="291.5" width="64" height="5" rx="1.5" fill="var(--I)" fill-opacity="0.68"/><rect x="16" y="300" width="64" height="5" rx="1.5" fill="var(--I)" fill-opacity="0.35"/>
-  <rect x="92" y="276" width="38" height="36" rx="5" fill="#f3f5f8" stroke="#98a1ae" stroke-width="1.2" stroke-dasharray="3.5 2"/><text x="111.0" y="298.0" text-anchor="middle" style="font-family:'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;font-size:10px;font-weight:700;fill:#667080">NUL</text>
-  <rect x="136" y="276" width="52" height="36" rx="5" fill="#ffffff" stroke="#e4c3a4" stroke-width="1.1" stroke-dasharray="3 2"/>
-  <rect x="194" y="276" width="74" height="36" rx="5" fill="var(--wash-o)" stroke="var(--O)" stroke-width="1.5"/>
-  <text x="231" y="298" text-anchor="middle" style="font-size:11px;font-weight:700;fill:var(--O)"><tspan lang="en">material</tspan><tspan lang="zh">材料</tspan></text>
-  <text x="12" y="331" style="font-size:10.5px;fill:var(--muted)"><tspan lang="en">prompt</tspan><tspan lang="zh">prompt</tspan></text>
+  <rect x="0" y="286" width="278" height="76" rx="12" fill="#ffffff" stroke="var(--ink)" stroke-width="1.8"/>
+  <rect x="10" y="296" width="68" height="36" rx="5" fill="var(--wash-i)" stroke="var(--I)" stroke-width="1.3"/><rect x="16" y="303" width="56" height="5" rx="1.5" fill="var(--I)" fill-opacity="0.45"/><rect x="16" y="311.5" width="56" height="5" rx="1.5" fill="var(--I)" fill-opacity="0.68"/><rect x="16" y="320" width="56" height="5" rx="1.5" fill="var(--I)" fill-opacity="0.35"/>
+  <rect x="84" y="296" width="36" height="36" rx="5" fill="#f3f5f8" stroke="#98a1ae" stroke-width="1.2" stroke-dasharray="3.5 2"/><text x="102.0" y="318.0" text-anchor="middle" style="font-family:'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;font-size:10px;font-weight:700;fill:#667080">NUL</text>
+  <rect x="126" y="296" width="40" height="36" rx="5" fill="#ffffff" stroke="#e4c3a4" stroke-width="1.1" stroke-dasharray="3 2"/>
+  <rect x="172" y="296" width="96" height="36" rx="5" fill="var(--wash-o)" stroke="var(--O)" stroke-width="1.5"/>
+  <text x="220" y="318" text-anchor="middle" style="font-size:11px;font-weight:700;fill:var(--O)"><tspan lang="en">material</tspan><tspan lang="zh">材料</tspan></text>
+  <text x="12" y="351" style="font-size:10.5px;fill:var(--muted)"><tspan lang="en">prompt</tspan><tspan lang="zh">prompt</tspan></text>
 
-  <!-- Token enters from prompt (drawn after prompt box so stem meets slot cleanly) -->
-  <path d="M231,276 V229" stroke="var(--O)" stroke-width="1.8" fill="none" marker-end="url(#rm-o)"/>
-  <text x="220" y="250" text-anchor="end" style="font-size:10.5px;font-weight:600;fill:var(--O)"><tspan lang="en">token in</tspan><tspan lang="zh">输入 token</tspan></text>
+  <!-- Token enters in-context LLM & real next token comes straight up from material (drawn after Prompt 1) -->
+  <path d="M186,296 V231" stroke="var(--O)" stroke-width="1.8" fill="none" marker-end="url(#rm-o)"/>
+  <text x="178" y="270" text-anchor="end" style="font-size:10.5px;font-weight:600;fill:var(--O)"><tspan lang="en">token in</tspan><tspan lang="zh">输入 token</tspan></text>
+  <path d="M236,296 V127" stroke="var(--I)" stroke-width="1.5" stroke-dasharray="4 2.5" fill="none" marker-end="url(#rm-i)"/>
 
   <!-- ==================== COLUMN 2: APPEND ONE POSITION ==================== -->
   <!-- The interpreter (above) -->
-  <rect x="301" y="30" width="278" height="196" rx="12" fill="#ffffff" stroke="var(--ink)" stroke-width="1.8"/>
+  <rect x="301" y="30" width="278" height="218" rx="12" fill="#ffffff" stroke="var(--ink)" stroke-width="1.8"/>
   <text x="315" y="49" style="font-size:10.5px;font-weight:700;fill:var(--muted)"><tspan lang="en">the interpreter</tspan><tspan lang="zh">解释器</tspan></text>
 
-  <!-- Two source vectors: key & value -->
-  <rect x="311" y="58" width="138" height="56" rx="7" fill="var(--wash-o)" stroke="var(--O)" stroke-width="1.4"/>
-  <text x="380" y="75" text-anchor="middle" style="font-size:11px;font-weight:700;fill:var(--O)">key</text>
-  <text x="380" y="90" text-anchor="middle" style="font-size:10px;fill:var(--text)"><tspan lang="en">last-layer state</tspan><tspan lang="zh">最后一层状态</tspan></text>
-  <text x="380" y="104" text-anchor="middle" style="font-size:10px;fill:var(--muted)"><tspan lang="en">minus the average</tspan><tspan lang="zh">减去平均状态</tspan></text>
+  <!-- Two source vectors: key & value (aligned at y=66..124 with Column 1) -->
+  <rect x="311" y="66" width="134" height="58" rx="7" fill="var(--wash-o)" stroke="var(--O)" stroke-width="1.4"/>
+  <text x="378" y="83" text-anchor="middle" style="font-size:11px;font-weight:700;fill:var(--O)">key</text>
+  <text x="378" y="99" text-anchor="middle" style="font-size:10px;fill:var(--text)"><tspan lang="en">last-layer state</tspan><tspan lang="zh">最后一层状态</tspan></text>
+  <text x="378" y="113" text-anchor="middle" style="font-size:10px;fill:var(--muted)"><tspan lang="en">minus the average</tspan><tspan lang="zh">减去平均状态</tspan></text>
 
-  <rect x="457" y="58" width="112" height="56" rx="7" fill="var(--wash-i)" stroke="var(--I)" stroke-width="1.4"/>
-  <text x="513" y="81" text-anchor="middle" style="font-size:11px;font-weight:700;fill:var(--I)">value</text>
-  <text x="513" y="98" text-anchor="middle" style="font-size:10.5px;fill:#7c4213"><tspan lang="en">prediction error</tspan><tspan lang="zh">预测误差</tspan></text>
+  <rect x="451" y="66" width="118" height="58" rx="7" fill="var(--wash-i)" stroke="var(--I)" stroke-width="1.4"/>
+  <text x="510" y="90" text-anchor="middle" style="font-size:11px;font-weight:700;fill:var(--I)">value</text>
+  <text x="510" y="108" text-anchor="middle" style="font-size:10px;fill:#7c4213"><tspan lang="en">the real next token</tspan><tspan lang="zh">真实的下一个 token</tspan></text>
 
   <!-- Converging arrows into one appended position -->
-  <path d="M380,114 V127 H440 V139" stroke="var(--O)" stroke-width="1.6" fill="none"/>
-  <path d="M513,114 V127 H440 V139" stroke="var(--I)" stroke-width="1.6" fill="none" marker-end="url(#rm-i)"/>
+  <path d="M378,124 V141 H440 V155" stroke="var(--O)" stroke-width="1.6" fill="none"/>
+  <path d="M510,124 V141 H440 V155" stroke="var(--I)" stroke-width="1.6" fill="none" marker-end="url(#rm-i)"/>
 
   <!-- Unified appended position card (key / value halves) -->
-  <rect x="348" y="142" width="184" height="66" rx="8" fill="url(#rm-hatch)" stroke="var(--I)" stroke-width="1.6"/>
-  <text x="440" y="157" text-anchor="middle" style="font-size:10px;font-weight:700;fill:#7c4213"><tspan lang="en">appended position</tspan><tspan lang="zh">追加位置</tspan></text>
-  <rect x="358" y="163" width="164" height="17" rx="3" fill="#ffffff" stroke="var(--O)" stroke-width="1"/>
-  <text x="366" y="175" style="font-size:10px;font-weight:700;fill:var(--O)">key</text>
-  <text x="514" y="175" text-anchor="end" style="font-size:10px;fill:var(--text)"><tspan lang="en">last-layer state</tspan><tspan lang="zh">最后一层状态</tspan></text>
-  <rect x="358" y="184" width="164" height="17" rx="3" fill="#ffffff" stroke="var(--I)" stroke-width="1"/>
-  <text x="366" y="196" style="font-size:10px;font-weight:700;fill:var(--I)">value</text>
-  <text x="514" y="196" text-anchor="end" style="font-size:10px;fill:#7c4213"><tspan lang="en">prediction error</tspan><tspan lang="zh">预测误差</tspan></text>
+  <rect x="342" y="158" width="196" height="70" rx="8" fill="url(#rm-hatch)" stroke="var(--I)" stroke-width="1.6"/>
+  <text x="440" y="174" text-anchor="middle" style="font-size:10px;font-weight:700;fill:#7c4213"><tspan lang="en">appended position</tspan><tspan lang="zh">追加位置</tspan></text>
+  <rect x="352" y="180" width="176" height="18" rx="3" fill="#ffffff" stroke="var(--O)" stroke-width="1"/>
+  <text x="360" y="193" style="font-size:10px;font-weight:700;fill:var(--O)">key</text>
+  <text x="520" y="193" text-anchor="end" style="font-size:10px;fill:var(--text)"><tspan lang="en">last-layer state</tspan><tspan lang="zh">最后一层状态</tspan></text>
+  <rect x="352" y="202" width="176" height="18" rx="3" fill="#ffffff" stroke="var(--I)" stroke-width="1"/>
+  <text x="360" y="215" style="font-size:10px;font-weight:700;fill:var(--I)">value</text>
+  <text x="520" y="215" text-anchor="end" style="font-size:10px;fill:#7c4213"><tspan lang="en">the real next token</tspan><tspan lang="zh">真实的下一个 token</tspan></text>
 
   <!-- Prompt 2 -->
-  <rect x="301" y="266" width="278" height="76" rx="12" fill="#ffffff" stroke="var(--ink)" stroke-width="1.8"/>
-  <rect x="311" y="276" width="66" height="36" rx="5" fill="var(--wash-i)" stroke="var(--I)" stroke-width="1.3"/><rect x="317" y="283" width="54" height="5" rx="1.5" fill="var(--I)" fill-opacity="0.45"/><rect x="317" y="291.5" width="54" height="5" rx="1.5" fill="var(--I)" fill-opacity="0.68"/><rect x="317" y="300" width="54" height="5" rx="1.5" fill="var(--I)" fill-opacity="0.35"/>
-  <rect x="383" y="276" width="38" height="36" rx="5" fill="#f3f5f8" stroke="#98a1ae" stroke-width="1.2" stroke-dasharray="3.5 2"/><text x="402.0" y="298.0" text-anchor="middle" style="font-family:'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;font-size:10px;font-weight:700;fill:#667080">NUL</text>
-  <g><rect x="427" y="276" width="22" height="36" rx="4" fill="url(#rm-hatch)" stroke="var(--I)" stroke-width="1.15"/><rect x="430" y="281" width="16" height="10" rx="2" fill="#ffffff" stroke="var(--O)" stroke-width="0.9"/><rect x="430" y="296" width="16" height="10" rx="2" fill="#ffffff" stroke="var(--I)" stroke-width="0.9"/></g>
-  <g><rect x="453" y="276" width="22" height="36" rx="4" fill="url(#rm-hatch)" stroke="var(--I)" stroke-width="1.15"/><rect x="456" y="281" width="16" height="10" rx="2" fill="#ffffff" stroke="var(--O)" stroke-width="0.9"/><rect x="456" y="296" width="16" height="10" rx="2" fill="#ffffff" stroke="var(--I)" stroke-width="0.9"/></g>
-  <g><rect x="479" y="276" width="22" height="36" rx="4" fill="url(#rm-hatch)" stroke="var(--I)" stroke-width="1.9"/><rect x="482" y="281" width="16" height="10" rx="2" fill="#ffffff" stroke="var(--O)" stroke-width="0.9"/><rect x="482" y="296" width="16" height="10" rx="2" fill="#ffffff" stroke="var(--I)" stroke-width="0.9"/></g>
-  <rect x="508" y="276" width="60" height="36" rx="5" fill="var(--wash-o)" stroke="var(--O)" stroke-width="1.3"/>
-  <text x="538" y="298" text-anchor="middle" style="font-size:10.5px;fill:var(--O)"><tspan lang="en">material</tspan><tspan lang="zh">材料</tspan></text>
-  <text x="313" y="331" style="font-size:10.5px;fill:var(--muted)"><tspan lang="en">prompt · 1 appended position / token</tspan><tspan lang="zh">prompt · 每个 token 追加 1 个位置</tspan></text>
+  <rect x="301" y="286" width="278" height="76" rx="12" fill="#ffffff" stroke="var(--ink)" stroke-width="1.8"/>
+  <rect x="311" y="296" width="66" height="36" rx="5" fill="var(--wash-i)" stroke="var(--I)" stroke-width="1.3"/><rect x="317" y="303" width="54" height="5" rx="1.5" fill="var(--I)" fill-opacity="0.45"/><rect x="317" y="311.5" width="54" height="5" rx="1.5" fill="var(--I)" fill-opacity="0.68"/><rect x="317" y="320" width="54" height="5" rx="1.5" fill="var(--I)" fill-opacity="0.35"/>
+  <rect x="383" y="296" width="38" height="36" rx="5" fill="#f3f5f8" stroke="#98a1ae" stroke-width="1.2" stroke-dasharray="3.5 2"/><text x="402.0" y="318.0" text-anchor="middle" style="font-family:'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;font-size:10px;font-weight:700;fill:#667080">NUL</text>
+  <g><rect x="427" y="296" width="22" height="36" rx="4" fill="url(#rm-hatch)" stroke="var(--I)" stroke-width="1.15"/><rect x="430" y="301" width="16" height="10" rx="2" fill="#ffffff" stroke="var(--O)" stroke-width="0.9"/><rect x="430" y="316" width="16" height="10" rx="2" fill="#ffffff" stroke="var(--I)" stroke-width="0.9"/></g>
+  <g><rect x="453" y="296" width="22" height="36" rx="4" fill="url(#rm-hatch)" stroke="var(--I)" stroke-width="1.15"/><rect x="456" y="301" width="16" height="10" rx="2" fill="#ffffff" stroke="var(--O)" stroke-width="0.9"/><rect x="456" y="316" width="16" height="10" rx="2" fill="#ffffff" stroke="var(--I)" stroke-width="0.9"/></g>
+  <g><rect x="479" y="296" width="22" height="36" rx="4" fill="url(#rm-hatch)" stroke="var(--I)" stroke-width="1.9"/><rect x="482" y="301" width="16" height="10" rx="2" fill="#ffffff" stroke="var(--O)" stroke-width="0.9"/><rect x="482" y="316" width="16" height="10" rx="2" fill="#ffffff" stroke="var(--I)" stroke-width="0.9"/></g>
+  <rect x="508" y="296" width="60" height="36" rx="5" fill="var(--wash-o)" stroke="var(--O)" stroke-width="1.3"/>
+  <text x="538" y="318" text-anchor="middle" style="font-size:10.5px;fill:var(--O)"><tspan lang="en">material</tspan><tspan lang="zh">材料</tspan></text>
+  <text x="313" y="351" style="font-size:10.5px;fill:var(--muted)"><tspan lang="en">prompt · 1 appended position / token</tspan><tspan lang="zh">prompt · 每个 token 追加 1 个位置</tspan></text>
 
-  <!-- Writing arrow drawn AFTER Prompt 2 so arrowhead lands cleanly on top edge of new slot! -->
-  <path d="M440,208 V244 H490 V273" stroke="var(--I)" stroke-width="2.0" fill="none" marker-end="url(#rm-i)"/>
-  <text x="430" y="250" text-anchor="end" style="font-size:10.5px;font-weight:600;fill:var(--I)"><tspan lang="en">append to prompt</tspan><tspan lang="zh">追加到 prompt</tspan></text>
+  <!-- Writing arrow drawn AFTER Prompt 2 so arrowhead lands cleanly on top edge of new slot -->
+  <path d="M440,228 V264 H490 V293" stroke="var(--I)" stroke-width="2.0" fill="none" marker-end="url(#rm-i)"/>
+  <text x="430" y="270" text-anchor="end" style="font-size:10.5px;font-weight:600;fill:var(--I)"><tspan lang="en">append to prompt</tspan><tspan lang="zh">追加到 prompt</tspan></text>
 
   <!-- ==================== COLUMN 3: AT A LATER TOKEN ==================== -->
   <!-- The interpreter (above) -->
-  <rect x="602" y="30" width="278" height="196" rx="12" fill="#ffffff" stroke="var(--ink)" stroke-width="1.8"/>
-  <text x="616" y="49" style="font-size:10.5px;font-weight:700;fill:var(--muted)"><tspan lang="en">the interpreter</tspan><tspan lang="zh">解释器</tspan></text>
+  <rect x="602" y="30" width="278" height="218" rx="12" fill="#ffffff" stroke="var(--ink)" stroke-width="1.8"/>
+  <text x="616" y="48" style="font-size:10.5px;font-weight:700;fill:var(--muted)"><tspan lang="en">the interpreter</tspan><tspan lang="zh">解释器</tspan></text>
 
-  <!-- Unembedding at top -->
-  <rect x="614" y="58" width="254" height="30" rx="7" fill="var(--wash-o)" stroke="var(--O)" stroke-width="1.6"/>
-  <text x="741" y="77" text-anchor="middle" style="font-size:11.5px;font-weight:700;fill:var(--O)">in-context unembedding</text>
+  <!-- Final mixing node AFTER in-context unembedding (top, aligned flush across both branches) -->
+  <rect x="612" y="58" width="256" height="39" rx="8" fill="#f3f5f8" stroke="var(--ink)" stroke-width="1.6"/>
+  <text x="740" y="74" text-anchor="middle" style="font-size:11px;font-weight:700;fill:var(--ink)"><tspan lang="en">mix predictions</tspan><tspan lang="zh">混合两个预测</tspan></text>
+  <text x="740" y="89" text-anchor="middle" style="font-size:9.5px;fill:var(--muted)"><tspan lang="en">more weight on NUL → less mixed in</tspan><tspan lang="zh">NUL 权重越大，混入越少</tspan></text>
 
-  <!-- One attention head (left) + add node (right) -->
-  <rect x="612" y="106" width="166" height="44" rx="8" fill="url(#rm-hatch)" stroke="var(--I)" stroke-width="1.6"/>
-  <rect x="618" y="111" width="154" height="34" rx="5" fill="#ffffff" fill-opacity="0.88"/>
-  <text x="695" y="126" text-anchor="middle" style="font-size:10.5px;font-weight:700;fill:var(--I)"><tspan lang="en">one attention head</tspan><tspan lang="zh">新增一个 attention head</tspan></text>
-  <text x="695" y="140" text-anchor="middle" style="font-size:10px;fill:#7c4213"><tspan lang="en">weighted sum of values</tspan><tspan lang="zh">value 的加权和</tspan></text>
+  <!-- Left branch: one attention head over appended positions & NUL -->
+  <rect x="612" y="122" width="152" height="60" rx="8" fill="url(#rm-hatch)" stroke="var(--I)" stroke-width="1.6"/>
+  <rect x="617" y="127" width="142" height="50" rx="5" fill="#ffffff" fill-opacity="0.90"/>
+  <text x="688" y="142" text-anchor="middle" style="font-size:9.8px;font-weight:700;fill:var(--I)"><tspan lang="en">one attention head</tspan><tspan lang="zh">新增一个 attention head</tspan></text>
+  <text x="688" y="157" text-anchor="middle" style="font-size:9.5px;fill:#7c4213"><tspan lang="en">next tokens that</tspan><tspan lang="zh">相似状态后出现过的</tspan></text>
+  <text x="688" y="170" text-anchor="middle" style="font-size:9.5px;fill:#7c4213"><tspan lang="en">followed similar states</tspan><tspan lang="zh">下一个 token</tspan></text>
 
-  <!-- Plus node before unembedding -->
-  <circle cx="819" cy="128" r="12" fill="#ffffff" stroke="var(--ink)" stroke-width="1.6"/>
-  <text x="819" y="133" text-anchor="middle" style="font-size:16px;font-weight:700;fill:var(--ink)">+</text>
+  <!-- Right branch (middle): in-context unembedding -> own prediction -->
+  <rect x="770" y="122" width="98" height="52" rx="7" fill="var(--wash-o)" stroke="var(--O)" stroke-width="1.5"/>
+  <text x="819" y="138" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--O)">in-context</text>
+  <text x="819" y="151" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--O)">unembedding</text>
+  <text x="819" y="166" text-anchor="middle" style="font-size:9.5px;fill:var(--muted)"><tspan lang="en">own prediction</tspan><tspan lang="zh">自身预测</tspan></text>
 
-  <!-- Arrows into + and up to unembedding -->
-  <path d="M778,128 H804" stroke="var(--I)" stroke-width="1.8" fill="none" marker-end="url(#rm-i)"/>
-  <path d="M819,116 V91" stroke="var(--O)" stroke-width="1.9" fill="none" marker-end="url(#rm-o)"/>
+  <!-- Arrows from both branches up into mixing node -->
+  <path d="M688,122 V100" stroke="var(--I)" stroke-width="1.9" fill="none" marker-end="url(#rm-i)"/>
+  <path d="M819,122 V100" stroke="var(--O)" stroke-width="1.9" fill="none" marker-end="url(#rm-o)"/>
 
-  <!-- in-context LLM last layer (bottom right) -->
-  <rect x="762" y="170" width="106" height="42" rx="7" fill="var(--wash-o)" stroke="var(--O)" stroke-width="1.4"/>
-  <text x="815" y="188" text-anchor="middle" style="font-size:10.5px;font-weight:700;fill:var(--O)">in-context LLM</text>
-  <text x="815" y="203" text-anchor="middle" style="font-size:10px;fill:var(--text)"><tspan lang="en">last layer</tspan><tspan lang="zh">最后一层</tspan></text>
+  <!-- Right branch (bottom): in-context LLM last layer -->
+  <rect x="770" y="198" width="98" height="40" rx="7" fill="var(--wash-o)" stroke="var(--O)" stroke-width="1.4"/>
+  <text x="819" y="215" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--O)">in-context LLM</text>
+  <text x="819" y="230" text-anchor="middle" style="font-size:9.5px;fill:var(--text)"><tspan lang="en">last layer</tspan><tspan lang="zh">最后一层</tspan></text>
 
-  <!-- Last-layer state feeds + directly AND queries the head -->
-  <path d="M819,170 V143" stroke="var(--O)" stroke-width="1.8" fill="none" marker-end="url(#rm-o)"/>
-  <path d="M762,188 H714 V153" stroke="var(--O)" stroke-width="1.3" stroke-dasharray="3 2" fill="none" marker-end="url(#rm-o)"/>
+  <!-- Last-layer state feeds in-context unembedding AND queries the head -->
+  <path d="M819,198 V177" stroke="var(--O)" stroke-width="1.8" fill="none" marker-end="url(#rm-o)"/>
+  <path d="M770,212 H744 V185" stroke="var(--O)" stroke-width="1.3" stroke-dasharray="3 2" fill="none" marker-end="url(#rm-o)"/>
 
   <!-- Prompt 3 -->
-  <rect x="602" y="266" width="278" height="76" rx="12" fill="#ffffff" stroke="var(--ink)" stroke-width="1.8"/>
-  <rect x="612" y="276" width="62" height="36" rx="5" fill="var(--wash-i)" stroke="var(--I)" stroke-width="1.3"/><rect x="618" y="283" width="50" height="5" rx="1.5" fill="var(--I)" fill-opacity="0.45"/><rect x="618" y="291.5" width="50" height="5" rx="1.5" fill="var(--I)" fill-opacity="0.68"/><rect x="618" y="300" width="50" height="5" rx="1.5" fill="var(--I)" fill-opacity="0.35"/>
-  <rect x="680" y="276" width="36" height="36" rx="5" fill="#f3f5f8" stroke="#98a1ae" stroke-width="1.2" stroke-dasharray="3.5 2"/><text x="698.0" y="298.0" text-anchor="middle" style="font-family:'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;font-size:10px;font-weight:700;fill:#667080">NUL</text>
-  <g><rect x="722" y="276" width="22" height="36" rx="4" fill="url(#rm-hatch)" stroke="var(--I)" stroke-width="1.15"/><rect x="725" y="281" width="16" height="10" rx="2" fill="#ffffff" stroke="var(--O)" stroke-width="0.9"/><rect x="725" y="296" width="16" height="10" rx="2" fill="#ffffff" stroke="var(--I)" stroke-width="0.9"/></g>
-  <g><rect x="748" y="276" width="22" height="36" rx="4" fill="url(#rm-hatch)" stroke="var(--I)" stroke-width="1.9"/><rect x="751" y="281" width="16" height="10" rx="2" fill="#ffffff" stroke="var(--O)" stroke-width="0.9"/><rect x="751" y="296" width="16" height="10" rx="2" fill="#ffffff" stroke="var(--I)" stroke-width="0.9"/></g>
-  <g><rect x="774" y="276" width="22" height="36" rx="4" fill="url(#rm-hatch)" stroke="var(--I)" stroke-width="1.15"/><rect x="777" y="281" width="16" height="10" rx="2" fill="#ffffff" stroke="var(--O)" stroke-width="0.9"/><rect x="777" y="296" width="16" height="10" rx="2" fill="#ffffff" stroke="var(--I)" stroke-width="0.9"/></g>
-  <rect x="802" y="276" width="68" height="36" rx="5" fill="var(--wash-o)" stroke="var(--O)" stroke-width="1.6"/>
-  <text x="836" y="298" text-anchor="middle" style="font-size:10.5px;font-weight:700;fill:var(--O)"><tspan lang="en">later token</tspan><tspan lang="zh">后续 token</tspan></text>
-  <text x="614" y="331" style="font-size:10.5px;fill:var(--muted)"><tspan lang="en">prompt · appended positions + NUL</tspan><tspan lang="zh">prompt · 追加位置 + NUL</tspan></text>
+  <rect x="602" y="286" width="278" height="76" rx="12" fill="#ffffff" stroke="var(--ink)" stroke-width="1.8"/>
+  <rect x="612" y="296" width="62" height="36" rx="5" fill="var(--wash-i)" stroke="var(--I)" stroke-width="1.3"/><rect x="618" y="303" width="50" height="5" rx="1.5" fill="var(--I)" fill-opacity="0.45"/><rect x="618" y="311.5" width="50" height="5" rx="1.5" fill="var(--I)" fill-opacity="0.68"/><rect x="618" y="320" width="50" height="5" rx="1.5" fill="var(--I)" fill-opacity="0.35"/>
+  <rect x="680" y="296" width="36" height="36" rx="5" fill="#f3f5f8" stroke="#98a1ae" stroke-width="1.2" stroke-dasharray="3.5 2"/><text x="698.0" y="318.0" text-anchor="middle" style="font-family:'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;font-size:10px;font-weight:700;fill:#667080">NUL</text>
+  <g><rect x="722" y="296" width="22" height="36" rx="4" fill="url(#rm-hatch)" stroke="var(--I)" stroke-width="1.15"/><rect x="725" y="301" width="16" height="10" rx="2" fill="#ffffff" stroke="var(--O)" stroke-width="0.9"/><rect x="725" y="316" width="16" height="10" rx="2" fill="#ffffff" stroke="var(--I)" stroke-width="0.9"/></g>
+  <g><rect x="748" y="296" width="22" height="36" rx="4" fill="url(#rm-hatch)" stroke="var(--I)" stroke-width="1.9"/><rect x="751" y="301" width="16" height="10" rx="2" fill="#ffffff" stroke="var(--O)" stroke-width="0.9"/><rect x="751" y="316" width="16" height="10" rx="2" fill="#ffffff" stroke="var(--I)" stroke-width="0.9"/></g>
+  <g><rect x="774" y="296" width="22" height="36" rx="4" fill="url(#rm-hatch)" stroke="var(--I)" stroke-width="1.15"/><rect x="777" y="301" width="16" height="10" rx="2" fill="#ffffff" stroke="var(--O)" stroke-width="0.9"/><rect x="777" y="316" width="16" height="10" rx="2" fill="#ffffff" stroke="var(--I)" stroke-width="0.9"/></g>
+  <rect x="802" y="296" width="68" height="36" rx="5" fill="var(--wash-o)" stroke="var(--O)" stroke-width="1.6"/>
+  <text x="836" y="318" text-anchor="middle" style="font-size:10.5px;font-weight:700;fill:var(--O)"><tspan lang="en">later token</tspan><tspan lang="zh">后续 token</tspan></text>
+  <text x="614" y="351" style="font-size:10.5px;fill:var(--muted)"><tspan lang="en">prompt · appended positions + NUL</tspan><tspan lang="zh">prompt · 追加位置 + NUL</tspan></text>
 
-  <!-- Attention beams drawn AFTER Prompt 3 so stems meet every slot cleanly! -->
-  <path d="M698,276 L654,153" stroke="#98a1ae" stroke-width="1.1" stroke-opacity="0.65" fill="none"/>
-  <path d="M733,276 L674,153" stroke="var(--I)" stroke-width="1.0" stroke-opacity="0.35" fill="none"/>
-  <path d="M759,276 L690,153" stroke="var(--I)" stroke-width="3.0" fill="none" marker-end="url(#rm-i)"/>
-  <path d="M785,276 L704,153" stroke="var(--I)" stroke-width="1.0" stroke-opacity="0.35" fill="none"/>
-  <text x="676" y="250" text-anchor="end" style="font-size:10.5px;font-weight:600;fill:var(--I)"><tspan lang="en">similar key</tspan><tspan lang="zh">相似的 key</tspan></text>
+  <!-- Attention beams drawn AFTER Prompt 3 so stems meet every slot cleanly -->
+  <path d="M698,296 L646,185" stroke="#98a1ae" stroke-width="1.1" stroke-opacity="0.65" fill="none"/>
+  <path d="M733,296 L666,185" stroke="var(--I)" stroke-width="1.0" stroke-opacity="0.35" fill="none"/>
+  <path d="M759,296 L684,185" stroke="var(--I)" stroke-width="3.0" fill="none" marker-end="url(#rm-i)"/>
+  <path d="M785,296 L698,185" stroke="var(--I)" stroke-width="1.0" stroke-opacity="0.35" fill="none"/>
+  <text x="676" y="270" text-anchor="end" style="font-size:10.5px;font-weight:600;fill:var(--I)"><tspan lang="en">similar key</tspan><tspan lang="zh">相似的 key</tspan></text>
 
   <!-- Later token enters last layer -->
-  <path d="M836,276 V229" stroke="var(--O)" stroke-width="1.8" fill="none" marker-end="url(#rm-o)"/>
+  <path d="M836,296 V241" stroke="var(--O)" stroke-width="1.8" fill="none" marker-end="url(#rm-o)"/>
   
   <!-- Divider to optional second panel -->
-  <line x1="0" y1="364" x2="880" y2="364" stroke="var(--rule, #e4e7ec)" stroke-width="1"/>
+  <line x1="0" y1="382" x2="880" y2="382" stroke="var(--rule, #e4e7ec)" stroke-width="1"/>
 
   <!-- Optional Panel B: When nothing stored is similar -->
-  <text x="0" y="388" style="font-size:12px">
+  <text x="0" y="406" style="font-size:12px">
     <tspan style="font-weight:700;fill:var(--ink)"><tspan lang="en">When nothing stored is similar</tspan><tspan lang="zh">没有相似的已存内容时</tspan></tspan>
-    <tspan style="fill:var(--muted)"><tspan lang="en">  —  weight falls on NUL (value 0), so the output is unchanged</tspan><tspan lang="zh">  —  权重落在 NUL（value 为 0），输出保持不变</tspan></tspan>
+    <tspan style="fill:var(--muted)"><tspan lang="en">  —  all weight goes to NUL, so nothing is mixed in</tspan><tspan lang="zh">  —  权重全部落在 NUL，不混入任何内容</tspan></tspan>
   </text>
 
   <!-- Left half of Panel B: head reading NUL with thick gray arrow, appended positions faint -->
-  <rect x="0" y="400" width="474" height="108" rx="12" fill="#ffffff" stroke="var(--rule-2, #cdd3dc)" stroke-width="1.4"/>
+  <rect x="0" y="418" width="474" height="108" rx="12" fill="#ffffff" stroke="var(--rule-2, #cdd3dc)" stroke-width="1.4"/>
 
   <!-- Mini head box inside Panel B -->
-  <rect x="92" y="410" width="174" height="30" rx="6" fill="#f3f5f8" stroke="#4b5563" stroke-width="1.5"/>
-  <text x="179" y="429" text-anchor="middle" style="font-size:11px;font-weight:700;fill:var(--ink)"><tspan lang="en">same attention head</tspan><tspan lang="zh">同一个 attention head</tspan></text>
+  <rect x="92" y="428" width="174" height="30" rx="6" fill="#f3f5f8" stroke="#4b5563" stroke-width="1.5"/>
+  <text x="179" y="447" text-anchor="middle" style="font-size:11px;font-weight:700;fill:var(--ink)"><tspan lang="en">same attention head</tspan><tspan lang="zh">同一个 attention head</tspan></text>
 
-  <!-- Clean stacked note inside Panel B (zero border touch) -->
-  <text x="278" y="422" style="font-size:10.5px;font-weight:600;fill:#4b5563"><tspan lang="en">no key matches</tspan><tspan lang="zh">没有匹配的 key</tspan></text>
-  <text x="278" y="437" style="font-size:10.5px;font-weight:700;fill:var(--ink)"><tspan lang="en">→ weight goes to NUL</tspan><tspan lang="zh">→ 权重全部落在 NUL</tspan></text>
+  <!-- Clean stacked note inside Panel B -->
+  <text x="278" y="440" style="font-size:10.5px;font-weight:600;fill:#4b5563"><tspan lang="en">no key matches</tspan><tspan lang="zh">没有匹配的 key</tspan></text>
+  <text x="278" y="455" style="font-size:10.5px;font-weight:700;fill:var(--ink)"><tspan lang="en">→ weight goes to NUL</tspan><tspan lang="zh">→ 权重全部落在 NUL</tspan></text>
 
   <!-- Prompt strip inside Panel B -->
-  <rect x="16" y="464" width="76" height="34" rx="5" fill="var(--wash-i)" stroke="var(--I)" stroke-width="1.3"/><rect x="22" y="471" width="64" height="5" rx="1.5" fill="var(--I)" fill-opacity="0.45"/><rect x="22" y="479.5" width="64" height="5" rx="1.5" fill="var(--I)" fill-opacity="0.68"/><rect x="22" y="488" width="64" height="5" rx="1.5" fill="var(--I)" fill-opacity="0.35"/>
-  <rect x="100" y="464" width="48" height="34" rx="5" fill="#e8ecf2" stroke="#4b5563" stroke-width="2" stroke-dasharray="3.5 2"/><text x="124.0" y="485.0" text-anchor="middle" style="font-family:'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;font-size:10px;font-weight:700;fill:var(--ink)">NUL</text>
-  <g opacity="0.42"><rect x="158" y="464" width="24" height="34" rx="4" fill="url(#rm-hatch)" stroke="var(--I)" stroke-width="1.15"/><rect x="161" y="469" width="18" height="10" rx="2" fill="#ffffff" stroke="var(--O)" stroke-width="0.9"/><rect x="161" y="484" width="18" height="10" rx="2" fill="#ffffff" stroke="var(--I)" stroke-width="0.9"/></g>
-  <g opacity="0.42"><rect x="187" y="464" width="24" height="34" rx="4" fill="url(#rm-hatch)" stroke="var(--I)" stroke-width="1.15"/><rect x="190" y="469" width="18" height="10" rx="2" fill="#ffffff" stroke="var(--O)" stroke-width="0.9"/><rect x="190" y="484" width="18" height="10" rx="2" fill="#ffffff" stroke="var(--I)" stroke-width="0.9"/></g>
-  <g opacity="0.42"><rect x="216" y="464" width="24" height="34" rx="4" fill="url(#rm-hatch)" stroke="var(--I)" stroke-width="1.15"/><rect x="219" y="469" width="18" height="10" rx="2" fill="#ffffff" stroke="var(--O)" stroke-width="0.9"/><rect x="219" y="484" width="18" height="10" rx="2" fill="#ffffff" stroke="var(--I)" stroke-width="0.9"/></g>
-  <rect x="250" y="464" width="66" height="34" rx="5" fill="var(--wash-o)" stroke="var(--O)" stroke-width="1.4"/>
-  <text x="283" y="485" text-anchor="middle" style="font-size:10.5px;font-weight:600;fill:var(--O)"><tspan lang="en">later</tspan><tspan lang="zh">后续</tspan></text>
-  <text x="328" y="485" style="font-size:10.5px;fill:var(--muted)"><tspan lang="en">prompt</tspan><tspan lang="zh">prompt</tspan></text>
+  <rect x="16" y="482" width="76" height="34" rx="5" fill="var(--wash-i)" stroke="var(--I)" stroke-width="1.3"/><rect x="22" y="489" width="64" height="5" rx="1.5" fill="var(--I)" fill-opacity="0.45"/><rect x="22" y="497.5" width="64" height="5" rx="1.5" fill="var(--I)" fill-opacity="0.68"/><rect x="22" y="506" width="64" height="5" rx="1.5" fill="var(--I)" fill-opacity="0.35"/>
+  <rect x="100" y="482" width="48" height="34" rx="5" fill="#e8ecf2" stroke="#4b5563" stroke-width="2" stroke-dasharray="3.5 2"/><text x="124.0" y="503.0" text-anchor="middle" style="font-family:'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;font-size:10px;font-weight:700;fill:var(--ink)">NUL</text>
+  <g opacity="0.42"><rect x="158" y="482" width="24" height="34" rx="4" fill="url(#rm-hatch)" stroke="var(--I)" stroke-width="1.15"/><rect x="161" y="487" width="18" height="10" rx="2" fill="#ffffff" stroke="var(--O)" stroke-width="0.9"/><rect x="161" y="502" width="18" height="10" rx="2" fill="#ffffff" stroke="var(--I)" stroke-width="0.9"/></g>
+  <g opacity="0.42"><rect x="187" y="482" width="24" height="34" rx="4" fill="url(#rm-hatch)" stroke="var(--I)" stroke-width="1.15"/><rect x="190" y="487" width="18" height="10" rx="2" fill="#ffffff" stroke="var(--O)" stroke-width="0.9"/><rect x="190" y="502" width="18" height="10" rx="2" fill="#ffffff" stroke="var(--I)" stroke-width="0.9"/></g>
+  <g opacity="0.42"><rect x="216" y="482" width="24" height="34" rx="4" fill="url(#rm-hatch)" stroke="var(--I)" stroke-width="1.15"/><rect x="219" y="487" width="18" height="10" rx="2" fill="#ffffff" stroke="var(--O)" stroke-width="0.9"/><rect x="219" y="502" width="18" height="10" rx="2" fill="#ffffff" stroke="var(--I)" stroke-width="0.9"/></g>
+  <rect x="250" y="482" width="66" height="34" rx="5" fill="var(--wash-o)" stroke="var(--O)" stroke-width="1.4"/>
+  <text x="283" y="503" text-anchor="middle" style="font-size:10.5px;font-weight:600;fill:var(--O)"><tspan lang="en">later</tspan><tspan lang="zh">后续</tspan></text>
+  <text x="328" y="503" style="font-size:10.5px;fill:var(--muted)"><tspan lang="en">prompt</tspan><tspan lang="zh">prompt</tspan></text>
 
   <!-- Thick slate arrow from NUL; faint thin arrows from appended positions (drawn above prompt strip) -->
-  <path d="M124,464 L154,442" stroke="#4b5563" stroke-width="3.0" fill="none" marker-end="url(#rm-g)"/>
-  <path d="M170,464 L174,442" stroke="var(--I)" stroke-width="1.0" stroke-opacity="0.28" fill="none"/>
-  <path d="M199,464 L190,442" stroke="var(--I)" stroke-width="1.0" stroke-opacity="0.28" fill="none"/>
-  <path d="M228,464 L206,442" stroke="var(--I)" stroke-width="1.0" stroke-opacity="0.28" fill="none"/>
+  <path d="M124,482 L154,460" stroke="#4b5563" stroke-width="3.0" fill="none" marker-end="url(#rm-g)"/>
+  <path d="M170,482 L174,460" stroke="var(--I)" stroke-width="1.0" stroke-opacity="0.28" fill="none"/>
+  <path d="M199,482 L190,460" stroke="var(--I)" stroke-width="1.0" stroke-opacity="0.28" fill="none"/>
+  <path d="M228,482 L206,460" stroke="var(--I)" stroke-width="1.0" stroke-opacity="0.28" fill="none"/>
 
-  <!-- Right half of Panel B: sum = 0 -> output unchanged -->
-  <path d="M482,454 H514" stroke="#4b5563" stroke-width="1.8" fill="none" marker-end="url(#rm-g)"/>
+  <!-- Right half of Panel B: all weight on NUL -> prediction unchanged -->
+  <path d="M482,472 H512" stroke="#4b5563" stroke-width="1.8" fill="none" marker-end="url(#rm-g)"/>
 
-  <rect x="520" y="424" width="128" height="60" rx="9" fill="#f3f5f8" stroke="#98a1ae" stroke-width="1.4"/>
-  <text x="584" y="450" text-anchor="middle" style="font-size:12px;font-weight:700;fill:var(--ink)"><tspan lang="en">NUL value</tspan><tspan lang="zh">NUL 的 value</tspan></text>
-  <text x="584" y="469" text-anchor="middle" style="font-size:11px;fill:var(--muted)"><tspan lang="en">adds zero</tspan><tspan lang="zh">加上零</tspan></text>
+  <rect x="518" y="442" width="134" height="60" rx="9" fill="#f3f5f8" stroke="#98a1ae" stroke-width="1.4"/>
+  <text x="585" y="468" text-anchor="middle" style="font-size:11.5px;font-weight:700;fill:var(--ink)"><tspan lang="en">all weight on NUL</tspan><tspan lang="zh">权重全在 NUL</tspan></text>
+  <text x="585" y="487" text-anchor="middle" style="font-size:11px;fill:var(--muted)"><tspan lang="en">nothing mixed in</tspan><tspan lang="zh">不混入</tspan></text>
 
-  <path d="M652,454 H682" stroke="var(--O)" stroke-width="1.8" fill="none" marker-end="url(#rm-o)"/>
+  <path d="M654,472 H684" stroke="var(--O)" stroke-width="1.8" fill="none" marker-end="url(#rm-o)"/>
 
-  <rect x="690" y="424" width="190" height="60" rx="9" fill="var(--wash-o)" stroke="var(--O)" stroke-width="1.6"/>
-  <text x="785" y="450" text-anchor="middle" style="font-size:12px;font-weight:700;fill:var(--O)"><tspan lang="en">output unchanged</tspan><tspan lang="zh">输出保持不变</tspan></text>
-  <text x="785" y="469" text-anchor="middle" style="font-size:11px;fill:var(--text)"><tspan lang="en">in-context LLM as before</tspan><tspan lang="zh">in-context LLM 原样预测</tspan></text>
+  <rect x="690" y="442" width="190" height="60" rx="9" fill="var(--wash-o)" stroke="var(--O)" stroke-width="1.6"/>
+  <text x="785" y="468" text-anchor="middle" style="font-size:12px;font-weight:700;fill:var(--O)"><tspan lang="en">prediction unchanged</tspan><tspan lang="zh">预测保持不变</tspan></text>
+  <text x="785" y="487" text-anchor="middle" style="font-size:11px;fill:var(--text)"><tspan lang="en">in-context LLM as before</tspan><tspan lang="zh">in-context LLM 原样预测</tspan></text>
 </svg></div>
 <figcaption><span lang="en">NUL is the fixed position that holds nothing.</span><span lang="zh">NUL 就是那个什么都不存的固定位置。</span></figcaption></figure>
-<p lang="en">The rule has 70 learnable scalars. They set how strongly to write, how fast old positions fade, how much the head concentrates on the closest keys, how close a key must be to count, and how much weight each token gets depending on how surprising it was. They are fitted on 24 to 48 other documents of the same kind, with at most 32,000 tokens of material. None of them depends on the depth, the width or the vocabulary of the in-context LLM: the scalars fitted for Qwen2.5-0.5B on single papers, used unchanged for Qwen2.5-1.5B on a research group&rsquo;s papers, give 1.368 at 16,000 tokens, where the scalars fitted there give 1.371.</p><p lang="zh">这条规则有 70 个可学的标量。它们决定写入的强度、旧位置的衰减速度、head 对最接近的 key 的集中程度、key 要多近才算数，以及按每个 token 出乎意料的程度给它多大的权重。这些标量在 24 到 48 份同类的其他文档上拟合，材料最长 3.2 万 token。没有一个标量依赖 in-context LLM 的层数、宽度或词表：在单篇论文上为 Qwen2.5-0.5B 拟合的标量，原样用到 Qwen2.5-1.5B 和研究组论文上，1.6 万 token 时是 1.368，而在那里拟合的标量是 1.371。</p>
-<p lang="en">If the head gave every appended position the same weight, all appended positions could be merged into one matrix, the sum of the outer products of values and keys, applied to the last-layer state. That is one step of gradient descent on a linear map at the output. This equal-weight form does almost nothing on our material (1.409 against 1.410 without it, on the research group&rsquo;s papers). What helps is the form in which a few similar positions get the weight, and that form cannot be merged into a matrix. The appended positions stay in the prompt, two vectors per token read, which is 0.21 to 0.29 times the in-context LLM&rsquo;s attention cache for the same material.</p><p lang="zh">如果这个 head 给每个追加的位置同样的权重，所有追加的位置就可以合并成一个矩阵，即 value 和 key 的外积之和，作用在最后一层的状态上。这相当于对输出处的一个线性映射走一步梯度下降。这种等权重的形式在我们的材料上几乎没有用（在研究组论文上是 1.409，不用它是 1.410）。起作用的是权重集中在少数相似位置上的形式，而这种形式不能合并成矩阵。追加的位置要一直留在 prompt 里，每读一个 token 存两个向量，占用是 in-context LLM 直接读入同样材料所需 attention cache 的 0.21 到 0.29 倍。</p>
+<p lang="en">The rule has four scalars: how much the head concentrates on the closest keys, how close a key must be to count, how fast old positions fade, and the fraction of step 4. They are chosen on 8 to 12 separate documents with 16,000 tokens of material, and the same four values are then used at every length. An appended position takes 0.11 to 0.15 times the memory that the in-context LLM&rsquo;s attention cache takes for one token.</p><p lang="zh">这条规则有四个标量：head 对最接近的 key 的集中程度，key 要多近才算数，旧位置的衰减速度，以及第 4 步里的那个系数。它们在 8 到 12 份另外的文档上选定，材料长度是 1.6 万 token；之后在每种长度上都用这同样的四个值。每追加一个位置，占用的空间是 in-context LLM 的 attention cache 里单个 token 占用的 0.11 到 0.15 倍。</p>
+<p lang="en">Without the empty position, steps 2 to 4 are the kNN-LM cache<sup class='ref'><a href='#ref-12'>12</a>, <a href='#ref-13'>13</a></sup>, which is computed outside the model. Gates that turn such a cache down when nothing matches exist too, as separate small networks<sup class='ref'><a href='#ref-14'>14</a></sup>. Here the positions are in the interpreter&rsquo;s prompt, the read is one of its attention heads, and the gate is one fixed position inside that head&rsquo;s own softmax.</p><p lang="zh">去掉空位置，第 2 到 4 步就是 kNN-LM cache<sup class='ref'><a href='#ref-12'>12</a>, <a href='#ref-13'>13</a></sup>，那是在模型之外计算的。在没有匹配时把这种 cache 调小的门也已经有了，做法是另加一个小网络<sup class='ref'><a href='#ref-14'>14</a></sup>。这里，这些位置在解释器的 prompt 里，读取是解释器的一个 attention head，而门就是这个 head 自己的 softmax 里的一个固定位置。</p>
 <p lang="en"><b>What it is compared with.</b> Every method below was tuned on separate documents under one condition: its loss on unrelated text may rise by at most 0.01.</p><p lang="zh"><b>和什么比。</b>下面每种做法都在另外的文档上调参，并且要满足同一个条件：在无关文本上的 loss 上升不超过 0.01。</p>
 <ul>
 <li><span lang="en"><i>Nothing from outside.</i> The in-context LLM sees only the 768 tokens.</span><span lang="zh"><i>不用窗口外的材料。</i>in-context LLM 只看那 768 个 token。</span></li>
-<li><span lang="en"><i>Retrieval.</i> The passages of the material that best match the 768 tokens (by BM25) are placed in front of them.</span><span lang="zh"><i>检索。</i>用 BM25 找出材料里和这 768 个 token 最匹配的几段，接在它们前面。</span></li>
 <li><span lang="en"><i>Dynamic evaluation</i><sup class='ref'><a href='#ref-11'>11</a></sup>. While the material is read, gradient steps are taken on all weights of the in-context LLM. The step size and the pull back to the original weights are tuned. It needs a backward pass for every stretch read, and one number of optimizer state per weight.</span><span lang="zh"><i>dynamic evaluation</i><sup class='ref'><a href='#ref-11'>11</a></sup>。读材料的同时，对 in-context LLM 的全部权重走梯度步，步长和往原权重拉回的强度都调过。它每读一段就要做一次反向传播，每个权重还要存一个优化器状态数值。</span></li>
-<li><span lang="en"><i>A kNN-LM cache</i><sup class='ref'><a href='#ref-12'>12</a>, <a href='#ref-13'>13</a></sup>. It stores the same keys, and for each key the real next token. At a new token it turns the closest keys into a distribution over next tokens and mixes it with the model&rsquo;s own, outside the model.</span><span lang="zh"><i>kNN-LM cache</i><sup class='ref'><a href='#ref-12'>12</a>, <a href='#ref-13'>13</a></sup>。它存同样的 key，每个 key 配上真实的下一个 token。在新的 token 上，它把最接近的 key 变成一个关于下一个 token 的分布，在模型之外和模型自己的分布混合。</span></li>
-<li><span lang="en"><i>A kNN-LM cache with the empty position.</i> The same cache, given the fixed empty position of step 4, so that it stays silent when no key is close.</span><span lang="zh"><i>带空位置的 kNN-LM cache。</i>同一个 cache，再加上第 4 步里那个固定的空位置，于是没有接近的 key 时它不起作用。</span></li>
+<li><span lang="en"><i>The kNN-LM cache.</i> The rule without the empty position.</span><span lang="zh"><i>kNN-LM cache。</i>去掉空位置的规则。</span></li>
+<li><span lang="en"><i>A first version of the rule.</i> The value is not the next token but a direction in the residual stream that would have made the real next token more likely, and the head adds the weighted sum of these directions before the in-context unembedding. It has 70 scalars.</span><span lang="zh"><i>规则的第一个版本。</i>value 不是下一个 token，而是 residual stream 里的一个方向，加上它会提高真实下一个 token 的概率；head 把这些方向的加权和加在 in-context unembedding 之前。它有 70 个标量。</span></li>
+<li><span lang="en"><i>Retrieval.</i> The passages of the material that best match the 768 tokens (by BM25) are placed in front of them.</span><span lang="zh"><i>检索。</i>用 BM25 找出材料里和这 768 个 token 最匹配的几段，接在它们前面。</span></li>
 <li><span lang="en"><i>Reading the material directly.</i> The material is placed in front of the 768 tokens. This is possible only for as much as fits in the model&rsquo;s window, and it shows how much the material is worth.</span><span lang="zh"><i>直接读材料。</i>把材料接在那 768 个 token 前面。只有放得进模型窗口的部分才能这样读；它说明这些材料值多少。</span></li>
 </ul>
-<figure id="tbl-rewrite"><div class="fig-title"><h4><span lang="en">Table 8. Loss on the next 256 tokens, by method and amount of earlier material</span><span lang="zh">表 8. 后面 256 个 token 上的 loss：按做法和更早材料的长度</span></h4></div>
-<div class="tablewrap"><table class="data"><thead><tr><th><span lang="en">method</span><span lang="zh">做法</span></th><th class="num"><span lang="en">group&rsquo;s papers<br>16,000 tokens</span><span lang="zh">研究组论文<br>1.6 万 token</span></th><th class="num"><span lang="en">group&rsquo;s papers<br>64,000 tokens</span><span lang="zh">研究组论文<br>6.4 万 token</span></th><th class="num"><span lang="en">single papers<br>16,000 tokens</span><span lang="zh">单篇论文<br>1.6 万 token</span></th><th class="num"><span lang="en">single papers<br>32,000 tokens</span><span lang="zh">单篇论文<br>3.2 万 token</span></th></tr></thead><tbody><tr><td><span lang="en">nothing from outside</span><span lang="zh">不用窗口外的材料</span></td><td class="num">1.410</td><td class="num">1.410</td><td class="num">1.209</td><td class="num">1.209</td></tr><tr><td><span lang="en">dynamic evaluation</span><span lang="zh">dynamic evaluation</span></td><td class="num">1.390</td><td class="num">1.338</td><td class="num">1.129</td><td class="num">1.126</td></tr><tr><td><span lang="en">kNN-LM cache</span><span lang="zh">kNN-LM cache</span></td><td class="num">1.393</td><td class="num">1.357</td><td class="num">1.181</td><td class="num">1.173</td></tr><tr><td><span lang="en">the interpreter&rsquo;s rule</span><span lang="zh">解释器里的规则</span></td><td class="num">1.371</td><td class="num">1.352</td><td class="num">1.173</td><td class="num">1.173</td></tr><tr><td><span lang="en">kNN-LM cache with the empty position</span><span lang="zh">带空位置的 kNN-LM cache</span></td><td class="num">1.359</td><td class="num">1.204</td><td class="num">1.134</td><td class="num">1.115</td></tr><tr><td><span lang="en">retrieval</span><span lang="zh">检索</span></td><td class="num">1.322</td><td class="num">1.180</td><td class="num">1.124</td><td class="num">1.111</td></tr><tr><td><span lang="en">reading the material directly</span><span lang="zh">直接读材料</span></td><td class="num">1.309</td><td class="num">1.164</td><td class="num">1.014</td><td class="num">0.973</td></tr></tbody></table></div>
-<figcaption><span lang="en">Nats per token, lower is better. Qwen2.5-1.5B on a research group&rsquo;s papers (32 test documents), Qwen2.5-0.5B on single papers (48). The rule&rsquo;s numbers are averages of two fits of its scalars, which differ by at most 0.003. Direct reading is limited to the last 32,000 tokens in the second column. On the test documents dynamic evaluation exceeds the 0.01 condition on single papers (0.011 to 0.013); the rule stays below 0.004 everywhere and both caches below 0.009.</span><span lang="zh">单位是每 token nats，越低越好。研究组论文用 Qwen2.5-1.5B（32 份测试文档），单篇论文用 Qwen2.5-0.5B（48 份）。规则的数字是两次标量拟合的平均，两次最多相差 0.003。第二列里，直接读材料只能读最后的 3.2 万 token。在测试文档上，dynamic evaluation 在单篇论文上超出了 0.01 这个条件（0.011 到 0.013）；规则在所有列都低于 0.004，两种 cache 都低于 0.009。</span></figcaption></figure>
-<p lang="en">The rule is ahead of dynamic evaluation in one column of four, and ahead of the plain kNN-LM cache or level with it in all four. The kNN-LM cache with the empty position is ahead of the rule in every column, with half the memory. Retrieval and direct reading, which put text in the window, are ahead of every method that does not.</p><p lang="zh">规则在四列里只有一列好于 dynamic evaluation；和普通的 kNN-LM cache 相比，四列里都更好或持平。带空位置的 kNN-LM cache 在每一列都好于规则，而且占用只有一半。检索和直接读材料把文本放进了窗口，它们好于所有不这样做的做法。</p>
-<p lang="en">The table separates two parts of the rule. The empty position works. Without it, the condition on unrelated text forces a cache to mix in very little (a weight of 0.01); with it, the cache can commit when a key matches and stay silent otherwise, and the same cache goes from 1.357 to 1.204 at 64,000 tokens. The value works less well. Our rule passes what it stored through the residual stream, which is 896 or 1,536 numbers wide; the cache writes the stored next token into the output distribution directly. With retrieval added, the cache with the empty position reaches 1.146 at 64,000 tokens, below direct reading of the last 32,000 (1.164).</p><p lang="zh">这张表把规则的两个部分分开了。空位置是有效的。没有它时，“无关文本”那个条件迫使 cache 只能混入很少一点（权重 0.01）；有了它，cache 可以在 key 匹配时放手去用、其余时候不起作用，同一个 cache 在 6.4 万 token 时从 1.357 变成 1.204。value 这一部分则没那么好。我们的规则要让存下的东西穿过 residual stream，它的宽度只有 896 或 1,536；cache 则把存下的下一个 token 直接写进输出分布。再加上检索，带空位置的 cache 在 6.4 万 token 时到 1.146，低于直接读最后 3.2 万 token 的 1.164。</p>
-<p lang="en"><b>As layers of the interpreter.</b> The read in step 3 is one ordinary attention head, and the value in step 2 is computed from the in-context LLM&rsquo;s output. We built the rule as 370 outer layers for the 306M in-context LLM of the training section, in the form without the subtraction of the average. With 128 tokens of material and 256 tokens after it, all 256 next tokens agree with a direct implementation and the logits differ by at most 5×10<sup>−8</sup>. The same 370 outer layers pass the same check on a second, differently initialized 306M in-context LLM.</p><p lang="zh"><b>做成解释器的层。</b>第 3 步的读取就是一个普通的 attention head，第 2 步的 value 由 in-context LLM 的输出算出。我们为训练一节里那个 3.06 亿参数的 in-context LLM 把这条规则做成了 370 个 outer layer，用的是未减去平均的版本。读 128 个 token 的材料、再读后面 256 个 token 时，256 个下一个 token 与直接实现全部一致，logits 最多相差 5×10<sup>−8</sup>。同样这 370 个 outer layer，在另一个初始化不同的 3.06 亿 in-context LLM 上也通过了同样的核对。</p>
+<figure id="tbl-rewrite"><div class="fig-title"><h4><span lang="en">Table 8. Loss on the next 256 tokens, by method, kind of material and amount of material</span><span lang="zh">表 8. 后面 256 个 token 上的 loss：按做法、材料种类和材料长度</span></h4></div>
+<div class="tablewrap"><table class="data"><thead><tr><th><span lang="en">method</span><span lang="zh">做法</span></th><th class="num"><span lang="en">group&rsquo;s papers<br>16k</span><span lang="zh">研究组论文<br>1.6 万</span></th><th class="num"><span lang="en">group&rsquo;s papers<br>64k</span><span lang="zh">研究组论文<br>6.4 万</span></th><th class="num"><span lang="en">single papers<br>16k</span><span lang="zh">单篇论文<br>1.6 万</span></th><th class="num"><span lang="en">single papers<br>32k</span><span lang="zh">单篇论文<br>3.2 万</span></th><th class="num"><span lang="en">code<br>16k</span><span lang="zh">代码<br>1.6 万</span></th><th class="num"><span lang="en">code<br>32k</span><span lang="zh">代码<br>3.2 万</span></th></tr></thead><tbody><tr><td><span lang="en">nothing from outside</span><span lang="zh">不用窗口外的材料</span></td><td class="num">1.410</td><td class="num">1.410</td><td class="num">1.209</td><td class="num">1.209</td><td class="num">1.046</td><td class="num">1.046</td></tr><tr><td><span lang="en">dynamic evaluation</span><span lang="zh">dynamic evaluation</span></td><td class="num">1.390</td><td class="num">1.338</td><td class="num">1.129</td><td class="num">1.126</td><td class="num">1.033</td><td class="num">1.012</td></tr><tr><td><span lang="en">kNN-LM cache</span><span lang="zh">kNN-LM cache</span></td><td class="num">1.393</td><td class="num">1.357</td><td class="num">1.181</td><td class="num">1.173</td><td class="num">1.034</td><td class="num">1.006</td></tr><tr><td><span lang="en">first version of the rule</span><span lang="zh">规则的第一个版本</span></td><td class="num">1.371</td><td class="num">1.352</td><td class="num">1.173</td><td class="num">1.173</td><td class="num">1.027</td><td class="num">1.001</td></tr><tr><td><span lang="en"><b>the rule</b></span><span lang="zh"><b>规则</b></span></td><td class="num"><b>1.359</b></td><td class="num"><b>1.243</b></td><td class="num"><b>1.134</b></td><td class="num"><b>1.116</b></td><td class="num"><b>1.022</b></td><td class="num"><b>0.948</b></td></tr><tr><td><span lang="en">retrieval</span><span lang="zh">检索</span></td><td class="num">1.322</td><td class="num">1.180</td><td class="num">1.124</td><td class="num">1.111</td><td class="num">0.994</td><td class="num">0.925</td></tr><tr><td><span lang="en"><b>the rule with retrieval</b></span><span lang="zh"><b>规则加检索</b></span></td><td class="num"><b>1.323</b></td><td class="num"><b>1.144</b></td><td class="num"><b>1.091</b></td><td class="num"><b>1.064</b></td><td class="num"><b>0.993</b></td><td class="num"><b>0.903</b></td></tr><tr><td><span lang="en">reading the material directly</span><span lang="zh">直接读材料</span></td><td class="num">1.309</td><td class="num">1.164</td><td class="num">1.014</td><td class="num">0.973</td><td class="num">0.950</td><td class="num">0.835</td></tr></tbody></table></div>
+<figcaption><span lang="en">Nats per token, lower is better; 16k means 16,000 tokens of earlier material. Averages over 32 test documents (group&rsquo;s papers) and 48 (single papers, code). At 64k, direct reading is limited to the last 32,000 tokens, the window of Qwen2.5-1.5B. The first version is the average of two fits of its scalars. On the test documents, dynamic evaluation exceeds the 0.01 condition on single papers and on code (0.011 to 0.022); the rule and the kNN-LM cache stay below 0.009. Dynamic evaluation with step sizes fitted per layer and then rescaled on separate documents gives 1.323, 1.119 and 1.014 at the longest lengths.</span><span lang="zh">单位是每 token nats，越低越好；“1.6 万”指更早的材料有 1.6 万个 token。分别是 32 份（研究组论文）和 48 份（单篇论文、代码）测试文档的平均。6.4 万那一列里，直接读材料只能读最后的 3.2 万 token，这是 Qwen2.5-1.5B 的窗口。第一个版本是两次标量拟合的平均。在测试文档上，dynamic evaluation 在单篇论文和代码上超出了 0.01 这个条件（0.011 到 0.022）；规则和 kNN-LM cache 都低于 0.009。按层拟合步长、再在另外的文档上重新缩放的 dynamic evaluation，在三类材料的最长长度上是 1.323、1.119 和 1.014。</span></figcaption></figure>
+<p lang="en">The rule is ahead of dynamic evaluation in five columns of six, and ahead of the kNN-LM cache and of its own first version in all six. Retrieval alone is ahead of the rule in every column. The two add up: the rule with retrieval is ahead of retrieval alone in five columns of six. With 64,000 tokens, more than the model&rsquo;s window, the rule with retrieval reaches 1.144, below direct reading of the last 32,000 tokens (1.164).</p><p lang="zh">规则在六列里有五列好于 dynamic evaluation，六列全部好于 kNN-LM cache 和它自己的第一个版本。单独的检索在每一列都好于规则。两者可以叠加：规则加检索在六列里有五列好于单独的检索。材料有 6.4 万 token、超出模型窗口时，规则加检索是 1.144，低于直接读最后 3.2 万 token 的 1.164。</p>
+<p lang="en">Three comparisons at 64,000 tokens show which parts matter.</p><p lang="zh">在 6.4 万 token 上的三组比较说明哪些部分起作用。</p>
+<ul>
+<li><span lang="en">The empty position. Without it, the condition on unrelated text allows the cache only a small fixed share (0.01). With it, the same cache goes from 1.357 to 1.243.</span><span lang="zh">空位置。没有它时，“无关文本”那个条件只允许 cache 占一个很小的固定比例（0.01）。有了它，同一个 cache 从 1.357 变成 1.243。</span></li>
+<li><span lang="en">The value. Stored as a direction and passed through the residual stream, which is 896 or 1,536 wide, it gives 1.352. Stored as the token itself, it gives 1.243.</span><span lang="zh">value。存成一个方向、再穿过宽度只有 896 或 1,536 的 residual stream，loss 是 1.352。直接存 token 则是 1.243。</span></li>
+<li><span lang="en">The mix. Adding the list to the logits instead of mixing it into the probabilities gives 1.272, because one wrong match then costs much more.</span><span lang="zh">混合的方式。把这张表加到 logits 上、而不是混进概率里，是 1.272，因为那样一次错误的匹配代价大得多。</span></li>
+</ul>
+<p lang="en">The four scalars carry over between models. The values chosen for Qwen2.5-0.5B on single papers, used unchanged for Qwen2.5-1.5B on a research group&rsquo;s papers, give 1.358 at 16,000 tokens and 1.218 at 64,000, at least as good as the values chosen there (1.359 and 1.243).</p><p lang="zh">这四个标量可以跨模型用。在单篇论文上为 Qwen2.5-0.5B 选定的值，原样用到 Qwen2.5-1.5B 和研究组论文上，1.6 万 token 时是 1.358，6.4 万时是 1.218，不比在那里选定的值差（1.359 和 1.243）。</p>
+<p lang="en"><b>As layers of the interpreter.</b> We built the rule as outer layers. For the 306M in-context LLM of the training section the interpreter then has 113 layers; 98 of them run the in-context LLM, and the others append the positions, read them and do the mix. On small in-context LLMs it agrees with a direct implementation to 4×10<sup>−9</sup>. The check at 306M parameters is running. The first version of the rule passed that check as 382 outer layers: with 128 tokens of material and 256 tokens after it, all 256 next tokens agree and the logits differ by at most 2×10<sup>−7</sup>, on two differently initialized in-context LLMs under the same outer weights.</p><p lang="zh"><b>做成解释器的层。</b>我们把这条规则做成了 outer layer。对训练一节里那个 3.06 亿参数的 in-context LLM，解释器这时有 113 层；其中 98 层用来运行 in-context LLM，其余的负责追加位置、读取和混合。在小的 in-context LLM 上，它与直接实现相差不超过 4×10<sup>−9</sup>。3.06 亿参数上的核对正在跑。规则的第一个版本已经通过了这样的核对（382 个 outer layer）：读 128 个 token 的材料、再读后面 256 个 token 时，256 个下一个 token 全部一致，logits 最多相差 2×10<sup>−7</sup>；在两个初始化不同的 in-context LLM 上、用同一套 outer weights 都是如此。</p>
 <p lang="en"><b>Limits.</b></p><p lang="zh"><b>不足。</b></p>
 <ul>
-<li><span lang="en">The rule in this form is not the best use of the stored positions: a kNN-LM cache with the same empty position is better in every column of Table 8.</span><span lang="zh">这种形式的规则不是对存下的位置的最好用法：带同样空位置的 kNN-LM cache 在表 8 的每一列都更好。</span></li>
-<li><span lang="en">At 64,000 tokens the rule is behind dynamic evaluation (1.352 against 1.338). Its scalars were fitted on at most 32,000 tokens. With one number, the write strength, set again on separate documents at 64,000 tokens, it reaches 1.304.</span><span lang="zh">在 6.4 万 token 时，规则不如 dynamic evaluation（1.352 对 1.338）。它的标量最多只在 3.2 万 token 上拟合过。如果在另外的文档上按 6.4 万 token 重新定一个数（写入强度），它是 1.304。</span></li>
-<li><span lang="en">Dynamic evaluation with step sizes fitted per layer is worse than the row shown in every column. With its overall scale set again on separate documents, it is within 0.003 of that row at 16,000 tokens and 0.015 better at 64,000.</span><span lang="zh">按层拟合步长的 dynamic evaluation 在每一列都不如表中那一行。如果在另外的文档上重新定它的整体缩放，它在 1.6 万 token 时和那一行相差不到 0.003，在 6.4 万 token 时好 0.015。</span></li>
-<li><span lang="en">The gain is on tokens that also occur in the material. On tokens that do not occur there, the loss rises by 0.001 to 0.030.</span><span lang="zh">收益来自那些在材料里也出现过的 token。在材料里没出现过的 token 上，loss 上升 0.001 到 0.030。</span></li>
-<li><span lang="en">The outer-layer check used 128 tokens of material on our own 306M in-context LLM, not 16,000 tokens on Qwen2.5, and the form without the subtraction of the average.</span><span lang="zh">outer layer 的核对用的是我们自己的 3.06 亿 in-context LLM 和 128 个 token 的材料，不是 Qwen2.5 和 1.6 万 token；而且是未减去平均的版本。</span></li>
+<li><span lang="en">Retrieval alone is better than the rule alone in every column, and inside the window direct reading is better than everything.</span><span lang="zh">单独的检索在每一列都好于单独的规则；在窗口以内，直接读材料好于其他所有做法。</span></li>
+<li><span lang="en">On single papers with 16,000 tokens the rule is behind dynamic evaluation (1.134 against 1.129).</span><span lang="zh">在 1.6 万 token 的单篇论文上，规则不如 dynamic evaluation（1.134 对 1.129）。</span></li>
+<li><span lang="en">The rule helps on tokens that also occur in the material and hurts on the others. At the longest lengths the loss falls by 0.11 to 0.18 on the first kind and rises by 0.04 to 0.14 on the second.</span><span lang="zh">规则对材料里出现过的 token 有帮助，对没出现过的有损害。在最长的材料上，前一类 token 的 loss 下降 0.11 到 0.18，后一类上升 0.04 到 0.14。</span></li>
+<li><span lang="en">As outer layers the mix needs MLPs as wide as the vocabulary, and all logits of the in-context LLM in the interpreter&rsquo;s residual stream. The check at 306M parameters is not finished, and the finished check of the first version used 128 tokens of material on our own in-context LLM, not 16,000 on Qwen2.5.</span><span lang="zh">做成 outer layer 时，混合这一步需要和词表一样宽的 MLP，并且要把 in-context LLM 的全部 logits 放在解释器的 residual stream 里。3.06 亿参数上的核对还没跑完；已完成的第一个版本的核对用的是我们自己的 in-context LLM 和 128 个 token 的材料，不是 Qwen2.5 和 1.6 万 token。</span></li>
+<li><span lang="en">The four scalars were chosen on 8 to 12 documents, and each column is one sample of 32 or 48 test documents.</span><span lang="zh">四个标量是在 8 到 12 份文档上选的；每一列是一份由 32 或 48 份测试文档组成的样本。</span></li>
 </ul>
-<div class="todo"><span lang="en"><b>Still running.</b> (1) The same head with its value written in the space of the logits. This is the interpreter&rsquo;s counterpart of the kNN-LM cache with the empty position: it multiplies the model&rsquo;s distribution by the cache instead of mixing the two. (2) A third kind of material, OCaml repositories with Qwen2.5-Coder-0.5B, which is being run again on one sample after a repository in the list changed. (3) The outer-layer check for the form with the average subtracted (382 outer layers), and a rerun of the 370-layer check that leaves a committed record. (4) A fair comparison at 64,000 tokens: the cache with the empty position was tuned at that length, the rule was not.</span><span lang="zh"><b>还在跑。</b>（1）同一个 head，但把 value 写在 logits 的空间里。这是带空位置的 kNN-LM cache 在解释器里的对应物：它把模型的分布和 cache 相乘，而不是把两者混合。（2）第三类材料：OCaml 代码仓库（Qwen2.5-Coder-0.5B），因为列表里有一个仓库变了，正在同一份样本上重跑。（3）减去平均的那种形式做成 outer layer 之后的核对（382 个 outer layer），以及重跑 370 层的核对并留下提交的记录。（4）6.4 万 token 上更公平的比较：带空位置的 cache 是在这个长度上调的，规则不是。</span></div>
-<p lang="en">Before this rule we trained a separate network to write the in-context weights from a text, as hypernetworks do<sup class="ref"><a href="#ref-14">14</a>, <a href="#ref-15">15</a>, <a href="#ref-16">16</a></sup>. It works on a small problem (learning 16 unknown tokens from one text), but part of its gain comes from memory of the vocabulary, and a trained network is not something the program that writes the interpreter can produce. Those experiments are on the <a href="setting.html">settings page</a>; the exact definition of the rule of this section will be added there.</p><p lang="zh">在这条规则之前，我们训练过一个单独的网络，让它根据一段文本写出 in-context weights，也就是 hypernetwork 的做法<sup class="ref"><a href="#ref-14">14</a>, <a href="#ref-15">15</a>, <a href="#ref-16">16</a></sup>。它在一个小问题上有效（从一段文本里学会 16 个不认识的 token），但它的收益有一部分来自对词表的记忆，而且训练出来的网络不是“生成解释器的程序”能写出来的东西。那些实验见<a href="setting.html">设置页</a>；这一节里规则的精确定义也会补到那里。</p>
+<div class="todo"><span lang="en"><b>Still running.</b> The check of the rule as outer layers at 306M parameters.</span><span lang="zh"><b>还在跑。</b>规则做成 outer layer 之后在 3.06 亿参数上的核对。</span></div>
+<p lang="en">Before these rules we trained a separate network to write the in-context weights from a text, as hypernetworks do<sup class="ref"><a href="#ref-15">15</a>, <a href="#ref-16">16</a>, <a href="#ref-17">17</a></sup>. It works on a small problem (learning 16 unknown tokens from one text), but part of its gain comes from memory of the vocabulary, and a trained network is not something the program that writes the interpreter can produce. Those experiments are on the <a href="setting.html">settings page</a>; the exact definition of the rule of this section will be added there.</p><p lang="zh">在这些规则之前，我们训练过一个单独的网络，让它根据一段文本写出 in-context weights，也就是 hypernetwork 的做法<sup class="ref"><a href="#ref-15">15</a>, <a href="#ref-16">16</a>, <a href="#ref-17">17</a></sup>。它在一个小问题上有效（从一段文本里学会 16 个不认识的 token），但它的收益有一部分来自对词表的记忆，而且训练出来的网络不是“生成解释器的程序”能写出来的东西。那些实验见<a href="setting.html">设置页</a>；这一节里规则的精确定义也会补到那里。</p>
 </section>
 
 <section id="how-it-works">
@@ -2196,9 +2200,10 @@ Finally, I combine the results from the units and tens places to get the final a
 <li id="ref-11"><b>11</b><div>Krause, Kahembwe, Murray and Renals. <i>Dynamic Evaluation of Neural Sequence Models</i>. ICML 2018 (arXiv:1709.07432).</div></li>
 <li id="ref-12"><b>12</b><div>Grave, Joulin and Usunier. <i>Improving Neural Language Models with a Continuous Cache</i>. ICLR 2017 (arXiv:1612.04426).</div></li>
 <li id="ref-13"><b>13</b><div>Khandelwal, Levy, Jurafsky, Zettlemoyer and Lewis. <i>Generalization through Memorization: Nearest Neighbor Language Models</i>. ICLR 2020 (arXiv:1911.00172).</div></li>
-<li id="ref-14"><b>14</b><div>Chen et al. <i>Generative Adapter: Contextualizing Language Models in Parameters with A Single Forward Pass</i>. ICLR 2025 (arXiv:2411.05877).</div></li>
-<li id="ref-15"><b>15</b><div>Charakorn, Cetin, Tang and Lange. <i>Text-to-LoRA: Instant Transformer Adaption</i>. ICML 2025 (arXiv:2506.06105).</div></li>
-<li id="ref-16"><b>16</b><div>Charakorn et al. <i>Doc-to-LoRA: Learning to Instantly Internalize Contexts</i>. ICML 2026 (arXiv:2602.15902).</div></li>
+<li id="ref-14"><b>14</b><div>Zheng, Zhang, Guo, Huang, Chen, Luo and Chen. <i>Adaptive Nearest Neighbor Machine Translation</i>. ACL 2021 (arXiv:2105.13022).</div></li>
+<li id="ref-15"><b>15</b><div>Chen et al. <i>Generative Adapter: Contextualizing Language Models in Parameters with A Single Forward Pass</i>. ICLR 2025 (arXiv:2411.05877).</div></li>
+<li id="ref-16"><b>16</b><div>Charakorn, Cetin, Tang and Lange. <i>Text-to-LoRA: Instant Transformer Adaption</i>. ICML 2025 (arXiv:2506.06105).</div></li>
+<li id="ref-17"><b>17</b><div>Charakorn et al. <i>Doc-to-LoRA: Learning to Instantly Internalize Contexts</i>. ICML 2026 (arXiv:2602.15902).</div></li>
 </ol>
 </section>
 <footer><span lang="en">Every run, question by question, is in the <a href='exps.html'>experiment log</a>. Code and run logs will be released.</span><span lang="zh">每一次运行，按问题整理，见<a href='exps.html'>实验日志</a>。代码和运行日志将会公开。</span></footer>
