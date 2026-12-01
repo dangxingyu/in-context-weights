@@ -641,10 +641,12 @@ $$g_L(t) \;=\; J_{\mathrm{LN}}\bigl(x_L(t)\bigr)^{\top}\, U^{\top}\bigl(p_t - e_
 <h2>E3. 缩放，以及边读边写</h2>
 <p>实际使用的 key 和 value 带缩放：</p>
 $$k_t \;=\; \frac{a_t}{\lVert a_t \rVert^2 + \lambda\, d_{\text{in}}\, \bar a^{2}}, \qquad v_t \;=\; -\,\frac{\eta_{\ell,m}}{N}\; s_t\; \mathrm{cap}_{c_{\ell,m}}\!\Bigl(\frac{\delta_t}{\mathrm{rms}(\delta)}\Bigr),$$
-<p>其中 $d_{\text{in}}$ 是这个矩阵的输入宽度（attention 的输出矩阵是 1,024，MLP 的输出矩阵是 4,096），$\bar a^2$ 和 $\mathrm{rms}(\delta)$ 在当前这一小段上计算，$N$ 是这一段的位置数，$\mathrm{cap}_c(z) = z / \sqrt{1 + \lVert z\rVert^2 / c^2}$ 限制长度，$s_t$ 是按 token 调节的系数（见 E4）。key 除以自己的长度平方，使得同一个输入再来一次时，改动的大小与输入的长度无关。只打开一部分标量时，没打开的取默认值：不限幅，$\lambda = 0.1$，$s_t = 1$。</p>
-<p>文本切成 64 个 token 的小段 $c = 1, 2, \dots$，边读边写：</p>
+<p>其中 $d_{\text{in}}$ 是这个矩阵的输入宽度（attention 的输出矩阵是 1,024，MLP 的输出矩阵是 4,096），$\bar a^2$ 和 $\mathrm{rms}(\delta)$ 各是一个数，在当前这一小段的所有位置和所有分量上取平均（精确定义见 E11），$N$ 是这一段的位置数，$\mathrm{cap}_c(z) = z / \sqrt{1 + \lVert z\rVert^2 / c^2}$ 限制长度，$s_t$ 是按 token 调节的系数（见 E4）。key 除以自己的长度平方，使得同一个输入再来一次时，改动的大小与输入的长度无关。只打开一部分标量时，没打开的取默认值：不限幅，$\lambda = 0.1$，$s_t = 1$。</p>
+<p>文本切成 12 个小段 $c = 1, 2, \dots, 12$，边读边写：</p>
 $$\Delta P^{(c)} \;=\; \bigl(1 - \gamma_{\ell,m}\bigr)\, \Delta P^{(c-1)} \;+\; \sum_{t \in \text{第 } c \text{ 段}} v_t\, k_t^{\top},$$
-<p>第 $c$ 段由已经写入前 $c-1$ 段的 in-context LLM 来读。768 个 token 的文本共 12 段。</p>
+<p>第 $c$ 段由已经写入前 $c-1$ 段的 in-context LLM 来读。</p>
+<p>怎么切：相邻两段共用一个 token。第 $c$ 段是位置 $64(c-1)$ 到 $64c$，共 65 个 token（最后一段是位置 704 到 767，共 64 个）。这样，每一次“由前一个 token 预测后一个 token”恰好属于一段：前 11 段各有 $N = 64$ 次预测，最后一段 $N = 63$ 次，合计 767 次。</p>
+<p>怎么读：每一段单独送进 in-context LLM，位置编号从 0 重新开始。它看不到前面各段的 token，只能通过已经写入的增量用到它们。</p>
 
 <h2>E4. 可学的标量</h2>
 <table class="small">
@@ -655,7 +657,7 @@ $$\Delta P^{(c)} \;=\; \bigl(1 - \gamma_{\ell,m}\bigr)\, \Delta P^{(c-1)} \;+\; 
 <tr><td>按 token 调节的系数 $s_t$</td><td class="num">49</td><td>一个很小的函数，输入是这个 token 的四个数：损失、预测分布的熵、$g_L(t)$ 的大小（取对数，减去这一小段的平均）、损失与熵之差。意外的 token 写得重，平常的 token 写得轻</td></tr>
 <tr><td>限幅 $c_{\ell,m}$</td><td class="num">32</td><td>每层每个矩阵的 value 最长多长</td></tr>
 <tr><td>$\lambda$</td><td class="num">1</td><td>key 缩放里的常数</td></tr>
-<tr><td>混合比例（只有 (l)、(e) 用）</td><td class="num">32</td><td>在 (s) 的信号和反向传播的信号之间混合（在除以 $\mathrm{rms}(\delta)$ 之前）</td></tr>
+<tr><td>混合比例（只有 (l)、(e) 用）</td><td class="num">32</td><td>在 (s) 的信号和反向传播的信号之间混合。混合之前先把 (s) 的信号缩放到和反向传播的信号一样大，公式见 E11</td></tr>
 </tbody></table>
 <p>合计：(s) 最多 146 个，(l) 和 (e) 最多 178 个。没有任何按神经元、按 token 编号或按词表的参数，也没有矩阵。换一个层数不同的 in-context LLM 时，按层的标量沿深度线性插值。</p>
 <p>这些标量在别的文本上用梯度下降拟合。E6 的目标和第二部分相同：测试段的损失加上无关文本的损失，两项权重都是 1。拟合时没有硬性的限制；拟合出来的每一行，在留出的评估样本上无关文本的损失上升都在 0.004 到 0.009 之间。E7 只更新被抹掉的那 16 行，拟合目标只有测试段的损失。</p>
@@ -668,7 +670,7 @@ $$\Delta P^{(c)} \;=\; \bigl(1 - \gamma_{\ell,m}\bigr)\, \Delta P^{(c-1)} \;+\; 
 </ul>
 
 <h2>E6. 结果一：读 768 个 token 的文本（3.06 亿的 in-context LLM）</h2>
-<p>设置与 B 相同，同一批 256 个评估样本：单独读 3.36，把文本接在前面 3.14，$G = 0.21$。数字是 $\rho$，即拿到文本价值的比例。每一行是一次拟合。</p>
+<p>设置与 B 相同，同一批 256 个评估样本：单独读 3.36，把文本接在前面 3.14，$G = 0.21$。数字是 $\rho$，即拿到文本价值的比例。每一行是一次拟合，未做任何事后校准。</p>
 <table class="small">
 <thead><tr><th>做法</th><th>拟合的标量</th><th>每个权重的状态</th><th>$\rho$</th></tr></thead>
 <tbody>
@@ -719,24 +721,24 @@ $$\Delta y(x) \;=\; \sum_{t=1}^{M} \Bigl( M \cdot \operatorname{softmax}_t\bigl(
 <tr><td>dynamic evaluation，按层拟合，两个输出矩阵</td><td class="num">64</td><td class="num">8,000 万</td><td class="num">28.7%（28.7 / 28.6）</td></tr>
 <tr><td>dynamic evaluation，按层拟合，全部权重</td><td class="num">200</td><td class="num">3.06 亿</td><td class="num">32.1%（32.0 / 32.1）</td></tr>
 <tr><td>规则 (e)，全部标量（E6 的最后一行规则，一个种子）</td><td class="num">178</td><td class="num">0</td><td class="num">30.4%</td></tr>
-<tr><td>同上，只多加 32 个温度</td><td class="num">210</td><td class="num">0</td><td class="num">36.4%（36.3 / 36.6）</td></tr>
+<tr><td>同上，多加 32 个温度（另有三处设置不同，见 E11）</td><td class="num">210</td><td class="num">0</td><td class="num">36.4%（36.3 / 36.6）</td></tr>
 <tr><td>规则 (l)，较大的按 token 系数，只多加 32 个温度</td><td class="num">235</td><td class="num">0</td><td class="num">33.7%（33.7 / 33.7）</td></tr>
 <tr><td>规则 (s)，较大的按 token 系数，只多加 32 个温度</td><td class="num">203</td><td class="num">0</td><td class="num">28.8%（28.7 / 29.0）</td></tr>
 <tr><td>训练出来的更新网络（第二部分，加宽的那一个）</td><td class="num">4,900 万</td><td class="num">—</td><td class="num">36.4%</td></tr>
 </tbody></table>
 <p>读法：</p>
 <ul>
-<li>只加温度、其余不变，$\rho$ 提高 5 到 7 个百分点。三种误差信号来源下都是这样：(s) 从 22.1% 到 28.7%，(l) 从 28.4% 到 33.7%，(e) 从 30.0% 到 35.7%（这三对用的是较大的按 token 系数，各一到两个种子）。</li>
+<li>只加温度、其余不变，$\rho$ 提高 5 到 7 个百分点。三种误差信号来源下都是这样：(s) 从 22.1% 到 28.7%，(l) 从 28.4% 到 33.7%，(e) 从 30.0% 到 35.7%（这三对用的都是较大的按 token 系数，定义见 E11，各一到两个种子；所以 (e) 的这一对不是表里的那一对，表里的 (e) 用的是 E4 那个 49 个标量的系数）。</li>
 <li>带温度的规则 (e) 是 36.4%，超过了最好的对照（按层拟合的 dynamic evaluation，32.1%）4.3 个百分点；两个种子之间只差 0.3 个百分点。只沿 MLP 反向传播的 (l) 是 33.7%，也超过了对照。</li>
 <li>它和 4,900 万参数的更新网络持平，而可学的只有 210 个标量。</li>
 <li>无关文本上的损失上升是 0.004 到 0.007，比对照（0.008 到 0.009）小。</li>
-<li>在不跨文档的样本上差距更大：44.8% 对 37.0%。</li>
+<li>在不跨文档的样本上（64 个评估样本，文本和测试段来自同一篇文档）差距更大：44.8% 对 37.0%。</li>
 </ul>
 
 <h2>E9. 事先定下的标准，以及还在进行的实验</h2>
 <p>在看到真实材料上的数字之前，先写下什么算成功：</p>
 <ul>
-<li>在至少两类真实材料上（一篇长论文、一个研究组更早的论文、一个 OCaml 仓库），用公开的 in-context LLM，读 16k 到 64k 个 token：规则要超过调好的 dynamic evaluation 和多轮微调，差距大于两个种子之间差别的两倍；单独用和与检索合用都要成立。</li>
+<li>在至少两类真实材料上（一篇长论文、一个研究组更早的论文、一个 OCaml 仓库），用公开的 in-context LLM，读 16k 到 64k 个 token：规则要超过调好的 dynamic evaluation 和多轮微调，差距大于两个种子之间差别的两倍（规则的两个种子之差和对照的两个种子之差，取较大的一个；每类材料分别检查）；单独用和与检索合用都要成立。</li>
 <li>“按层拟合的 dynamic evaluation”这条对照最多只能解释其中一部分。</li>
 <li>在一个 in-context LLM 上拟合的标量，原样用到另一个上，收益大部分保留。</li>
 <li>材料变长时收益不缩小。</li>
@@ -752,6 +754,78 @@ $$\Delta y(x) \;=\; \sum_{t=1}^{M} \Bigl( M \cdot \operatorname{softmax}_t\bigl(
 <li>E8 的数字已经由审计对照两个种子的记录核对过。</li>
 <li>带温度的读取让追加的位置必须留在 prompt 里。文本很长时要限制位置的个数，这个版本正在测。</li>
 </ul>
+
+<h2>E11. 复现所需的细节</h2>
+<p>前面各节为了好读，省掉了一些实现上的细节。照着前面各节重做实验的人需要下面这些。每一条后面是它补充的那一节。</p>
+
+<h3>in-context LLM 的结构（E1、E2）</h3>
+<ul>
+<li>这个 3.06 亿的 in-context LLM 在三处减去各分量的平均：embedding 加上位置 embedding 之后；每个 attention 的输出加到 residual stream 之前；每个 MLP 的输出加到 residual stream 之前。前向计算和 (l)、(e) 的反向传播都包含这一步。</li>
+<li>增量只加在两个输出矩阵的权重上（attention 的输出矩阵和 MLP 的输出矩阵），偏置不更新。</li>
+<li>(s) 里的最后一个 LayerNorm 带可学的增益和偏置，$\epsilon = 10^{-5}$；$U$ 是冻结的 in-context unembedding。</li>
+</ul>
+
+<h3>误差信号（E2）</h3>
+<ul>
+<li>$\delta_t$ 是这一段的损失之<b>和</b> $\sum_t \ell_t$ 的梯度，不是平均的梯度。这样 $\delta_t$ 和 $g_L(t)$ 在同一个尺度上。</li>
+<li>读第 $c$ 段时，(l) 和 (e) 的反向传播穿过的是 $W + \Delta P^{(c-1)}$，不是原来的 $W$。</li>
+<li>(l) 在哪里截断：每一层里，在注意力算出的结果进入 attention 输出矩阵之前截断。所以 attention 输出矩阵的输出仍然收到来自这一层的 MLP 和后面各层的 MLP、LayerNorm 的梯度；梯度不再往回流进 query、key、value、这一层 attention 之前的 LayerNorm，也不经过 attention 流到别的位置。</li>
+<li>混合比例 $\beta_{\ell,m}$（只有 (l)、(e) 用）的公式：
+$$\tilde\delta_t \;=\; \bigl(1-\beta_{\ell,m}\bigr)\,\delta_t \;+\; \beta_{\ell,m}\,\frac{\mathrm{rms}(\delta)}{\mathrm{rms}(g_L)}\,g_L(t).$$
+之后对 $\tilde\delta$ 重新算 $\mathrm{rms}$、相除、限幅，最后乘 $-(\eta_{\ell,m}/N)\,s_t$。</li>
+</ul>
+
+<h3>缩放（E3）</h3>
+<ul>
+<li>对每个样本、每一段、每个矩阵各算一个数：
+$$\bar a^2 = \max\Bigl(\frac{1}{N d_{\text{in}}}\sum_{t,i} a_{t,i}^2,\; 10^{-8}\Bigr),$$
+$$\mathrm{rms}(\delta) = \max\Bigl(\sqrt{\frac{1}{N d_{\text{out}}}\sum_{t,j} \delta_{t,j}^2},\; 10^{-6}\Bigr).$$</li>
+<li>限幅的精确形式是 $\mathrm{cap}_c(z) = z / \sqrt{1 + \lVert z\rVert^2 / (c^2 + 10^{-12})}$。</li>
+<li>衰减 $(1-\gamma_{\ell,m})$ 乘在已有位置的 value 上，key 不变。对 E3 的线性读取，这和乘在 key 上没有区别；对 E8 带温度的读取有区别，因为那里要用 key 的方向。</li>
+</ul>
+
+<h3>标量的形式和初值（E4）</h3>
+<ul>
+<li>按 token 调节的系数 $s_t$ 是一个 4 → 8 → 1 的小网络（$32 + 8 + 8 + 1 = 49$ 个数），激活函数是 GELU（tanh 近似），输出是 $\min(\mathrm{softplus}(\cdot),\, 10)$。四个输入，记 $\ell_t$ 为这个 token 的损失，$H_t$ 为预测分布的熵：
+$$f_0 = \frac{\min(\ell_t, 15) - 3.5}{2.5},\qquad f_1 = \frac{\min(H_t, 15) - 3.5}{2.5},$$
+$$f_2 = \mathrm{clip}\Bigl(\tfrac12 \log \max\bigl(\tfrac1d \lVert g_L(t)\rVert^2,\, 10^{-12}\bigr) - \text{这一段的平均},\; -4,\; 4\Bigr),$$
+$$f_3 = \mathrm{clip}\Bigl(\frac{\min(\ell_t,15) - \min(H_t,15)}{2.5},\; -4,\; 4\Bigr).$$
+初值：第一层权重取自 $\mathcal N(0, 0.25^2)$，第二层权重取自 $\mathcal N(0, 0.01^2)$，输出偏置使 $s_t = 1$。</li>
+<li>其余标量的参数化和初值：$\eta = \exp(\cdot)$，指数限制在 $[-12, 4]$，初值 0.08；$\gamma = \sigma(\cdot)$，初值 $\sigma(-3)$；$c = \exp(\cdot)$，指数限制在 $[-4, 5]$，初值 $e^{2}$；$\lambda = \exp(\cdot)$，指数限制在 $[-8, 4]$，初值 0.1；$\beta = \sigma(\cdot)$，初值 $\sigma(-3)$。一种标量关掉时取默认值，其中混合比例的默认值是 0。</li>
+<li>沿深度插值：对变换之后的值（$\eta$、$\gamma$、$c$、$\beta$、$\tau$ 本身）做线性插值，两端对齐（第一层对第一层，最后一层对最后一层）。</li>
+<li>拟合标量时的梯度是一阶的：每一段的 $a_t$、$\delta_t$、$g_L(t)$、损失和熵都当作常数。梯度经过“衰减再累加”的递推和测试段、无关文本的前向计算，不经过“前面写入的增量怎样改变后面各段的激活和误差信号”。</li>
+<li>拟合用的数据和设置：FineWeb 的 5 个训练分片；另一个分片留出 64 个样本，用来选对照的超参数。600 步，每步 32 个样本，Adam，学习率 0.015，前 40 步线性升温，之后余弦衰减到 0，梯度范数裁剪到 1.0（E8 是 2.0）。in-context LLM 用 bfloat16 计算，系数和缩放用 float32。</li>
+</ul>
+
+<h3>对照（E5）</h3>
+<ul>
+<li>dynamic evaluation 和规则用同样的 12 个小段，每段走一步，共 12 步。RMSProp 的 $\beta = 0.99$，$\epsilon = 10^{-5}$，带偏差修正；全局梯度范数裁剪到 1.0。每一步是
+$$p \;\leftarrow\; (1-\gamma)\,p + \gamma\,p_0 - \eta\,\frac{g}{\sqrt{v / (1-\beta^{\text{步数}})} + \epsilon},$$
+其中 $p_0$ 是原来的权重。</li>
+<li>统一超参数的那一行：在留出的 64 个样本上网格搜索，要求无关文本的损失上升不超过 0.010。$\gamma \in \{0.15, 0.25, 0.40, 0.60\}$；只更新两个输出矩阵时 $\eta \in \{10^{-5}, 3\times10^{-5}, 6\times10^{-5}, 10^{-4}\}$，更新全部权重时 $\eta \in \{3\times10^{-6}, 10^{-5}, 2\times10^{-5}, 3\times10^{-5}\}$。</li>
+<li>按层拟合、全部权重的那一行为什么是 200 个标量：100 组参数，每组一个学习率、一个回拉强度。100 组是 16 层 × 6 组（attention 的 query、key、value、输出矩阵，MLP 的两个矩阵，权重和偏置算一组），再加 4 组全局参数（embedding、位置 embedding、全部 LayerNorm、unembedding）。64 个标量的那一行只更新两个输出矩阵的权重。</li>
+<li>这些标量同样用一阶梯度拟合（把每一步 RMSProp 的更新方向当作常数）：400 步，每步 16 个样本，Adam，学习率 0.03，前 30 步升温，之后余弦衰减，梯度裁剪 1.0。初值：$\gamma = 0.15$；$\eta = 3\times10^{-5}$（两个输出矩阵）或 $10^{-5}$（全部权重）。</li>
+</ul>
+
+<h3>16 个 token 的规则（E7）</h3>
+<p>E7 的规则有 121 个标量，$121 = 4 + 4 \times 16 + 4 + 49$。它不切小段：四步里的每一步都读完整的 768 个 token，被更新的是那 16 个 token 的三样东西（in-context embedding 的行、in-context unembedding 的行、偏置）。</p>
+<ul>
+<li><b>4 个初值标量。</b>两行的初值是往整张表的平均行收缩的结果，收缩的强度各一个标量；偏置的初值是平均偏置加上 $b_0 + b_1 \log(n + 1)$，其中 $n$ 是这个 token 在文本里作为预测目标出现的次数。</li>
+<li><b>每一步 16 个标量，共四步。</b>三样东西各有：步长 $\eta$，以及按出现次数缩放 $\eta / (n + b)^p$ 里的 $b$ 和 $p$（embedding 的行用这个 token 作为输入出现的次数，其余两样用它作为预测目标出现的次数）。两行各有：往平均行拉回的强度，限幅。另外三个：一个不用梯度的项，把 unembedding 的行拉向“该预测这个 token 的那些位置上最后的 residual stream 的平均”；两个交叉项，把一行的这一步更新按两行大小之比加到另一行上。</li>
+<li><b>4 个收尾标量。</b>两行各自相对平均行的偏离各乘一个系数；偏置再加 $b_0' + b_1' \log(n + 1)$，限制在 $[-12, 12]$。</li>
+<li><b>49 个标量的按 token 系数。</b>网络同 E4，输出限制在 $[0.05, 4]$。它作用在 unembedding 的行和偏置的梯度上，以及上面那个平均上；embedding 的行用的是不加权的精确梯度。</li>
+<li>每一步前向计算用到的行增量当作常数（不对它求导）。拟合：600 步，每步 32 个样本，Adam，学习率 0.01，前 40 步升温，之后余弦衰减，梯度裁剪 1.0。</li>
+<li>E7 表里的 61%，评估样本上的两个参照是 3.318（没抹）和 4.283（抹掉后不补救）。被抹掉的 16 个 token 只按“在文本里出现至少两次”来选；如果还要求它们在测试段里出现，同一次拟合是 56.5%。</li>
+</ul>
+
+<h3>带温度的读取（E8）</h3>
+<ul>
+<li>“较大的按 token 系数”：把 4 → 8 → 1 的网络换成 6 → 8 → 2 的网络（74 个标量，多 25 个）。两个输出分别用于 attention 的输出矩阵和 MLP 的输出矩阵。多出的两个输入是：下一个 token 在它之前的文本里已经出现过几次，取 $\mathrm{clip}(\log(1 + \text{次数}) - 1,\; -4,\; 4)$；这个位置在文本里的相对位置，取 $2t/(T-1) - 1$。所以 $203 = 146 + 32 + 25$，$235 = 178 + 32 + 25$。</li>
+<li>$\tau_{\ell,m} = \min(\mathrm{softplus}(\cdot),\, 25)$，初值约 0.079，不是 0。归一化、内积、softmax 和求和都在 float32 下做。</li>
+<li>边读边写的过程中，读第 $c$ 段时也用带温度的读取，这时 $M = 64(c-1)$。读测试段时 $M = 767$。</li>
+<li>E8 的各行和 E6 相比，除了温度之外还有三处设置不同：按 token 系数的输出限制在 $[0.05, 8]$；衰减的初值是 $\sigma(-2.5)$，上限 0.95；拟合时梯度裁剪到 2.0。所以 E8 表里 178 个标量和 210 个标量这两行之间，不只差温度。严格只差温度的比较，是 E8 读法第一条里的那三对（两边都用 E8 的设置）。</li>
+</ul>
+
 
 
 <div class="part" id="appendix"><span>附录</span>outer embedding 是怎么实现的</div>
