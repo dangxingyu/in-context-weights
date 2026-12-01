@@ -827,7 +827,7 @@ $$p \;\leftarrow\; (1-\gamma)\,p + \gamma\,p_0 - \eta\,\frac{g}{\sqrt{v / (1-\be
 </ul>
 
 <h2>E12. 正文用的规则：带空位置的 cache（公开模型，真实材料）</h2>
-<p>这一节给出正文“让解释器边读边往自己的 prompt 里写”一节的精确设置。任务和样本的构造与第四部分相同：材料 $O$ 是更早的 $H - 1{,}024$ 个 token（$H$ 是 16,384、32,768 或 65,536），窗口 $C$ 是紧接着的 768 个 token，测试段 $T$ 是之后的 256 个 token。报告的都是测试段上每个 token 的平均 loss。</p>
+<p>这一节给出正文“让解释器边读边往自己的 prompt 里写”一节的精确设置。任务和样本的构造与第四部分相同，只有材料的长度略有不同：$H = 16{,}384$ 时材料 $O$ 是更早的 16,384 个 token，$H$ 更大时是 $H - 1{,}024$ 个（31,744 和 64,512）；下面仍按 $H$ 称呼各列（$H$ 是 16,384、32,768 或 65,536），窗口 $C$ 是紧接着的 768 个 token，测试段 $T$ 是之后的 256 个 token。报告的都是测试段上每个 token 的平均 loss。</p>
 
 <h3>规则</h3>
 <p>记 $x_t \in \mathbb{R}^d$ 为 in-context LLM 最后一层之后、最后一个归一化之前的 residual stream 在位置 $t$ 的值，$y_t$ 为位置 $t$ 之后真实的下一个 token。材料共有 $N$ 次“由前一个 token 预测后一个”。</p>
@@ -836,7 +836,7 @@ $$p \;\leftarrow\; (1-\gamma)\,p + \gamma\,p_0 - \eta\,\frac{g}{\sqrt{v / (1-\be
 <li><b>追加位置。</b>对材料的每个位置 $t$ 存一个 key 和一个 value：
 $$\hat k_t = \frac{x_t - \mu}{\lVert x_t - \mu \rVert}, \qquad \mu = \frac1N \sum_{t} x_t, \qquad \text{value} = y_t .$$
 $\mu$ 只用材料里的位置计算，不用窗口和测试段。</li>
-<li><b>读取。</b>在窗口或测试段的一个位置上，当前状态是 $x$，记 $\hat q = (x - \mu)/\lVert x - \mu\rVert$。一个 attention head 对所有追加的位置和一个空位置做 softmax：
+<li><b>读取。</b>只在测试段的 256 个位置上读取；读窗口 $C$ 的 768 个 token 时，in-context LLM 的计算不变。在测试段的一个位置上，当前状态是 $x$，记 $\hat q = (x - \mu)/\lVert x - \mu\rVert$。一个 attention head 对所有追加的位置和一个空位置做 softmax：
 $$\ell_t = \beta\,\langle \hat q, \hat k_t\rangle - \delta\,\frac{\text{age}_t}{1024}, \qquad \ell_{\text{空}} = \beta\, c + \log N,$$
 $$\alpha_t = \frac{e^{\ell_t}}{e^{\ell_{\text{空}}} + \sum_{j} e^{\ell_j}} ,$$
 其中 $\text{age}_t$ 是位置 $t$ 距材料末尾的 token 数。空位置的 value 是零。$\log N$ 使门槛不随材料变长而变松：$N$ 个位置都恰好在门槛上时，它们合起来和空位置权重相等。</li>
@@ -856,7 +856,7 @@ $$p(w) \;=\; \Bigl(1 - \lambda \sum_t \alpha_t\Bigr)\, p_{\text{LM}}(w) \;+\; \l
 
 <h3>各种做法</h3>
 <ul>
-<li><b>dynamic evaluation</b>：第四部分的做法 (4)，全模型一个学习率和一个回拉强度，每 768 个 token 一步，同样的 0.010 条件。表注里“按层拟合步长”的那一种，每层每组参数各有学习率和回拉强度（244 个标量），拟合后再在选择用的文档上重新定一个整体缩放。</li>
+<li><b>dynamic evaluation</b>：第四部分的做法 (4)，全模型一个学习率和一个回拉强度，每 768 个 token 一步，同样的 0.010 条件。表注里“按层拟合步长”的那一种，每层每组参数各有学习率和回拉强度（Qwen2.5-0.5B 和 Coder-0.5B 上 244 个标量，Qwen2.5-1.5B 上 284 个），拟合后再在选择用的文档上重新定一个整体缩放。</li>
 <li><b>kNN-LM cache</b>：同样的 key 和 value，没有空位置。$p(w) = (1-\lambda)\,p_{\text{LM}}(w) + \lambda \sum_{t: y_t = w} \operatorname{softmax}_t(\ell_t)$，$\lambda$ 是固定的。在 0.010 的条件下，选出的 $\lambda$ 只有 0.01。</li>
 <li><b>规则的第一个版本</b>：value 不是 token，而是 residual stream 里的一个方向 $v_t = -c_{\text{cap}} \tanh\bigl(\tilde g_t / c_{\text{cap}}\bigr)$，其中 $g_t$ 是 loss 对 $x_t$ 的梯度（由预测分布直接算出，不做反向传播），$\tilde g_t$ 是把它缩放到均方根为 1。读取同上，但输出不是混合概率，而是把 $\sum_t \alpha_t\, a_t\, v_t$ 加到 $x$ 上再过最后的归一化和 unembedding；$a_t$ 是写入强度，含一个按 token 的系数和随 age 的衰减。它有 70 个标量（写入强度、衰减、限幅、$\beta$、$c$ 各 1 个，按 token 的系数 65 个），在拟合用的文档上用梯度下降拟合 70 到 80 步。每个位置存两个 $d$ 维向量。</li>
 <li><b>加在 logits 上</b>：key、value 和读取都与规则相同，但输出是把 $\gamma \sum_{t: y_t = w} \alpha_t$ 加到 token $w$ 的 logit 上，而不是混合概率。</li>
