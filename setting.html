@@ -66,29 +66,22 @@ h1 { font-size: clamp(32px, 5.4vw, 42px); line-height: 1.14; letter-spacing: -0.
 .byline b { color: var(--ink); font-weight: 500; }
 .project { margin: 4px 0 0; font: 13px/1.5 var(--sans); color: var(--muted); }
 
-/* Sticky horizontal TOC at 1280px, fixed left rail at >=1400px (matches megakernel reference) */
-.toc { font-family: var(--sans); position: sticky; top: 0; z-index: 30; background: var(--bg); border-bottom: 1px solid var(--rule);
-       margin: 26px -16px 0; padding: 0 16px; }
+/* Contents: a vertical list. A fixed rail in the left margin on desktop widths; an in-flow list on narrow screens. Never a horizontal bar. */
+.toc { font-family: var(--sans); max-width: var(--col); margin: 26px auto 0; }
 .toc ol { list-style: none; margin: 0; padding: 0; }
 .toc a { color: var(--muted); text-decoration: none; }
 .toc a:hover, .toc a.active { color: var(--ink); }
-.toc .toc-h { display: none; }
-.toc > ol { display: flex; gap: 22px; overflow-x: auto; scrollbar-width: none; max-width: var(--wide); margin: 0 auto;
-            -webkit-mask-image: linear-gradient(90deg, #000 92%, transparent); mask-image: linear-gradient(90deg, #000 92%, transparent); }
-.toc > ol::-webkit-scrollbar { display: none; }
-.toc > ol > li { flex: none; }
-.toc > ol > li > a { display: block; white-space: nowrap; padding: 13px 0 10px; border-bottom: 2px solid transparent; font-size: 13.5px; }
-.toc > ol > li > a.active { border-bottom-color: var(--O); color: var(--ink); font-weight: 600; }
-html:has(.toc) { scroll-padding-top: 56px; }
-@media (min-width: 1400px) {
-  html:has(.toc) { scroll-padding-top: 24px; }
-  .toc { position: fixed; top: 96px; left: max(24px, calc(50% - 440px - 248px)); width: 208px; margin: 0; padding: 0;
-         background: transparent; border: 0; max-height: calc(100vh - 128px); overflow-y: auto; scrollbar-width: thin; }
-  .toc .toc-h { display: block; margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-  .toc > ol { display: block; overflow: visible; max-width: none; -webkit-mask-image: none; mask-image: none; border-left: 1px solid var(--rule); }
-  .toc > ol > li > a { display: block; white-space: normal; padding: 5px 0 5px 14px; margin-left: -1px; border-left: 2px solid transparent; border-bottom: 0; font-size: 13.5px; line-height: 1.35; }
-  .toc > ol > li > a.active { border-left-color: var(--O); border-bottom: 0; }
+.toc .toc-h { display: block; margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.toc > ol { display: block; border-left: 1px solid var(--rule); }
+.toc > ol > li > a { display: block; white-space: normal; padding: 5px 0 5px 14px; margin-left: -1px; border-left: 2px solid transparent; font-size: 13.5px; line-height: 1.35; }
+.toc > ol > li > a.active { border-left-color: var(--O); color: var(--ink); }
+html:has(.toc) { scroll-padding-top: 24px; }
+@media (min-width: 1180px) {
+  .toc { position: fixed; top: 96px; left: max(12px, calc(50% - 440px - 248px)); width: min(208px, calc(50vw - 440px - 28px)); max-width: none; margin: 0; padding: 0;
+         z-index: 30; max-height: calc(100vh - 128px); overflow-y: auto; scrollbar-width: thin; }
+  .toc > ol > li > a { font-size: 13px; }
 }
+@media (min-width: 1400px) { .toc > ol > li > a { font-size: 13.5px; } }
 
 h2 { font-size: 25px; line-height: 1.3; font-weight: 600; color: var(--ink); margin: 60px 0 0; text-wrap: balance; }
 h3 { font-size: 19.5px; line-height: 1.35; font-weight: 600; color: var(--ink); margin: 40px 0 0; text-wrap: balance; }
@@ -610,8 +603,20 @@ $$L_W(T \mid O,\, C).$$
 </ul>
 
 <div class="part" id="partE"><span>第五部分</span>解释器自带的学习规则</div>
-<p><b>一句话。</b>第二部分里的更新网络是一个单独训练出来的小 transformer，把它贴进解释器，解释器就不再是“程序写的、不认识任何具体模型”的了。这一部分换一种做法：学习规则由程序写进解释器，可学的只有一两百个标量。</p>
-<p>E1 到 E11 记录的是在我们自己训练的 3.06 亿 in-context LLM 上的几版规则。正文“边读边写”一节用的规则和它在公开模型、真实材料上的结果在 E12。</p>
+<p><b>一句话。</b>第二部分里的更新网络是一个单独训练出来的小 transformer，把它贴进解释器，解释器就不再是“程序写的、不认识任何具体模型”的了。这一部分换一种做法：学习规则由程序写进解释器，可学的只有很少几个标量（最终那条规则是四个，之前的几版是一两百个）。</p>
+<div class="def">
+<p><b>先看这里：这一部分怎么读。</b></p>
+<p>正文“边读边写”一节用的规则只有一条，它的精确定义和结果在这一部分的最后一节，<a href="#e12">E12</a>。E1 到 E11 是在它之前试过的几版规则的记录，已经被 E12 取代；只想知道正文在说什么的读者可以跳过它们。</p>
+<p><b>正文那条规则，用大白话说。</b>模型一次只能看到最近的 768 个 token。更早的材料有一万多到六万多个 token，它看不到。我们想让它还能用上这些材料。</p>
+<ol>
+<li><b>读材料时做笔记。</b>模型把更早的材料从头读一遍。每读到一个 token，记下两样东西：模型此刻最后一层的内部状态（一个向量，可以理解为“模型眼里此刻的上下文”），以及材料里紧接着真正出现的那个 token。比如材料里有一行代码 <code>let rec fold_left f acc</code>，读到 <code>let rec</code> 时，就记下“此刻的状态”和“后面是 <code>fold_left</code>”。读完之后有一万多条这样的笔记。</li>
+<li><b>预测时翻笔记。</b>之后模型在预测新的 token 时，先看自己此刻的内部状态和哪几条笔记里的状态相似。相似的笔记说“上次这种情况后面是某个 token”，于是把那个 token 的概率调高。</li>
+<li><b>没有相似的笔记就什么都不做。</b>如果此刻的状态和所有笔记都不像，预测保持原样。这一步靠一个“空位置”实现：不像的时候，权重全落在它上面，而它什么都不存。</li>
+</ol>
+<p>规则里只有四个可以调的数：多像才算像；有多偏向最像的那几条；旧笔记淡出多快；最多把多大比例的预测交给笔记。这四个数在另外十来份文档上选好，之后不再改。</p>
+<p><b>和谁比，结果怎样。</b>对手有：什么材料都不用；边读材料边对模型做梯度下降（dynamic evaluation）；不带“空位置”的同一种笔记（kNN-LM cache）；用检索把材料里最相关的几段直接放进窗口；窗口放得下时直接把材料读进去。结果一句话：这条规则在六种情形里有五种好于边读边做梯度下降；单独用不如检索；和检索一起用，在六种情形里有五种比单独检索更好。完整的表在 <a href="#e12">E12</a>。</p>
+<p><b>它和“解释器”有什么关系。</b>“笔记”就是往解释器的 prompt 里追加的位置，“翻笔记”就是解释器的一个 attention head。所以这件事不需要解释器之外的任何东西。我们把它做成了解释器的层，并核对过它和直接计算的结果一致，细节也在 E12。</p>
+</div>
 
 <h2>E1. 更新的形式：往 prompt 里追加 key-value 位置</h2>
 <p>沿用第二部分的记号。对每个 in-context layer $\ell$ 的每个输出矩阵 $m \in \{\text{att}, \text{mlp}\}$，读文本时在每个位置 $t$ 记下两个向量：</p>
@@ -826,7 +831,7 @@ $$p \;\leftarrow\; (1-\gamma)\,p + \gamma\,p_0 - \eta\,\frac{g}{\sqrt{v / (1-\be
 <li>E8 的各行和 E6 相比，除了温度之外还有三处设置不同：按 token 系数的输出限制在 $[0.05, 8]$；衰减的初值是 $\sigma(-2.5)$，上限 0.95；拟合时梯度裁剪到 2.0。所以 E8 表里 178 个标量和 210 个标量这两行之间，不只差温度。严格只差温度的比较，是 E8 读法第一条里的那三对（两边都用 E8 的设置）。</li>
 </ul>
 
-<h2>E12. 正文用的规则：带空位置的 cache（公开模型，真实材料）</h2>
+<h2 id="e12">E12. 正文用的规则：带空位置的 cache（公开模型，真实材料）</h2>
 <p>这一节给出正文“让解释器边读边往自己的 prompt 里写”一节的精确设置。任务和样本的构造与第四部分相同，只有材料的长度略有不同：$H = 16{,}384$ 时材料 $O$ 是更早的 16,384 个 token，$H$ 更大时是 $H - 1{,}024$ 个（31,744 和 64,512）；下面仍按 $H$ 称呼各列（$H$ 是 16,384、32,768 或 65,536），窗口 $C$ 是紧接着的 768 个 token，测试段 $T$ 是之后的 256 个 token。报告的都是测试段上每个 token 的平均 loss。</p>
 
 <h3>规则</h3>
