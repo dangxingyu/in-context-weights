@@ -609,9 +609,9 @@ $$L_W(T \mid O,\, C).$$
 <li>仓库级代码补全的公开测试集分辨不出各方法，已放弃：在 1.5B 的代码 in-context LLM 上，检索把下一行的完全匹配率从 20.5% 提到 25.5%，全部接上是 28.5%，200 个样本的标准误差约 3 个百分点。</li>
 </ul>
 
-<div class="part" id="partE"><span>第五部分</span>解释器自带的学习规则（进行中）</div>
+<div class="part" id="partE"><span>第五部分</span>解释器自带的学习规则</div>
 <p><b>一句话。</b>第二部分里的更新网络是一个单独训练出来的小 transformer，把它贴进解释器，解释器就不再是“程序写的、不认识任何具体模型”的了。这一部分换一种做法：学习规则由程序写进解释器，可学的只有一两百个标量。</p>
-<p>这一部分的实验还在进行，数字会变。下面每张表都注明了状态。</p>
+<p>E1 到 E11 记录的是在我们自己训练的 3.06 亿 in-context LLM 上的几版规则。正文“边读边写”一节用的规则和它在公开模型、真实材料上的结果在 E12。</p>
 
 <h2>E1. 更新的形式：往 prompt 里追加 key-value 位置</h2>
 <p>沿用第二部分的记号。对每个 in-context layer $\ell$ 的每个输出矩阵 $m \in \{\text{att}, \text{mlp}\}$，读文本时在每个位置 $t$ 记下两个向量：</p>
@@ -824,6 +824,88 @@ $$p \;\leftarrow\; (1-\gamma)\,p + \gamma\,p_0 - \eta\,\frac{g}{\sqrt{v / (1-\be
 <li>$\tau_{\ell,m} = \min(\mathrm{softplus}(\cdot),\, 25)$，初值约 0.079，不是 0。归一化、内积、softmax 和求和都在 float32 下做。</li>
 <li>边读边写的过程中，读第 $c$ 段时也用带温度的读取，这时 $M = 64(c-1)$。读测试段时 $M = 767$。</li>
 <li>E8 的各行和 E6 相比，除了温度之外还有三处设置不同：按 token 系数的输出限制在 $[0.05, 8]$；衰减的初值是 $\sigma(-2.5)$，上限 0.95；拟合时梯度裁剪到 2.0。所以 E8 表里 178 个标量和 210 个标量这两行之间，不只差温度。严格只差温度的比较，是 E8 读法第一条里的那三对（两边都用 E8 的设置）。</li>
+</ul>
+
+<h2>E12. 正文用的规则：带空位置的 cache（公开模型，真实材料）</h2>
+<p>这一节给出正文“让解释器边读边往自己的 prompt 里写”一节的精确设置。任务和样本的构造与第四部分相同：材料 $O$ 是更早的 $H - 1{,}024$ 个 token（$H$ 是 16,384、32,768 或 65,536），窗口 $C$ 是紧接着的 768 个 token，测试段 $T$ 是之后的 256 个 token。报告的都是测试段上每个 token 的平均 loss。</p>
+
+<h3>规则</h3>
+<p>记 $x_t \in \mathbb{R}^d$ 为 in-context LLM 最后一层之后、最后一个归一化之前的 residual stream 在位置 $t$ 的值，$y_t$ 为位置 $t$ 之后真实的下一个 token。材料共有 $N$ 次“由前一个 token 预测后一个”。</p>
+<ol>
+<li><b>读材料。</b>材料按 768 个 token 一段读入（相邻两段共用一个 token，与 E3 相同）。规则不改动 in-context LLM 的任何计算，所以读的过程就是普通的前向计算。</li>
+<li><b>追加位置。</b>对材料的每个位置 $t$ 存一个 key 和一个 value：
+$$\hat k_t = \frac{x_t - \mu}{\lVert x_t - \mu \rVert}, \qquad \mu = \frac1N \sum_{t} x_t, \qquad \text{value} = y_t .$$
+$\mu$ 只用材料里的位置计算，不用窗口和测试段。</li>
+<li><b>读取。</b>在窗口或测试段的一个位置上，当前状态是 $x$，记 $\hat q = (x - \mu)/\lVert x - \mu\rVert$。一个 attention head 对所有追加的位置和一个空位置做 softmax：
+$$\ell_t = \beta\,\langle \hat q, \hat k_t\rangle - \delta\,\frac{\text{age}_t}{1024}, \qquad \ell_{\text{空}} = \beta\, c + \log N,$$
+$$\alpha_t = \frac{e^{\ell_t}}{e^{\ell_{\text{空}}} + \sum_{j} e^{\ell_j}} ,$$
+其中 $\text{age}_t$ 是位置 $t$ 距材料末尾的 token 数。空位置的 value 是零。$\log N$ 使门槛不随材料变长而变松：$N$ 个位置都恰好在门槛上时，它们合起来和空位置权重相等。</li>
+<li><b>混合。</b>记 $p_{\text{LM}}$ 为 in-context LLM 自己的下一个 token 分布。输出是
+$$p(w) \;=\; \Bigl(1 - \lambda \sum_t \alpha_t\Bigr)\, p_{\text{LM}}(w) \;+\; \lambda \sum_{t:\; y_t = w} \alpha_t .$$
+没有 key 接近时 $\sum_t \alpha_t \approx 0$，输出就是 $p_{\text{LM}}$。</li>
+</ol>
+<p>四个标量是 $\beta$（集中程度）、$c$（门槛）、$\delta$（衰减）、$\lambda$（混入的系数）。每个追加的位置存 $d$ 个 bfloat16 数和一个 token 编号，是 in-context LLM 的 attention cache 里一个 token 占用的 0.146 倍（Qwen2.5-0.5B）或 0.107 倍（Qwen2.5-1.5B）。</p>
+
+<h3>四个标量怎样选</h3>
+<ul>
+<li>每类材料的文档分成互不重叠的三份：拟合用、选择用、测试用。带空位置的 cache 只用到选择用的那一份（8 到 12 份文档）和测试用的那一份（32 或 48 份）。</li>
+<li>在选择用的文档上、材料长度 $H = 16{,}384$ 时做网格搜索：$\beta \in \{2, 5, 8, 12, 16, 20, 25, 32, 45, 65\}$，$c \in \{-0.4, -0.2, 0, 0.1, \dots, 0.7\}$，$\lambda \in \{0.002, \dots, 0.95\}$（15 个值），$\delta \in \{0, 0.02, 0.10\}$。</li>
+<li>条件：在两种无关文本上（同类材料的另一份文档；一段普通的网页文本），loss 的上升都不超过 0.010。在满足条件的组合里取测试段 loss 最低的。</li>
+<li>选出的值：研究组论文 $(\beta, c, \delta, \lambda) = (45, 0.70, 0, 0.30)$；单篇论文 $(45, 0.70, 0, 0.50)$；代码 $(45, 0.70, 0, 0.95)$。同一组值原样用于更长的材料。</li>
+</ul>
+
+<h3>各种做法</h3>
+<ul>
+<li><b>dynamic evaluation</b>：第四部分的做法 (4)，全模型一个学习率和一个回拉强度，每 768 个 token 一步，同样的 0.010 条件。表注里“按层拟合步长”的那一种，每层每组参数各有学习率和回拉强度（244 个标量），拟合后再在选择用的文档上重新定一个整体缩放。</li>
+<li><b>kNN-LM cache</b>：同样的 key 和 value，没有空位置。$p(w) = (1-\lambda)\,p_{\text{LM}}(w) + \lambda \sum_{t: y_t = w} \operatorname{softmax}_t(\ell_t)$，$\lambda$ 是固定的。在 0.010 的条件下，选出的 $\lambda$ 只有 0.01。</li>
+<li><b>规则的第一个版本</b>：value 不是 token，而是 residual stream 里的一个方向 $v_t = -c_{\text{cap}} \tanh\bigl(\tilde g_t / c_{\text{cap}}\bigr)$，其中 $g_t$ 是 loss 对 $x_t$ 的梯度（由预测分布直接算出，不做反向传播），$\tilde g_t$ 是把它缩放到均方根为 1。读取同上，但输出不是混合概率，而是把 $\sum_t \alpha_t\, a_t\, v_t$ 加到 $x$ 上再过最后的归一化和 unembedding；$a_t$ 是写入强度，含一个按 token 的系数和随 age 的衰减。它有 70 个标量（写入强度、衰减、限幅、$\beta$、$c$ 各 1 个，按 token 的系数 65 个），在拟合用的文档上用梯度下降拟合 70 到 80 步。每个位置存两个 $d$ 维向量。</li>
+<li><b>加在 logits 上</b>：key、value 和读取都与规则相同，但输出是把 $\gamma \sum_{t: y_t = w} \alpha_t$ 加到 token $w$ 的 logit 上，而不是混合概率。</li>
+<li><b>检索</b>：用 BM25 从材料里取 12 个各 128 token 的片段接在窗口前面，窗口本身不删减。“规则加检索”是在这个更长的输入上再用规则。</li>
+<li><b>直接读材料</b>：把材料接在窗口前面；超过模型窗口时只保留最后的 31,744 个 token。</li>
+</ul>
+
+<h3>结果</h3>
+<p>测试段上每个 token 的 loss。规则一行每类材料只用上面那一组值。</p>
+<table class="small">
+<thead><tr><th>做法</th><th class="num">研究组<br>1.6 万</th><th class="num">研究组<br>6.4 万</th><th class="num">单篇<br>1.6 万</th><th class="num">单篇<br>3.2 万</th><th class="num">代码<br>1.6 万</th><th class="num">代码<br>3.2 万</th></tr></thead>
+<tbody>
+<tr><td>不用窗口外的材料</td><td class="num">1.410</td><td class="num">1.410</td><td class="num">1.209</td><td class="num">1.209</td><td class="num">1.046</td><td class="num">1.046</td></tr>
+<tr><td>dynamic evaluation</td><td class="num">1.390</td><td class="num">1.338</td><td class="num">1.129</td><td class="num">1.126</td><td class="num">1.033</td><td class="num">1.012</td></tr>
+<tr><td>kNN-LM cache</td><td class="num">1.393</td><td class="num">1.357</td><td class="num">1.181</td><td class="num">1.173</td><td class="num">1.034</td><td class="num">1.006</td></tr>
+<tr><td>规则的第一个版本</td><td class="num">1.371</td><td class="num">1.352</td><td class="num">1.173</td><td class="num">1.173</td><td class="num">1.027</td><td class="num">1.001</td></tr>
+<tr><td>加在 logits 上</td><td class="num">1.373</td><td class="num">1.272</td><td class="num">1.183</td><td class="num">1.183</td><td class="num">1.043</td><td class="num">0.993</td></tr>
+<tr><td><b>规则</b></td><td class="num">1.359</td><td class="num">1.243</td><td class="num">1.134</td><td class="num">1.116</td><td class="num">1.022</td><td class="num">0.948</td></tr>
+<tr><td>检索</td><td class="num">1.322</td><td class="num">1.180</td><td class="num">1.124</td><td class="num">1.111</td><td class="num">0.994</td><td class="num">0.925</td></tr>
+<tr><td><b>规则加检索</b></td><td class="num">1.323</td><td class="num">1.144</td><td class="num">1.091</td><td class="num">1.064</td><td class="num">0.993</td><td class="num">0.903</td></tr>
+<tr><td>直接读材料</td><td class="num">1.309</td><td class="num">1.164</td><td class="num">1.014</td><td class="num">0.973</td><td class="num">0.950</td><td class="num">0.835</td></tr>
+</tbody></table>
+<p>同样这些做法在无关文本上 loss 的上升（两种无关文本里较大的一个，在测试文档上测）：</p>
+<table class="small">
+<thead><tr><th>做法</th><th class="num">研究组<br>1.6 万</th><th class="num">研究组<br>6.4 万</th><th class="num">单篇<br>1.6 万</th><th class="num">单篇<br>3.2 万</th><th class="num">代码<br>1.6 万</th><th class="num">代码<br>3.2 万</th></tr></thead>
+<tbody>
+<tr><td>dynamic evaluation</td><td class="num">0.004</td><td class="num">0.005</td><td class="num">0.013</td><td class="num">0.011</td><td class="num">0.022</td><td class="num">0.019</td></tr>
+<tr><td>kNN-LM cache</td><td class="num">0.005</td><td class="num">0.006</td><td class="num">0.007</td><td class="num">0.006</td><td class="num">0.008</td><td class="num">0.008</td></tr>
+<tr><td>规则的第一个版本</td><td class="num">0.000</td><td class="num">0.000</td><td class="num">0.004</td><td class="num">0.002</td><td class="num">0.002</td><td class="num">0.001</td></tr>
+<tr><td>加在 logits 上</td><td class="num">0.003</td><td class="num">0.005</td><td class="num">0.001</td><td class="num">0.001</td><td class="num">0.009</td><td class="num">0.009</td></tr>
+<tr><td><b>规则</b></td><td class="num">0.002</td><td class="num">0.002</td><td class="num">0.007</td><td class="num">0.005</td><td class="num">0.004</td><td class="num">0.004</td></tr>
+</tbody></table>
+<p>读法见正文。补充三点：</p>
+<ul>
+<li>dynamic evaluation 是在选择用的文档上满足 0.010 条件的；在测试文档上，它在单篇论文和代码上超出了这个条件。</li>
+<li>规则的第一个版本是两次拟合的平均。它在选择用的文档上重新定写入强度的整体缩放之后，6.4 万 token 的研究组论文上是 1.304。</li>
+<li>跨模型：把单篇论文上为 Qwen2.5-0.5B 选的 $(45, 0.70, 0, 0.50)$ 原样用到 Qwen2.5-1.5B 和研究组论文上，是 1.358（1.6 万）和 1.218（6.4 万），无关文本上的上升是 0.005。用到 Qwen2.5-Coder-0.5B 和代码上，是 1.023 和 0.962。</li>
+</ul>
+
+<h3>做成解释器的层</h3>
+<p>规则的四步都做成了 outer layer（构造见代码仓库的 <code>lil/build_logit_cache.py</code>）。对 3.06 亿参数的 in-context LLM（16 层），解释器共 113 层：运行 in-context LLM 的 98 层里，最后一层换成“最后的归一化加一个算 $p_{\text{LM}}$ 的 softmax head”，共 99 层；之后 4 层把 key 减去 $\mu$ 并归一化，1 层是带空位置的读取 head，2 层做概率的混合，7 层取对数（按词表分块）。层数不随材料长度变化。</p>
+<p>核对：材料 128 个 token（两段各 64），之后 256 个 token，四个标量取 $(25, 0.15, 0.05, 0.70)$。与直接实现相比，256 个下一个 token 全部一致，概率最多相差 $4.6\times10^{-9}$，loss 相差 $6.7\times10^{-10}$。同样这 113 层不做改动，在另一个随机初始化的 3.06 亿 in-context LLM 上也全部一致，概率最多相差 $2.9\times10^{-10}$。规则的第一个版本做成了 382 层，同样的核对下 logits 最多相差 $2.2\times10^{-7}$。</p>
+
+<h3>不足</h3>
+<ul>
+<li>表里的数字来自在 Qwen2.5 上对规则的直接实现；outer layer 的核对是在我们自己的 3.06 亿 in-context LLM 上、用 128 个 token 的材料做的，核对用的四个标量也不是表里选出的那几组。</li>
+<li>四个标量在 8 到 12 份文档上选；每一列是一份 32 或 48 份测试文档的样本，没有换样本重复。</li>
+<li>单独的检索在每一列都好于单独的规则。</li>
+<li>规则对材料里出现过的 token 有帮助，对没出现过的有损害：在最长的材料上，前一类的 loss 下降 0.11 到 0.18，后一类上升 0.04 到 0.14。</li>
 </ul>
 
 
