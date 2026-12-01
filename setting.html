@@ -711,7 +711,7 @@ $$\Delta y(x) \;=\; \sum_{t=1}^{M} \Bigl( M \cdot \operatorname{softmax}_t\bigl(
 <li>$\tau = 0$ 时，softmax 给每个位置的权重都是 $1/M$，括号里等于 1，公式回到 E1 的权重更新。</li>
 <li>$\tau$ 大时，权重集中在少数几个和当前输入最像的位置上，相当于回忆文本里最相似的那几个时刻。</li>
 </ul>
-<p>在解释器里，这就是多用一个 softmax 注意力头去读追加的位置。要说明的是：$\tau > 0$ 时它不再是一次能合并进矩阵的权重更新，追加的位置必须留在 prompt 里，占用随文本长度增长。</p>
+<p>在解释器里，这是像 E1 那样用一组带微小扰动的 softmax 注意力头去读追加的位置。要说明的是：$\tau > 0$ 时它不再是一次能合并进矩阵的权重更新，追加的位置必须留在 prompt 里，占用随文本长度增长。</p>
 <p>结果（设置同 E6；两个种子的平均，括号里是两个种子；未做任何事后校准）：</p>
 <table class="small">
 <thead><tr><th>做法</th><th>拟合的标量</th><th>每个权重的状态</th><th>$\rho$</th></tr></thead>
@@ -721,7 +721,7 @@ $$\Delta y(x) \;=\; \sum_{t=1}^{M} \Bigl( M \cdot \operatorname{softmax}_t\bigl(
 <tr><td>规则 (e)，全部标量（E6 的最后一行规则，一个种子）</td><td class="num">178</td><td class="num">0</td><td class="num">30.4%</td></tr>
 <tr><td>同上，只多加 32 个温度</td><td class="num">210</td><td class="num">0</td><td class="num">36.4%（36.3 / 36.6）</td></tr>
 <tr><td>规则 (l)，较大的按 token 系数，只多加 32 个温度</td><td class="num">235</td><td class="num">0</td><td class="num">33.7%（33.7 / 33.7）</td></tr>
-<tr><td>规则 (s)，较大的按 token 系数，只多加 32 个温度</td><td class="num">203</td><td class="num">0</td><td class="num">28.9%（28.7 / 29.0）</td></tr>
+<tr><td>规则 (s)，较大的按 token 系数，只多加 32 个温度</td><td class="num">203</td><td class="num">0</td><td class="num">28.8%（28.7 / 29.0）</td></tr>
 <tr><td>训练出来的更新网络（第二部分，加宽的那一个）</td><td class="num">4,900 万</td><td class="num">—</td><td class="num">36.4%</td></tr>
 </tbody></table>
 <p>读法：</p>
@@ -747,9 +747,9 @@ $$\Delta y(x) \;=\; \sum_{t=1}^{M} \Bigl( M \cdot \operatorname{softmax}_t\bigl(
 <h2>E10. 目前的不足</h2>
 <ul>
 <li>E6、E7 的数字已经由审计对照记录核对过。</li>
-<li>每一行只有一次拟合。</li>
+<li>E6、E7 的每一行只有一次拟合；E8 除注明的行外都是两个种子。</li>
 <li>E6 是单段 768 个 token，in-context LLM 是我们自己训练的。真实材料上的结果还没有。</li>
-<li>E8 的记录刚完成，审计只核对过其中第一个种子的部分。</li>
+<li>E8 的数字已经由审计对照两个种子的记录核对过。</li>
 <li>带温度的读取让追加的位置必须留在 prompt 里。文本很长时要限制位置的个数，这个版本正在测。</li>
 </ul>
 
