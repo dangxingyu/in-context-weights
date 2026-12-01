@@ -63,29 +63,22 @@ h1 { font-size: clamp(32px, 5.4vw, 42px); line-height: 1.14; letter-spacing: -0.
 .byline b { color: var(--ink); font-weight: 500; }
 .project { margin: 4px 0 0; font: 13px/1.5 var(--sans); color: var(--muted); }
 
-/* Sticky horizontal TOC at 1280px, fixed left rail at >=1400px (matches megakernel reference) */
-.toc { font-family: var(--sans); position: sticky; top: 0; z-index: 30; background: var(--bg); border-bottom: 1px solid var(--rule);
-       margin: 26px -16px 0; padding: 0 16px; }
+/* Contents: a vertical list. A fixed rail in the left margin on desktop widths; an in-flow list on narrow screens. Never a horizontal bar. */
+.toc { font-family: var(--sans); max-width: var(--col); margin: 26px auto 0; }
 .toc ol { list-style: none; margin: 0; padding: 0; }
 .toc a { color: var(--muted); text-decoration: none; }
 .toc a:hover, .toc a.active { color: var(--ink); }
-.toc .toc-h { display: none; }
-.toc > ol { display: flex; gap: 22px; overflow-x: auto; scrollbar-width: none; max-width: var(--wide); margin: 0 auto;
-            -webkit-mask-image: linear-gradient(90deg, #000 92%, transparent); mask-image: linear-gradient(90deg, #000 92%, transparent); }
-.toc > ol::-webkit-scrollbar { display: none; }
-.toc > ol > li { flex: none; }
-.toc > ol > li > a { display: block; white-space: nowrap; padding: 13px 0 10px; border-bottom: 2px solid transparent; font-size: 13.5px; }
-.toc > ol > li > a.active { border-bottom-color: var(--O); color: var(--ink); font-weight: 600; }
-html:has(.toc) { scroll-padding-top: 56px; }
-@media (min-width: 1400px) {
-  html:has(.toc) { scroll-padding-top: 24px; }
-  .toc { position: fixed; top: 96px; left: max(24px, calc(50% - 440px - 248px)); width: 208px; margin: 0; padding: 0;
-         background: transparent; border: 0; max-height: calc(100vh - 128px); overflow-y: auto; scrollbar-width: thin; }
-  .toc .toc-h { display: block; margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-  .toc > ol { display: block; overflow: visible; max-width: none; -webkit-mask-image: none; mask-image: none; border-left: 1px solid var(--rule); }
-  .toc > ol > li > a { display: block; white-space: normal; padding: 5px 0 5px 14px; margin-left: -1px; border-left: 2px solid transparent; border-bottom: 0; font-size: 13.5px; line-height: 1.35; }
-  .toc > ol > li > a.active { border-left-color: var(--O); border-bottom: 0; }
+.toc .toc-h { display: block; margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.toc > ol { display: block; border-left: 1px solid var(--rule); }
+.toc > ol > li > a { display: block; white-space: normal; padding: 5px 0 5px 14px; margin-left: -1px; border-left: 2px solid transparent; font-size: 13.5px; line-height: 1.35; }
+.toc > ol > li > a.active { border-left-color: var(--O); color: var(--ink); font-weight: 600; }
+html:has(.toc) { scroll-padding-top: 24px; }
+@media (min-width: 1180px) {
+  .toc { position: fixed; top: 96px; left: max(12px, calc(50% - 440px - 248px)); width: min(208px, calc(50vw - 440px - 28px)); max-width: none; margin: 0; padding: 0;
+         z-index: 30; max-height: calc(100vh - 128px); overflow-y: auto; scrollbar-width: thin; }
+  .toc > ol > li > a { font-size: 13px; }
 }
+@media (min-width: 1400px) { .toc > ol > li > a { font-size: 13.5px; } }
 
 h2 { font-size: 25px; line-height: 1.3; font-weight: 600; color: var(--ink); margin: 60px 0 0; text-wrap: balance; }
 h3 { font-size: 19.5px; line-height: 1.35; font-weight: 600; color: var(--ink); margin: 40px 0 0; text-wrap: balance; }
