@@ -509,12 +509,12 @@ ol.refs-list li::marker { color: var(--muted); font-variant-numeric: tabular-num
 
 <section id="results">
 <h2><span lang="en">Agreement with the in-context LLM run directly</span><span lang="zh">与直接运行 in-context LLM 的结果有多一致</span></h2>
-<p lang="en">For each model we take the first 1,024 tokens of Alice in Wonderland. We run the model directly in float64, and we run the interpreter with that model in its prompt. Then we compare the next token at every position and the logits over the whole vocabulary. Every next token matches for every model in Figure 3. The logits agree to 9 to 11 digits for the GPT-2 family and to 5 to 9 for the Llama family and the mixture-of-experts model. For each model that is closer than float32 inference of the same model comes to its own float64 run.</p><p lang="zh">对每个模型，我们取《爱丽丝漫游奇境》的前 1,024 个 token，一边在 float64 下直接运行这个模型，一边把它放进解释器的 prompt 来运行，然后比较每个位置上的下一个 token，以及整个词表上的 logits。图 3 里的每个模型，下一个 token 全部一致。GPT-2 家族的 logits 对上 9 到 11 位，Llama 家族和混合专家模型对上 5 到 9 位。对每个模型，这都比它的 float32 推理与它自己的 float64 结果之间更接近。</p>
+<p lang="en">For each model we take the first 1,024 tokens of Alice in Wonderland. We run the model directly in float64, and we run the interpreter with that model in its prompt. Then we compare the next token at every position and the logits over the whole vocabulary. Every next token matches for every model in Figure 3. The logits agree to 9 to 11 digits for the GPT-2 family and to 5 to 9 for the Llama family and the mixture-of-experts models. For each model that is closer than float32 inference of the same model comes to its own float64 run.</p><p lang="zh">对每个模型，我们取《爱丽丝漫游奇境》的前 1,024 个 token，一边在 float64 下直接运行这个模型，一边把它放进解释器的 prompt 来运行，然后比较每个位置上的下一个 token，以及整个词表上的 logits。图 3 里的每个模型，下一个 token 全部一致。GPT-2 家族的 logits 对上 9 到 11 位，Llama 家族和混合专家模型对上 5 到 9 位。对每个模型，这都比它的 float32 推理与它自己的 float64 结果之间更接近。</p>
 <figure id="fig-digits"><div class="fig-title"><h4><span lang="en">Figure 3. Digits of agreement with the float64 run: through the interpreter, and ordinary float32 inference</span><span lang="zh">图 3. 与 float64 结果吻合的位数：通过解释器运行，以及普通的 float32 推理</span></h4>
 <div class="key"><span><i style="background:var(--O)"></i><span lang="en">through the interpreter</span><span lang="zh">通过解释器运行</span></span><span><i style="background:var(--base)"></i><span lang="en">float32 inference</span><span lang="zh">float32 推理</span></span></div></div>
 <div class="fig-unit"><span lang="en">matching digits = −log<sub>10</sub>(largest logit error) · higher is closer to float64</span><span lang="zh">吻合位数 = −log<sub>10</sub>(logits 最大误差) · 越高越接近 float64</span></div>
-<div class="chart"><svg viewBox="0 0 880 403" width="100%" role="img"><line x1="58" y1="249.0" x2="868" y2="249.0" class="grid"/><text x="50" y="253.0" text-anchor="end">0</text><line x1="58" y1="211.5" x2="868" y2="211.5" class="grid"/><text x="50" y="215.5" text-anchor="end">2</text><line x1="58" y1="174.0" x2="868" y2="174.0" class="grid"/><text x="50" y="178.0" text-anchor="end">4</text><line x1="58" y1="136.5" x2="868" y2="136.5" class="grid"/><text x="50" y="140.5" text-anchor="end">6</text><line x1="58" y1="99.0" x2="868" y2="99.0" class="grid"/><text x="50" y="103.0" text-anchor="end">8</text><line x1="58" y1="61.5" x2="868" y2="61.5" class="grid"/><text x="50" y="65.5" text-anchor="end">10</text><line x1="58" y1="24.0" x2="868" y2="24.0" class="grid"/><text x="50" y="28.0" text-anchor="end">12</text><rect x="65.8" y="35.8" width="25.0" height="213.2" rx="2" fill="var(--O)"><title>largest logit error 4.3e-12</title></rect><text x="78.3" y="30.8" text-anchor="middle" class="val" style="font-size:12px">11.4</text><rect x="92.8" y="177.2" width="25.0" height="71.8" rx="2" fill="var(--base)"><title>float32 inference: 1.5e-4</title></rect><text x="105.2" y="172.2" text-anchor="middle" class="small" style="font-size:12px">3.8</text><text transform="translate(95.8,264) rotate(-36)" text-anchor="end" class="lab ink">GPT-2 XL</text><text transform="translate(106.8,272) rotate(-36)" text-anchor="end" class="small">1.56B</text><rect x="133.3" y="46.9" width="25.0" height="202.1" rx="2" fill="var(--O)"><title>largest logit error 1.7e-11</title></rect><text x="145.8" y="41.9" text-anchor="middle" class="val" style="font-size:12px">10.8</text><rect x="160.2" y="173.7" width="25.0" height="75.3" rx="2" fill="var(--base)"><title>float32 inference: 9.6e-5</title></rect><text x="172.7" y="168.7" text-anchor="middle" class="small" style="font-size:12px">4.0</text><text transform="translate(163.2,264) rotate(-36)" text-anchor="end" class="lab ink">GPT-2 Large</text><text transform="translate(174.2,272) rotate(-36)" text-anchor="end" class="small">774M</text><rect x="200.8" y="73.6" width="25.0" height="175.4" rx="2" fill="var(--O)"><title>largest logit error 4.4e-10</title></rect><text x="213.3" y="68.6" text-anchor="middle" class="val" style="font-size:12px">9.4</text><rect x="227.8" y="193.8" width="25.0" height="55.2" rx="2" fill="var(--base)"><title>float32 inference: 1.1e-3</title></rect><text x="240.2" y="188.8" text-anchor="middle" class="small" style="font-size:12px">2.9</text><text transform="translate(230.8,264) rotate(-36)" text-anchor="end" class="lab ink">GPT-2 Medium</text><text transform="translate(241.8,272) rotate(-36)" text-anchor="end" class="small">355M</text><rect x="268.3" y="75.3" width="25.0" height="173.7" rx="2" fill="var(--O)"><title>largest logit error 5.4e-10</title></rect><text x="280.8" y="70.3" text-anchor="middle" class="val" style="font-size:12px">9.3</text><rect x="295.2" y="195.4" width="25.0" height="53.6" rx="2" fill="var(--base)"><title>float32 inference: 1.4e-3</title></rect><text x="307.7" y="190.4" text-anchor="middle" class="small" style="font-size:12px">2.9</text><text transform="translate(298.2,264) rotate(-36)" text-anchor="end" class="lab ink">GPT-2</text><text transform="translate(309.2,272) rotate(-36)" text-anchor="end" class="small">124M</text><rect x="335.8" y="60.6" width="25.0" height="188.4" rx="2" fill="var(--O)"><title>largest logit error 9.0e-11</title></rect><text x="348.3" y="55.6" text-anchor="middle" class="val" style="font-size:12px">10.0</text><rect x="362.8" y="186.2" width="25.0" height="62.8" rx="2" fill="var(--base)"><title>float32 inference: 4.5e-4</title></rect><text x="375.2" y="181.2" text-anchor="middle" class="small" style="font-size:12px">3.4</text><text transform="translate(365.8,264) rotate(-36)" text-anchor="end" class="lab ink">DistilGPT-2</text><text transform="translate(376.8,272) rotate(-36)" text-anchor="end" class="small">82M</text><rect x="416.8" y="59.7" width="25.0" height="189.3" rx="2" fill="var(--O)"><title>largest logit error 8.0e-11</title></rect><text x="429.2" y="54.7" text-anchor="middle" class="val" style="font-size:12px">10.1</text><text transform="translate(433.2,264) rotate(-36)" text-anchor="end" class="lab ink"><tspan lang="en">Character model</tspan><tspan lang="zh">字符模型</tspan></text><text transform="translate(444.2,272) rotate(-36)" text-anchor="end" class="small">0.7M · TinyStories</text><rect x="470.8" y="79.6" width="25.0" height="169.4" rx="2" fill="var(--O)"><title>largest logit error 9.3e-10</title></rect><text x="483.3" y="74.6" text-anchor="middle" class="val" style="font-size:12px">9.0</text><rect x="497.8" y="188.6" width="25.0" height="60.4" rx="2" fill="var(--base)"><title>float32 inference: 6.0e-4</title></rect><text x="510.2" y="183.6" text-anchor="middle" class="small" style="font-size:12px">3.2</text><text transform="translate(500.8,264) rotate(-36)" text-anchor="end" class="lab ink">TinyLlama-1.1B</text><text transform="translate(511.8,272) rotate(-36)" text-anchor="end" class="small">1.10B · Llama</text><rect x="551.8" y="114.9" width="25.0" height="134.1" rx="2" fill="var(--O)"><title>largest logit error 7.0e-8</title></rect><text x="564.2" y="109.9" text-anchor="middle" class="val" style="font-size:12px">7.2</text><text transform="translate(568.2,264) rotate(-36)" text-anchor="end" class="lab ink">Qwen2.5-0.5B</text><text transform="translate(579.2,272) rotate(-36)" text-anchor="end" class="small">494M · Llama</text><rect x="619.3" y="146.9" width="25.0" height="102.1" rx="2" fill="var(--O)"><title>largest logit error 3.6e-6</title></rect><text x="631.8" y="141.9" text-anchor="middle" class="val" style="font-size:12px">5.4</text><text transform="translate(635.8,264) rotate(-36)" text-anchor="end" class="lab ink">SmolLM2-360M</text><text transform="translate(646.8,272) rotate(-36)" text-anchor="end" class="small">362M · Llama</text><rect x="673.3" y="159.9" width="25.0" height="89.1" rx="2" fill="var(--O)"><title>largest logit error 1.8e-5</title></rect><text x="685.8" y="154.9" text-anchor="middle" class="val" style="font-size:12px">4.8</text><rect x="700.2" y="185.4" width="25.0" height="63.6" rx="2" fill="var(--base)"><title>float32 inference: 4.1e-4</title></rect><text x="712.7" y="180.4" text-anchor="middle" class="small" style="font-size:12px">3.4</text><text transform="translate(703.2,264) rotate(-36)" text-anchor="end" class="lab ink">SmolLM2-135M</text><text transform="translate(714.2,272) rotate(-36)" text-anchor="end" class="small">135M · Llama</text><rect x="740.8" y="86.5" width="25.0" height="162.5" rx="2" fill="var(--O)"><title>largest logit error 2.2e-9</title></rect><text x="753.3" y="81.5" text-anchor="middle" class="val" style="font-size:12px">8.7</text><rect x="767.8" y="183.0" width="25.0" height="66.0" rx="2" fill="var(--base)"><title>float32 inference: 3.0e-4</title></rect><text x="780.2" y="178.0" text-anchor="middle" class="small" style="font-size:12px">3.5</text><text transform="translate(770.8,264) rotate(-36)" text-anchor="end" class="lab ink">Llama-3.2-1B</text><text transform="translate(781.8,272) rotate(-36)" text-anchor="end" class="small">1.24B · Llama</text><rect x="808.3" y="106.2" width="25.0" height="142.8" rx="2" fill="var(--O)"><title>largest logit error 2.4e-8</title></rect><text x="820.8" y="101.2" text-anchor="middle" class="val" style="font-size:12px">7.6</text><rect x="835.2" y="181.4" width="25.0" height="67.6" rx="2" fill="var(--base)"><title>float32 inference: 2.5e-4</title></rect><text x="847.7" y="176.4" text-anchor="middle" class="small" style="font-size:12px">3.6</text><text transform="translate(838.2,264) rotate(-36)" text-anchor="end" class="lab ink">Granite-3.1-1B</text><text transform="translate(849.2,272) rotate(-36)" text-anchor="end" class="small"><tspan lang="en">1.33B · MoE</tspan><tspan lang="zh">1.33B · 混合专家</tspan></text><line x1="58" y1="249" x2="868" y2="249" stroke="currentColor" stroke-opacity=".45" stroke-width="1"/><path d="M64.0,378 V383 H457.0 V378" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="1"/><text x="260.5" y="398" text-anchor="middle" class="small"><tspan lang="en">GPT-2 family</tspan><tspan lang="zh">GPT-2 家族</tspan></text><path d="M469.0,378 V383 H862.0 V378" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="1"/><text x="665.5" y="398" text-anchor="middle" class="small"><tspan lang="en">Llama family and mixture of experts</tspan><tspan lang="zh">Llama 家族和混合专家</tspan></text></svg></div>
-<figcaption><span lang="en">Digits = −log<sub>10</sub> of the largest logit error over all positions and the whole vocabulary. The GPT-2 models and the character model run on one interpreter; the four Llama-family models after them share a second one, and Llama-3.2-1B and Granite-3.1-1B each run on an interpreter written for their own shape (Granite over 512 tokens). The character model, Qwen2.5-0.5B and SmolLM2-360M have no float32 run.</span><span lang="zh">位数 = 所有位置、整个词表上 logits 最大误差的 −log<sub>10</sub>。GPT-2 系列和字符模型共用一个解释器；其后的四个 Llama 家族模型共用第二个解释器，Llama-3.2-1B 和 Granite-3.1-1B 各自用按自己形状写的解释器（Granite 用的是 512 个 token）。字符模型、Qwen2.5-0.5B 和 SmolLM2-360M 没有做 float32 对照。</span></figcaption></figure>
+<div class="chart"><svg viewBox="0 0 880 403" width="100%" role="img"><line x1="58" y1="249.0" x2="868" y2="249.0" class="grid"/><text x="50" y="253.0" text-anchor="end">0</text><line x1="58" y1="211.5" x2="868" y2="211.5" class="grid"/><text x="50" y="215.5" text-anchor="end">2</text><line x1="58" y1="174.0" x2="868" y2="174.0" class="grid"/><text x="50" y="178.0" text-anchor="end">4</text><line x1="58" y1="136.5" x2="868" y2="136.5" class="grid"/><text x="50" y="140.5" text-anchor="end">6</text><line x1="58" y1="99.0" x2="868" y2="99.0" class="grid"/><text x="50" y="103.0" text-anchor="end">8</text><line x1="58" y1="61.5" x2="868" y2="61.5" class="grid"/><text x="50" y="65.5" text-anchor="end">10</text><line x1="58" y1="24.0" x2="868" y2="24.0" class="grid"/><text x="50" y="28.0" text-anchor="end">12</text><rect x="65.1" y="35.8" width="23.1" height="213.2" rx="2" fill="var(--O)"><title>largest logit error 4.3e-12</title></rect><text x="76.6" y="30.8" text-anchor="middle" class="val" style="font-size:12px">11.4</text><rect x="90.2" y="177.2" width="23.1" height="71.8" rx="2" fill="var(--base)"><title>float32 inference: 1.5e-4</title></rect><text x="101.7" y="172.2" text-anchor="middle" class="small" style="font-size:12px">3.8</text><text transform="translate(93.2,264) rotate(-36)" text-anchor="end" class="lab ink">GPT-2 XL</text><text transform="translate(104.2,272) rotate(-36)" text-anchor="end" class="small">1.56B</text><rect x="127.4" y="46.9" width="23.1" height="202.1" rx="2" fill="var(--O)"><title>largest logit error 1.7e-11</title></rect><text x="138.9" y="41.9" text-anchor="middle" class="val" style="font-size:12px">10.8</text><rect x="152.5" y="173.7" width="23.1" height="75.3" rx="2" fill="var(--base)"><title>float32 inference: 9.6e-5</title></rect><text x="164.0" y="168.7" text-anchor="middle" class="small" style="font-size:12px">4.0</text><text transform="translate(155.5,264) rotate(-36)" text-anchor="end" class="lab ink">GPT-2 Large</text><text transform="translate(166.5,272) rotate(-36)" text-anchor="end" class="small">774M</text><rect x="189.7" y="73.6" width="23.1" height="175.4" rx="2" fill="var(--O)"><title>largest logit error 4.4e-10</title></rect><text x="201.2" y="68.6" text-anchor="middle" class="val" style="font-size:12px">9.4</text><rect x="214.8" y="193.8" width="23.1" height="55.2" rx="2" fill="var(--base)"><title>float32 inference: 1.1e-3</title></rect><text x="226.3" y="188.8" text-anchor="middle" class="small" style="font-size:12px">2.9</text><text transform="translate(217.8,264) rotate(-36)" text-anchor="end" class="lab ink">GPT-2 Medium</text><text transform="translate(228.8,272) rotate(-36)" text-anchor="end" class="small">355M</text><rect x="252.0" y="75.3" width="23.1" height="173.7" rx="2" fill="var(--O)"><title>largest logit error 5.4e-10</title></rect><text x="263.6" y="70.3" text-anchor="middle" class="val" style="font-size:12px">9.3</text><rect x="277.1" y="195.4" width="23.1" height="53.6" rx="2" fill="var(--base)"><title>float32 inference: 1.4e-3</title></rect><text x="288.6" y="190.4" text-anchor="middle" class="small" style="font-size:12px">2.9</text><text transform="translate(280.1,264) rotate(-36)" text-anchor="end" class="lab ink">GPT-2</text><text transform="translate(291.1,272) rotate(-36)" text-anchor="end" class="small">124M</text><rect x="314.3" y="60.6" width="23.1" height="188.4" rx="2" fill="var(--O)"><title>largest logit error 9.0e-11</title></rect><text x="325.9" y="55.6" text-anchor="middle" class="val" style="font-size:12px">10.0</text><rect x="339.4" y="186.2" width="23.1" height="62.8" rx="2" fill="var(--base)"><title>float32 inference: 4.5e-4</title></rect><text x="350.9" y="181.2" text-anchor="middle" class="small" style="font-size:12px">3.4</text><text transform="translate(342.4,264) rotate(-36)" text-anchor="end" class="lab ink">DistilGPT-2</text><text transform="translate(353.4,272) rotate(-36)" text-anchor="end" class="small">82M</text><rect x="389.2" y="59.7" width="23.1" height="189.3" rx="2" fill="var(--O)"><title>largest logit error 8.0e-11</title></rect><text x="400.7" y="54.7" text-anchor="middle" class="val" style="font-size:12px">10.1</text><text transform="translate(404.7,264) rotate(-36)" text-anchor="end" class="lab ink"><tspan lang="en">Character model</tspan><tspan lang="zh">字符模型</tspan></text><text transform="translate(415.7,272) rotate(-36)" text-anchor="end" class="small">0.7M · TinyStories</text><rect x="438.9" y="79.6" width="23.1" height="169.4" rx="2" fill="var(--O)"><title>largest logit error 9.3e-10</title></rect><text x="450.5" y="74.6" text-anchor="middle" class="val" style="font-size:12px">9.0</text><rect x="464.0" y="188.6" width="23.1" height="60.4" rx="2" fill="var(--base)"><title>float32 inference: 6.0e-4</title></rect><text x="475.5" y="183.6" text-anchor="middle" class="small" style="font-size:12px">3.2</text><text transform="translate(467.0,264) rotate(-36)" text-anchor="end" class="lab ink">TinyLlama-1.1B</text><text transform="translate(478.0,272) rotate(-36)" text-anchor="end" class="small">1.10B · Llama</text><rect x="513.8" y="114.9" width="23.1" height="134.1" rx="2" fill="var(--O)"><title>largest logit error 7.0e-8</title></rect><text x="525.3" y="109.9" text-anchor="middle" class="val" style="font-size:12px">7.2</text><text transform="translate(529.3,264) rotate(-36)" text-anchor="end" class="lab ink">Qwen2.5-0.5B</text><text transform="translate(540.3,272) rotate(-36)" text-anchor="end" class="small">494M · Llama</text><rect x="576.1" y="146.9" width="23.1" height="102.1" rx="2" fill="var(--O)"><title>largest logit error 3.6e-6</title></rect><text x="587.6" y="141.9" text-anchor="middle" class="val" style="font-size:12px">5.4</text><text transform="translate(591.6,264) rotate(-36)" text-anchor="end" class="lab ink">SmolLM2-360M</text><text transform="translate(602.6,272) rotate(-36)" text-anchor="end" class="small">362M · Llama</text><rect x="625.9" y="159.9" width="23.1" height="89.1" rx="2" fill="var(--O)"><title>largest logit error 1.8e-5</title></rect><text x="637.4" y="154.9" text-anchor="middle" class="val" style="font-size:12px">4.8</text><rect x="650.9" y="185.4" width="23.1" height="63.6" rx="2" fill="var(--base)"><title>float32 inference: 4.1e-4</title></rect><text x="662.4" y="180.4" text-anchor="middle" class="small" style="font-size:12px">3.4</text><text transform="translate(653.9,264) rotate(-36)" text-anchor="end" class="lab ink">SmolLM2-135M</text><text transform="translate(664.9,272) rotate(-36)" text-anchor="end" class="small">135M · Llama</text><rect x="688.2" y="86.5" width="23.1" height="162.5" rx="2" fill="var(--O)"><title>largest logit error 2.2e-9</title></rect><text x="699.7" y="81.5" text-anchor="middle" class="val" style="font-size:12px">8.7</text><rect x="713.2" y="183.0" width="23.1" height="66.0" rx="2" fill="var(--base)"><title>float32 inference: 3.0e-4</title></rect><text x="724.8" y="178.0" text-anchor="middle" class="small" style="font-size:12px">3.5</text><text transform="translate(716.2,264) rotate(-36)" text-anchor="end" class="lab ink">Llama-3.2-1B</text><text transform="translate(727.2,272) rotate(-36)" text-anchor="end" class="small">1.24B · Llama</text><rect x="750.5" y="106.2" width="23.1" height="142.8" rx="2" fill="var(--O)"><title>largest logit error 2.4e-8</title></rect><text x="762.0" y="101.2" text-anchor="middle" class="val" style="font-size:12px">7.6</text><rect x="775.5" y="181.4" width="23.1" height="67.6" rx="2" fill="var(--base)"><title>float32 inference: 2.5e-4</title></rect><text x="787.1" y="176.4" text-anchor="middle" class="small" style="font-size:12px">3.6</text><text transform="translate(778.5,264) rotate(-36)" text-anchor="end" class="lab ink">Granite-3.1-1B</text><text transform="translate(789.5,272) rotate(-36)" text-anchor="end" class="small"><tspan lang="en">1.33B · MoE</tspan><tspan lang="zh">1.33B · 混合专家</tspan></text><rect x="812.8" y="106.5" width="23.1" height="142.5" rx="2" fill="var(--O)"><title>largest logit error 2.5e-8</title></rect><text x="824.3" y="101.5" text-anchor="middle" class="val" style="font-size:12px">7.6</text><rect x="837.8" y="171.6" width="23.1" height="77.4" rx="2" fill="var(--base)"><title>float32 inference: 7.4e-5</title></rect><text x="849.4" y="166.6" text-anchor="middle" class="small" style="font-size:12px">4.1</text><text transform="translate(840.8,264) rotate(-36)" text-anchor="end" class="lab ink">Qwen3-30B-A3B</text><text transform="translate(851.8,272) rotate(-36)" text-anchor="end" class="small"><tspan lang="en">30.5B · MoE</tspan><tspan lang="zh">30.5B · 混合专家</tspan></text><line x1="58" y1="249" x2="868" y2="249" stroke="currentColor" stroke-opacity=".45" stroke-width="1"/><path d="M64.0,378 V383 H425.8 V378" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="1"/><text x="244.9" y="398" text-anchor="middle" class="small"><tspan lang="en">GPT-2 family</tspan><tspan lang="zh">GPT-2 家族</tspan></text><path d="M437.8,378 V383 H862.0 V378" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="1"/><text x="649.9" y="398" text-anchor="middle" class="small"><tspan lang="en">Llama family and mixture of experts</tspan><tspan lang="zh">Llama 家族和混合专家</tspan></text></svg></div>
+<figcaption><span lang="en">Digits = −log<sub>10</sub> of the largest logit error over all positions and the whole vocabulary. The GPT-2 models and the character model run on one interpreter; the four Llama-family models after them share a second one, and Llama-3.2-1B, Granite-3.1-1B and Qwen3-30B-A3B each run on an interpreter written for their own shape (Granite over 512 tokens, Qwen3-30B-A3B over 128). The character model, Qwen2.5-0.5B and SmolLM2-360M have no float32 run.</span><span lang="zh">位数 = 所有位置、整个词表上 logits 最大误差的 −log<sub>10</sub>。GPT-2 系列和字符模型共用一个解释器；其后的四个 Llama 家族模型共用第二个解释器，Llama-3.2-1B、Granite-3.1-1B 和 Qwen3-30B-A3B 各自用按自己形状写的解释器（Granite 用的是 512 个 token，Qwen3-30B-A3B 用的是 128 个 token）。字符模型、Qwen2.5-0.5B 和 SmolLM2-360M 没有做 float32 对照。</span></figcaption></figure>
 <p lang="en">The Llama family uses parts that GPT-2 does not have: RMSNorm, rotary positions, grouped-query attention and a SwiGLU MLP whose gate is SiLU. The second interpreter builds each of them from LayerNorm, softmax attention and GELU, so an architecture from 2019 runs models released in 2024. The largest model we have put in the prompt is Qwen3-30B-A3B, a mixture-of-experts model released in 2025 with 128 experts in every layer (30.5 billion parameters, 10,189,939 prompt positions): the 94 tokens it generates through the interpreter equal those of the model run directly.</p><p lang="zh">Llama 家族用到了 GPT-2 没有的部件：RMSNorm、旋转位置编码、分组查询注意力，以及门控为 SiLU 的 SwiGLU MLP。第二个解释器用 LayerNorm、softmax 注意力和 GELU 把它们一一搭出来，于是一个 2019 年的架构运行起了 2024 年发布的模型。我们装进 prompt 的最大模型是 Qwen3-30B-A3B，一个 2025 年发布、每层有 128 个专家的混合专家模型（30.5B 参数，占 10,189,939 个 prompt 位置）：通过解释器生成的 94 个 token 与直接运行该模型的结果相同。</p>
 </section>
 
@@ -665,8 +665,8 @@ Finally, I combine the results from the units and tens places to get the final a
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
+  gap: 10px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--rule, #e4e7ec);
   background: #fafbfc;
 }
@@ -681,48 +681,58 @@ Finally, I combine the results from the units and tens places to get the final a
   display: flex;
   align-items: stretch;
   flex: 1 1 auto;
-  height: 44px;
-  border-radius: 7px;
+  height: 46px;
+  border-radius: 8px;
   border: 1px solid var(--rule-2, #cdd3dc);
   overflow: hidden;
   background: #ffffff;
 }
-.ch-weights {
+.ch-w-viewport {
+  position: relative;
   flex: 1 1 auto;
+  overflow: hidden;
+  background: #f5f7fa;
+}
+.ch-w-slide {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 12px;
   gap: 10px;
-  position: relative;
-  overflow: hidden;
-  transition: background-color 180ms ease, color 180ms ease;
+  will-change: transform;
 }
-.ch-weights[data-pol="0"] { background: #fbf1e7; color: #9a470d; }
-.ch-weights[data-pol="1"] { background: #ebf7f5; color: #0a5852; }
-.ch-weights[data-pol="2"] { background: #eef4fc; color: #16468f; }
-.ch-weights.swap-flash::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: rgba(255, 255, 255, 0.55);
-  animation: chFlash 260ms ease-out forwards;
-  pointer-events: none;
+.ch-w-slide[data-pol="0"] { background: #fbf1e7; color: #9a470d; }
+.ch-w-slide[data-pol="1"] { background: #ebf7f5; color: #0a5852; }
+.ch-w-slide[data-pol="2"] { background: #eef4fc; color: #16468f; }
+.ch-w-slide.out {
+  animation: chSlideOut 170ms cubic-bezier(.4, 0, 1, 1) forwards;
 }
-@keyframes chFlash { from { opacity: 1; } to { opacity: 0; } }
+.ch-w-slide.in {
+  transform: translateX(-104%);
+  animation: chSlideIn 260ms cubic-bezier(.16, 1, .3, 1) 140ms forwards;
+}
+@keyframes chSlideOut {
+  from { transform: translateX(0); opacity: 1; }
+  to   { transform: translateX(-104%); opacity: 0.2; }
+}
+@keyframes chSlideIn {
+  from { transform: translateX(-104%); opacity: 0.5; }
+  to   { transform: translateX(0); opacity: 1; }
+}
 .ch-w-meta {
   display: flex;
   flex-direction: column;
   line-height: 1.2;
   min-width: 0;
-  z-index: 1;
 }
 .ch-w-kicker {
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: .04em;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .05em;
   text-transform: uppercase;
-  opacity: .75;
+  opacity: .72;
 }
 .ch-w-name {
   font-size: 13.5px;
@@ -734,9 +744,8 @@ Finally, I combine the results from the units and tens places to get the final a
   grid-template-columns: repeat(16, 5px);
   grid-template-rows: repeat(4, 5px);
   gap: 2px;
-  opacity: .85;
+  opacity: .88;
   flex-shrink: 0;
-  z-index: 1;
 }
 .ch-w-cells i {
   display: block;
@@ -745,7 +754,7 @@ Finally, I combine the results from the units and tens places to get the final a
   border-radius: 1px;
 }
 .ch-states {
-  width: 96px;
+  width: 92px;
   flex-shrink: 0;
   border-left: 1px dashed var(--rule-2, #cdd3dc);
   background: #f6f8fb;
@@ -775,9 +784,9 @@ Finally, I combine the results from the units and tens places to get the final a
 }
 .ch-interp {
   flex-shrink: 0;
-  height: 44px;
+  height: 46px;
   padding: 0 14px;
-  border-radius: 7px;
+  border-radius: 8px;
   background: #10151c;
   color: #ffffff;
   display: flex;
@@ -804,108 +813,174 @@ Finally, I combine the results from the units and tens places to get the final a
 .ch-stage canvas {
   display: block;
   width: 100%;
-  height: 240px;
+  height: 310px;
 }
 .ch-ctrl {
-  padding: 12px 16px 10px;
+  padding: 12px 16px 12px;
   border-top: 1px solid var(--rule, #e4e7ec);
   background: #ffffff;
 }
-.ch-seg-wrap {
+/* Thin colored 6-segment timeline track */
+.ch-tl-wrap {
   position: relative;
-  margin-bottom: 10px;
+  padding: 4px 0 18px;
+  cursor: pointer;
+  user-select: none;
 }
-.ch-segs {
+.ch-tl-bar {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  gap: 5px;
-}
-.ch-seg {
-  position: relative;
-  border: 1px solid var(--rule-2, #cdd3dc);
-  border-radius: 6px;
-  padding: 6px 8px;
-  background: #ffffff;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font: 600 12px/1 var(--sans, sans-serif);
-  color: var(--ink, #10151c);
-  transition: border-color 140ms ease, background-color 140ms ease, transform 80ms ease;
-}
-.ch-seg:hover { filter: brightness(0.97); }
-.ch-seg[data-pol="0"] { background: #fbf1e7; border-color: rgba(200,102,26,.45); color: #9a470d; }
-.ch-seg[data-pol="1"] { background: #ebf7f5; border-color: rgba(15,118,110,.45); color: #0a5852; }
-.ch-seg[data-pol="2"] { background: #eef4fc; border-color: rgba(31,93,184,.45); color: #16468f; }
-.ch-seg.active { box-shadow: 0 0 0 2px #10151c inset; }
-.ch-seg .ch-seg-t { font-size: 10.5px; font-weight: 500; opacity: .75; font-variant-numeric: tabular-nums; }
-.ch-prog-track {
-  margin-top: 6px;
-  height: 4px;
+  gap: 3px;
+  height: 10px;
   border-radius: 99px;
+  overflow: hidden;
   background: var(--rule, #e4e7ec);
+}
+.ch-tl-seg {
   position: relative;
-  cursor: pointer;
-}
-.ch-prog-fill {
   height: 100%;
-  border-radius: 99px;
-  background: #10151c;
-  width: 0%;
+  overflow: hidden;
 }
+.ch-tl-seg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.30;
+  transition: background-color 180ms ease;
+}
+.ch-tl-fill {
+  position: relative;
+  height: 100%;
+  width: 0%;
+  transition: background-color 180ms ease;
+}
+.ch-tl-seg[data-pol="0"]::before, .ch-tl-seg[data-pol="0"] .ch-tl-fill { background: #c8661a; }
+.ch-tl-seg[data-pol="1"]::before, .ch-tl-seg[data-pol="1"] .ch-tl-fill { background: #0f766e; }
+.ch-tl-seg[data-pol="2"]::before, .ch-tl-seg[data-pol="2"] .ch-tl-fill { background: #1f5db8; }
+.ch-tl-head {
+  position: absolute;
+  top: 1px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 999px;
+  background: #10151c;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(16, 21, 28, 0.35);
+  pointer-events: none;
+}
+.ch-tl-pulse {
+  position: absolute;
+  top: 0;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  border-radius: 999px;
+  border: 2.5px solid #10151c;
+  opacity: 0;
+  pointer-events: none;
+}
+.ch-tl-pulse.pop {
+  animation: chTlPop 520ms ease-out forwards;
+}
+@keyframes chTlPop {
+  0%   { transform: scale(0.6); opacity: 0.95; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+.ch-tl-ticks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  font: 500 10.5px/1 var(--mono, ui-monospace, Menlo, monospace);
+  color: var(--muted, #667080);
+  pointer-events: none;
+}
+/* Single streamlined control row */
 .ch-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 2px;
 }
-.ch-btns, .ch-pols {
+.ch-btns {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  gap: 7px;
+  flex-shrink: 0;
 }
 .ch-btn {
-  font: 600 12.5px/1 var(--sans, sans-serif);
+  font: 600 13.5px/1 var(--sans, sans-serif);
   color: var(--ink, #10151c);
   background: var(--panel, #f3f5f8);
   border: 1px solid var(--rule-2, #cdd3dc);
   border-radius: 999px;
-  padding: 7px 13px;
+  padding: 10px 16px;
   cursor: pointer;
-  min-height: 30px;
+  min-height: 38px;
+  transition: background-color 140ms ease;
 }
 .ch-btn:hover { background: #e7ebf2; }
 .ch-btn.primary {
   background: #10151c;
   color: #ffffff;
   border-color: #10151c;
+  padding: 10px 20px;
 }
 .ch-btn.primary:hover { background: #262f3c; }
-.ch-pol-lab {
-  font-size: 12px;
-  color: var(--muted, #667080);
-  margin-right: 2px;
+.ch-pols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  flex: 1 1 auto;
+  max-width: 590px;
 }
 .ch-pol {
-  font: 600 12.5px/1 var(--sans, sans-serif);
-  border-radius: 999px;
-  padding: 7px 12px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font: 700 13.5px/1 var(--sans, sans-serif);
+  border-radius: 9px;
+  padding: 11px 14px;
   cursor: pointer;
-  border: 1px solid var(--rule-2, #cdd3dc);
+  border: 1.5px solid var(--rule-2, #cdd3dc);
   background: #ffffff;
   color: var(--text, #2e3540);
-  min-height: 30px;
-  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+  min-height: 40px;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
+.ch-pol .ch-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.ch-pol[data-pol="0"] .ch-dot { background: #c8661a; }
+.ch-pol[data-pol="1"] .ch-dot { background: #0f766e; }
+.ch-pol[data-pol="2"] .ch-dot { background: #1f5db8; }
+.ch-pol.on .ch-dot { background: #ffffff; }
 .ch-pol[data-pol="0"].on { background: #c8661a; border-color: #c8661a; color: #ffffff; }
 .ch-pol[data-pol="1"].on { background: #0f766e; border-color: #0f766e; color: #ffffff; }
 .ch-pol[data-pol="2"].on { background: #1f5db8; border-color: #1f5db8; color: #ffffff; }
 .ch-pol[data-pol="0"]:not(.on):hover { background: #fbf1e7; border-color: #c8661a; color: #9a470d; }
 .ch-pol[data-pol="1"]:not(.on):hover { background: #ebf7f5; border-color: #0f766e; color: #0a5852; }
 .ch-pol[data-pol="2"]:not(.on):hover { background: #eef4fc; border-color: #1f5db8; color: #16468f; }
+.ch-pol.queued {
+  box-shadow: 0 0 0 2px #10151c;
+}
+.ch-pol-q {
+  font-size: 10.5px;
+  font-weight: 600;
+  opacity: .85;
+  margin-left: 2px;
+  display: none;
+}
+.ch-pol.queued .ch-pol-q { display: inline; }
 .ch-foot {
   display: flex;
   align-items: center;
@@ -926,16 +1001,25 @@ Finally, I combine the results from the units and tens places to get the final a
   <div class="ch-head">
     <div class="ch-flow">
       <div class="ch-prompt-strip">
-        <div class="ch-weights" data-pol="0">
-          <div class="ch-w-meta">
-            <span class="ch-w-kicker"><span lang="en">in-context weights (6,990 prompt positions)</span><span lang="zh">in-context weights（6,990 个 prompt 位置）</span></span>
-            <span class="ch-w-name"></span>
+        <div class="ch-w-viewport">
+          <div class="ch-w-slide ch-w-cur" data-pol="0">
+            <div class="ch-w-meta">
+              <span class="ch-w-kicker"><span lang="en">in-context weights (6,990 prompt positions)</span><span lang="zh">in-context weights（6,990 个 prompt 位置）</span></span>
+              <span class="ch-w-name"></span>
+            </div>
+            <div class="ch-w-cells" aria-hidden="true"></div>
           </div>
-          <div class="ch-w-cells" aria-hidden="true"></div>
+          <div class="ch-w-slide ch-w-old" data-pol="0" style="display:none" aria-hidden="true">
+            <div class="ch-w-meta">
+              <span class="ch-w-kicker"><span lang="en">in-context weights (6,990 prompt positions)</span><span lang="zh">in-context weights（6,990 个 prompt 位置）</span></span>
+              <span class="ch-w-name"></span>
+            </div>
+            <div class="ch-w-cells"></div>
+          </div>
         </div>
         <div class="ch-states">
           <span><span lang="en">last 4 states</span><span lang="zh">最近 4 步状态</span></span>
-          <small class="ch-step-num">step 24</small>
+          <small class="ch-step-num">step 63</small>
         </div>
       </div>
       <span class="ch-arrow" aria-hidden="true">&rarr;</span>
@@ -946,23 +1030,28 @@ Finally, I combine the results from the units and tens places to get the final a
     </div>
   </div>
   <div class="ch-stage">
-    <canvas width="1760" height="480"></canvas>
+    <canvas width="1760" height="620"></canvas>
   </div>
   <div class="ch-ctrl">
-    <div class="ch-seg-wrap">
-      <div class="ch-segs"></div>
-      <div class="ch-prog-track" title="Click or drag to scrub"><div class="ch-prog-fill"></div></div>
+    <div class="ch-tl-wrap" title="Click or drag to scrub">
+      <div class="ch-tl-bar">
+        <div class="ch-tl-seg" data-pol="0"><div class="ch-tl-fill"></div></div><div class="ch-tl-seg" data-pol="0"><div class="ch-tl-fill"></div></div>
+        <div class="ch-tl-seg" data-pol="1"><div class="ch-tl-fill"></div></div><div class="ch-tl-seg" data-pol="1"><div class="ch-tl-fill"></div></div>
+        <div class="ch-tl-seg" data-pol="2"><div class="ch-tl-fill"></div></div><div class="ch-tl-seg" data-pol="2"><div class="ch-tl-fill"></div></div>
+      </div>
+      <div class="ch-tl-pulse"></div>
+      <div class="ch-tl-head" style="left:26.25%"></div>
+      <div class="ch-tl-ticks"><span>0s</span><span>2s</span><span>4s</span><span>6s</span><span>8s</span><span>10s</span><span>12s</span></div>
     </div>
     <div class="ch-bar">
       <div class="ch-btns">
         <button type="button" class="ch-btn primary ch-play"><span lang="en">Play</span><span lang="zh">播放</span></button>
         <button type="button" class="ch-btn ch-replay"><span lang="en">Replay</span><span lang="zh">重播</span></button>
       </div>
-      <div class="ch-pols">
-        <span class="ch-pol-lab"><span lang="en">Exchange weights:</span><span lang="zh">更换权重：</span></span>
-        <button type="button" class="ch-pol on" data-pol="0"><span lang="en">A · Forward</span><span lang="zh">A · 向前冲刺</span></button>
-        <button type="button" class="ch-pol" data-pol="1"><span lang="en">B · Reverse</span><span lang="zh">B · 向后冲刺</span></button>
-        <button type="button" class="ch-pol" data-pol="2"><span lang="en">C · Backflip</span><span lang="zh">C · 后空翻</span></button>
+      <div class="ch-pols" role="group" aria-label="Exchange in-context weights">
+        <button type="button" class="ch-pol on" data-pol="0"><span class="ch-dot"></span><span><span lang="en">A · Forward</span><span lang="zh">A · 向前冲刺</span></span><span class="ch-pol-q"></span></button>
+        <button type="button" class="ch-pol" data-pol="1"><span class="ch-dot"></span><span><span lang="en">B · Reverse</span><span lang="zh">B · 向后冲刺</span></span><span class="ch-pol-q"></span></button>
+        <button type="button" class="ch-pol" data-pol="2"><span class="ch-dot"></span><span><span lang="en">C · Backflip</span><span lang="zh">C · 后空翻</span></span><span class="ch-pol-q"></span></button>
       </div>
     </div>
   </div>
@@ -976,95 +1065,165 @@ Finally, I combine the results from the units and tens places to get the final a
   var META = {"depth": 6, "seg_steps": 40, "dt": 0.05, "scales": [200.0, 1000.0, 200.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0], "init_qpos": [0.02739, -0.04604, -0.09181, -0.09669, 0.06265, 0.08255, 0.02133, 0.0459, 0.00872], "paths": 729, "segments": 1092, "outer_sha256": "4fa8840ab6804cb1da34dc7e4ff242a6ee9a57101690f9c3f8cc09d2b810218e", "actions_equal": 262080, "actions_total": 262080, "median_step_s": 0.4115};
   var root = document.getElementById('ch-demo');
   var cv = root.querySelector('canvas');
-  var ctx = cv.getContext('2d');
-  var wStrip = root.querySelector('.ch-weights');
-  var wName = root.querySelector('.ch-w-name');
-  var wCells = root.querySelector('.ch-w-cells');
+  var ctx = cv.getContext('2d', { alpha: false });
+  var wCur = root.querySelector('.ch-w-cur');
+  var wOld = root.querySelector('.ch-w-old');
+  var wCurName = wCur.querySelector('.ch-w-name');
+  var wOldName = wOld.querySelector('.ch-w-name');
+  var wCurCells = wCur.querySelector('.ch-w-cells');
+  var wOldCells = wOld.querySelector('.ch-w-cells');
   var stepNum = root.querySelector('.ch-step-num');
-  var segsEl = root.querySelector('.ch-segs');
-  var progTrack = root.querySelector('.ch-prog-track');
-  var progFill = root.querySelector('.ch-prog-fill');
+  var tlWrap = root.querySelector('.ch-tl-wrap');
+  var tlSegs = Array.prototype.slice.call(root.querySelectorAll('.ch-tl-seg'));
+  var tlFills = Array.prototype.slice.call(root.querySelectorAll('.ch-tl-fill'));
+  var tlHead = root.querySelector('.ch-tl-head');
+  var tlPulse = root.querySelector('.ch-tl-pulse');
   var playBtn = root.querySelector('.ch-play');
   var replayBtn = root.querySelector('.ch-replay');
   var polBtns = Array.prototype.slice.call(root.querySelectorAll('.ch-pol'));
 
   var COLORS = ['#c8661a', '#0f766e', '#1f5db8'];
-  var WASH = ['rgba(200,102,26,0.16)', 'rgba(15,118,110,0.16)', 'rgba(31,93,184,0.16)'];
+  var COLORS_LIGHT = ['#eb944d', '#2ca89e', '#5590eb'];
+  var COLORS_DARK = ['#8f430b', '#084e48', '#143e80'];
   var NAMES_EN = ['A · Forward sprint', 'B · Reverse sprint', 'C · Backflip'];
   var NAMES_ZH = ['A · 向前冲刺', 'B · 向后冲刺', 'C · 连续后空翻'];
-  var SHORT_EN = ['A · Forward', 'B · Reverse', 'C · Backflip'];
-  var SHORT_ZH = ['A · 向前', 'B · 向后', 'C · 后空翻'];
   var zh = function () { return document.documentElement.getAttribute('data-lang') === 'zh'; };
 
-  // Build 64 deterministic visual weight cells for the prompt-weights strip
-  var cellEls = [];
-  for (var ci = 0; ci < 64; ci++) {
-    var el = document.createElement('i');
-    wCells.appendChild(el);
-    cellEls.push(el);
+  // Pre-build 64 matrix cells in both sliding weight-strip cards
+  function makeCells(parent) {
+    var arr = [];
+    for (var i = 0; i < 64; i++) {
+      var el = document.createElement('i');
+      parent.appendChild(el);
+      arr.push(el);
+    }
+    return arr;
   }
-  function paintCells(polIdx) {
+  var curCellEls = makeCells(wCurCells);
+  var oldCellEls = makeCells(wOldCells);
+  function paintCells(els, polIdx) {
     var c = COLORS[polIdx];
     for (var i = 0; i < 64; i++) {
-      // Distinct deterministic matrix-like density pattern per policy A/B/C
       var h = Math.sin((i + 1) * (12.9898 + polIdx * 37.17) + polIdx * 91.3) * 43758.5453;
       var v = h - Math.floor(h);
-      var op = 0.12 + 0.82 * (v * v);
-      cellEls[i].style.background = c;
-      cellEls[i].style.opacity = op.toFixed(2);
+      els[i].style.background = c;
+      els[i].style.opacity = (0.12 + 0.84 * v * v).toFixed(2);
     }
   }
 
-  // Exact MuJoCo HalfCheetah-v5 forward kinematics in XZ plane (matches results/dm-swap-p2b.jsonl)
+  // Pre-built static sky/ground gradients (zero per-frame allocations!)
+  var W = cv.width, H = cv.height; // 1760 x 620
+  var GROUND_Y = 532;
+  var skyGrad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+  skyGrad.addColorStop(0, '#ffffff');
+  skyGrad.addColorStop(0.72, '#fafbfd');
+  skyGrad.addColorStop(1, '#f2f5f9');
+  var groundGrad = ctx.createLinearGradient(0, GROUND_Y, 0, H);
+  groundGrad.addColorStop(0, '#ebeef4');
+  groundGrad.addColorStop(1, '#e1e6ef');
+
+  // Exact MuJoCo HalfCheetah-v5 forward kinematics + sculptural capsule radii (in meters)
   function qy(w, y) { return 2 * Math.atan2(y, w); }
+  // [name, frame, cx, cz, angle, halfLen, role, rStart_m, rEnd_m]
   var GEOMS = [
-    ['bthigh', 'bthigh',  0.100, -0.130, qy(-0.32329, -0.94630), 0.145, 'back',  7.5],
-    ['bshin',  'bshin',  -0.140, -0.070, qy( 0.52762, -0.84948), 0.150, 'back',  6.5],
-    ['bfoot',  'bfoot',   0.030, -0.097, qy( 0.99090, -0.13459), 0.094, 'back',  5.5],
-    ['torso',  'torso',   0.000,  0.000, qy( 0.70711, -0.70711), 0.500, 'ink',  10.5],
-    ['head',   'torso',   0.600,  0.100, qy( 0.90687,  0.42141), 0.150, 'pol',   9.5],
-    ['fthigh', 'fthigh', -0.070, -0.120, qy( 0.96639,  0.25708), 0.133, 'ink',   8.0],
-    ['fshin',  'fshin',   0.065, -0.090, qy( 0.95534, -0.29552), 0.106, 'ink',   7.0],
-    ['ffoot',  'ffoot',   0.045, -0.070, qy( 0.95534, -0.29552), 0.070, 'ink',   5.5]
+    ['bthigh', 'bthigh',  0.100, -0.130, qy(-0.32329, -0.94630), 0.145, 'back', 0.052, 0.042],
+    ['bshin',  'bshin',  -0.140, -0.070, qy( 0.52762, -0.84948), 0.150, 'back', 0.042, 0.033],
+    ['bfoot',  'bfoot',   0.030, -0.097, qy( 0.99090, -0.13459), 0.094, 'back', 0.032, 0.026],
+    ['torso',  'torso',   0.000,  0.000, qy( 0.70711, -0.70711), 0.500, 'torso',0.068, 0.072],
+    ['head',   'torso',   0.600,  0.100, qy( 0.90687,  0.42141), 0.150, 'head', 0.058, 0.044],
+    ['fthigh', 'fthigh', -0.070, -0.120, qy( 0.96639,  0.25708), 0.133, 'front',0.052, 0.042],
+    ['fshin',  'fshin',   0.065, -0.090, qy( 0.95534, -0.29552), 0.106, 'front',0.042, 0.033],
+    ['ffoot',  'ffoot',   0.045, -0.070, qy( 0.95534, -0.29552), 0.070, 'front',0.032, 0.026]
   ];
-  function rot(a, x, z) { var c = Math.cos(a), s = Math.sin(a); return [c * x + s * z, -s * x + c * z]; }
-  function fk(q) {
+
+  // Zero-GC scratch buffers for FK
+  function rotX(a, x, z) { return Math.cos(a) * x + Math.sin(a) * z; }
+  function rotZ(a, x, z) { return -Math.sin(a) * x + Math.cos(a) * z; }
+  function fk(q, out) {
     var rx = q[0], rz = q[1], ry = q[2];
     var tx = rx, tz = 0.7 + rz;
-    function pt(ox, oz, a, px, pz) { var r = rot(a, px, pz); return [ox + r[0], oz + r[1]]; }
-    var bhip = pt(tx, tz, ry, -0.5, 0), aBth = ry + q[3];
-    var bknee = pt(bhip[0], bhip[1], aBth, 0.16, -0.25), aBsh = aBth + q[4];
-    var bankle = pt(bknee[0], bknee[1], aBsh, -0.28, -0.14), aBft = aBsh + q[5];
-    var fhip = pt(tx, tz, ry, 0.5, 0), aFth = ry + q[6];
-    var fknee = pt(fhip[0], fhip[1], aFth, -0.14, -0.24), aFsh = aFth + q[7];
-    var fankle = pt(fknee[0], fknee[1], aFsh, 0.13, -0.18), aFft = aFsh + q[8];
-    var fr = {
-      torso: [tx, tz, ry], bthigh: [bhip[0], bhip[1], aBth], bshin: [bknee[0], bknee[1], aBsh],
-      bfoot: [bankle[0], bankle[1], aBft], fthigh: [fhip[0], fhip[1], aFth],
-      fshin: [fknee[0], fknee[1], aFsh], ffoot: [fankle[0], fankle[1], aFft]
-    };
-    var segs = [];
-    for (var i = 0; i < GEOMS.length; i++) {
-      var g = GEOMS[i], f = fr[g[1]];
-      var c = pt(f[0], f[1], f[2], g[2], g[3]);
-      var d = rot(f[2] + g[4], 0, g[5]);
-      segs.push([c[0] - d[0], c[1] - d[1], c[0] + d[0], c[1] + d[1], g[6], g[7]]);
-    }
-    return { segs: segs, joints: [bhip, bknee, bankle, fhip, fknee, fankle], rx: rx, rz: tz };
-  }
+    var c0 = Math.cos(ry), s0 = Math.sin(ry);
+    var bhipX = tx - 0.5 * c0, bhipZ = tz + 0.5 * s0;
+    var aBth = ry + q[3], c1 = Math.cos(aBth), s1 = Math.sin(aBth);
+    var bknX = bhipX + c1 * 0.16 + s1 * -0.25, bknZ = bhipZ - s1 * 0.16 + c1 * -0.25;
+    var aBsh = aBth + q[4], c2 = Math.cos(aBsh), s2 = Math.sin(aBsh);
+    var banX = bknX + c2 * -0.28 + s2 * -0.14, banZ = bknZ - s2 * -0.28 + c2 * -0.14;
+    var aBft = aBsh + q[5];
 
-  // Decode gzipped base64 int16 tree into Int16Array of length (segments * seg_steps * 9)
+    var fhipX = tx + 0.5 * c0, fhipZ = tz - 0.5 * s0;
+    var aFth = ry + q[6], c4 = Math.cos(aFth), s4 = Math.sin(aFth);
+    var fknX = fhipX + c4 * -0.14 + s4 * -0.24, fknZ = fhipZ - s4 * -0.14 + c4 * -0.24;
+    var aFsh = aFth + q[7], c5 = Math.cos(aFsh), s5 = Math.sin(aFsh);
+    var fanX = fknX + c5 * 0.13 + s5 * -0.18, fanZ = fknZ - s5 * 0.13 + c5 * -0.18;
+    var aFft = aFsh + q[8];
+
+    var frX = [bhipX, bknX, banX, tx, tx, fhipX, fknX, fanX];
+    var frZ = [bhipZ, bknZ, banZ, tz, tz, fhipZ, fknZ, fanZ];
+    var frA = [aBth,  aBsh, aBft, ry, ry, aFth,  aFsh, aFft];
+
+    var segs = out.segs;
+    var minFootZ = 99, maxTipZ = tz;
+    for (var i = 0; i < 8; i++) {
+      var g = GEOMS[i], ox = frX[i], oz = frZ[i], fa = frA[i];
+      var cf = Math.cos(fa), sf = Math.sin(fa);
+      var cx = ox + cf * g[2] + sf * g[3];
+      var cz = oz - sf * g[2] + cf * g[3];
+      var ga = fa + g[4];
+      var dx = Math.sin(ga) * g[5], dz = Math.cos(ga) * g[5];
+      var s = segs[i];
+      s[0] = cx - dx; s[1] = cz - dz;
+      s[2] = cx + dx; s[3] = cz + dz;
+      s[4] = g[6]; s[5] = g[7]; s[6] = g[8];
+      if (s[1] > maxTipZ) maxTipZ = s[1];
+      if (s[3] > maxTipZ) maxTipZ = s[3];
+      if (i === 2 || i === 7) {
+        var fz = Math.min(s[1], s[3]);
+        if (fz < minFootZ) minFootZ = fz;
+      }
+    }
+    out.joints[0][0] = bhipX; out.joints[0][1] = bhipZ;
+    out.joints[1][0] = bknX;  out.joints[1][1] = bknZ;
+    out.joints[2][0] = banX;  out.joints[2][1] = banZ;
+    out.joints[3][0] = fhipX; out.joints[3][1] = fhipZ;
+    out.joints[4][0] = fknX;  out.joints[4][1] = fknZ;
+    out.joints[5][0] = fanX;  out.joints[5][1] = fanZ;
+    out.rx = rx; out.rz = tz; out.ry = ry; out.maxTipZ = maxTipZ; out.minFootZ = minFootZ;
+    return out;
+  }
+  function makePoseBuf() {
+    return {
+      segs: [[0,0,0,0,'',0,0],[0,0,0,0,'',0,0],[0,0,0,0,'',0,0],[0,0,0,0,'',0,0],
+             [0,0,0,0,'',0,0],[0,0,0,0,'',0,0],[0,0,0,0,'',0,0],[0,0,0,0,'',0,0]],
+      joints: [[0,0],[0,0],[0,0],[0,0],[0,0],[0,0]],
+      rx: 0, rz: 0.7, ry: 0, maxTipZ: 0.9, minFootZ: 0.1
+    };
+  }
+  var mainPose = makePoseBuf();
+  var ghostPose = makePoseBuf();
+  var dustPose = makePoseBuf();
+
+  // Tree state
   var treeI16 = null;
   var path = [0, 0, 1, 1, 2, 2]; // Default curated A -> A -> B -> B -> C -> C
   var totalFrames = META.depth * META.seg_steps; // 240
   var totalDur = totalFrames * META.dt; // 12.0 s
-  var simT = 1.20; // Start on dynamic mid-stride pose before Play is clicked
+  var INITIAL_T = 3.15; // Mid-sprint (+9.2 m/s) so static first frame already tells it!
+  var simT = INITIAL_T;
   var playing = false;
   var startedOnce = false;
   var lastRaf = null;
   var lastPolShown = -1;
-  var swapToast = null; // { pol, untilT }
   var queuedNotice = null; // { segIdx, pol }
+  var exchangeAnimStart = -9999; // performance.now() timestamp of last visual weight exchange
+  var exchangeSlotMark = -1;
+
+  // Lagged spring camera state + smooth dynamic zoom
+  var camX = 0, camScale = 310, camInit = false;
+
+  // Zero-GC qpos buffers
+  var qBuf0 = new Float64Array(9), qBuf1 = new Float64Array(9);
+  var qBuf2 = new Float64Array(9), qBuf3 = new Float64Array(9);
+  var qMain = new Float64Array(9), qPrev = new Float64Array(9), qTmp = new Float64Array(9);
 
   function segIndex(depth1, pArr) {
     var off = (Math.pow(3, depth1) - 3) / 2;
@@ -1073,212 +1232,460 @@ Finally, I combine the results from the units and tens places to get the final a
     return off + idx;
   }
 
-  function getQposFrame(frameIdx) {
-    if (frameIdx <= 0 || !treeI16) return META.init_qpos;
-    var f = Math.min(frameIdx, totalFrames);
-    var segSlot = Math.floor((f - 1) / META.seg_steps); // 0..5
-    var localT = (f - 1) % META.seg_steps; // 0..39
+  function readQposFrame(frameIdx, out) {
+    if (frameIdx <= 0 || !treeI16) {
+      for (var j = 0; j < 9; j++) out[j] = META.init_qpos[j];
+      return out;
+    }
+    var f = frameIdx > totalFrames ? totalFrames : frameIdx;
+    var segSlot = ((f - 1) / META.seg_steps) | 0;
+    var localT = (f - 1) % META.seg_steps;
     var sIdx = segIndex(segSlot + 1, path);
     var base = (sIdx * META.seg_steps + localT) * 9;
-    var out = new Array(9);
     for (var j = 0; j < 9; j++) out[j] = treeI16[base + j] / META.scales[j];
     return out;
   }
 
-  function getQposAtTime(tSec) {
-    var f = Math.max(0, Math.min(totalFrames, tSec / META.dt));
-    var f0 = Math.floor(f), f1 = Math.min(totalFrames, f0 + 1), alpha = f - f0;
-    var q0 = getQposFrame(f0), q1 = getQposFrame(f1);
-    if (alpha < 1e-6 || f0 === f1) return q0;
-    var q = new Array(9);
-    for (var j = 0; j < 9; j++) q[j] = q0[j] * (1 - alpha) + q1[j] * alpha;
-    return q;
+  // Catmull-Rom cubic interpolation between 20 Hz recorded frames for buttery 60/120 Hz smoothness
+  function sampleQpos(tSec, out) {
+    var f = tSec / META.dt;
+    if (f <= 0) return readQposFrame(0, out);
+    if (f >= totalFrames) return readQposFrame(totalFrames, out);
+    var i1 = Math.floor(f);
+    var u = f - i1;
+    if (u < 1e-6) return readQposFrame(i1, out);
+    var i0 = i1 > 0 ? i1 - 1 : 0;
+    var i2 = i1 + 1 <= totalFrames ? i1 + 1 : totalFrames;
+    var i3 = i1 + 2 <= totalFrames ? i1 + 2 : totalFrames;
+    readQposFrame(i0, qBuf0); readQposFrame(i1, qBuf1);
+    readQposFrame(i2, qBuf2); readQposFrame(i3, qBuf3);
+    var u2 = u * u, u3 = u2 * u;
+    for (var j = 0; j < 9; j++) {
+      var p0 = qBuf0[j], p1 = qBuf1[j], p2 = qBuf2[j], p3 = qBuf3[j];
+      out[j] = 0.5 * (
+        (2 * p1) +
+        (-p0 + p2) * u +
+        (2 * p0 - 5 * p1 + 4 * p2 - p3) * u2 +
+        (-p0 + 3 * p1 - 3 * p2 + p3) * u3
+      );
+    }
+    return out;
   }
 
   function currentSegSlot(tSec) {
     return Math.min(META.depth - 1, Math.floor(Math.max(0, tSec - 1e-6) / (META.seg_steps * META.dt)));
   }
 
-  // Build 6 clickable timeline segments
-  var segBtns = [];
-  for (var si = 0; si < META.depth; si++) {
-    (function (idx) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'ch-seg';
-      b.innerHTML = '<span class="ch-seg-lab"></span><span class="ch-seg-t">' + (idx * 2) + '–' + ((idx + 1) * 2) + 's</span>';
-      b.addEventListener('click', function () {
-        path[idx] = (path[idx] + 1) % 3;
-        queuedNotice = null;
-        if (!playing) {
-          // Jump gently into the edited segment if user is inspecting it
-          var segStart = idx * META.seg_steps * META.dt;
-          if (simT < segStart || simT >= segStart + META.seg_steps * META.dt) simT = segStart + 0.8;
-        }
-        updateUI(true);
-        draw();
-      });
-      segsEl.appendChild(b);
-      segBtns.push(b);
-    })(si);
+  // Trigger physical slide-out / slide-in on the header weight strip + timeline exchange pulse
+  function triggerWeightExchange(oldPol, newPol, slotIdx) {
+    if (oldPol >= 0 && oldPol !== newPol) {
+      wOld.setAttribute('data-pol', String(oldPol));
+      wOldName.textContent = (zh() ? NAMES_ZH : NAMES_EN)[oldPol];
+      paintCells(oldCellEls, oldPol);
+      wOld.style.display = 'flex';
+      wOld.classList.remove('out');
+      wCur.classList.remove('in');
+      void wCur.offsetWidth;
+      wOld.classList.add('out');
+      wCur.classList.add('in');
+      exchangeAnimStart = performance.now();
+      exchangeSlotMark = slotIdx;
+      // Timeline boundary pulse
+      var pct = (slotIdx / META.depth) * 100;
+      tlPulse.style.left = pct.toFixed(2) + '%';
+      tlPulse.style.borderColor = COLORS[newPol];
+      tlPulse.classList.remove('pop');
+      void tlPulse.offsetWidth;
+      tlPulse.classList.add('pop');
+    }
+    wCur.setAttribute('data-pol', String(newPol));
+    wCurName.textContent = (zh() ? NAMES_ZH : NAMES_EN)[newPol];
+    paintCells(curCellEls, newPol);
   }
 
-  function updateUI(forceFlash) {
+  function updateUI(forceSwapVisual) {
     var slot = currentSegSlot(simT);
     var pol = path[slot];
-    if (pol !== lastPolShown || forceFlash) {
-      wStrip.setAttribute('data-pol', String(pol));
-      paintCells(pol);
-      if (lastPolShown !== -1 && pol !== lastPolShown) {
-        wStrip.classList.remove('swap-flash');
-        void wStrip.offsetWidth;
-        wStrip.classList.add('swap-flash');
-        swapToast = { pol: pol, until: performance.now() + 950 };
-      }
+    if (pol !== lastPolShown) {
+      triggerWeightExchange(lastPolShown, pol, slot);
       lastPolShown = pol;
+    } else if (forceSwapVisual) {
+      wCur.setAttribute('data-pol', String(pol));
+      wCurName.textContent = (zh() ? NAMES_ZH : NAMES_EN)[pol];
+      paintCells(curCellEls, pol);
+    } else {
+      wCurName.textContent = (zh() ? NAMES_ZH : NAMES_EN)[pol];
     }
-    wName.textContent = (zh() ? NAMES_ZH : NAMES_EN)[pol];
+
     var fNum = Math.min(totalFrames, Math.round(simT / META.dt));
     stepNum.textContent = zh() ? ('第 ' + fNum + ' 步') : ('step ' + fNum);
-    progFill.style.width = (100 * simT / totalDur).toFixed(2) + '%';
+
+    // Thin colored timeline bar + playhead (vivid fill stops right at playhead = path taken so far)
+    tlHead.style.left = (100 * simT / totalDur).toFixed(2) + '%';
+    var segDur = META.seg_steps * META.dt;
     for (var i = 0; i < META.depth; i++) {
-      segBtns[i].setAttribute('data-pol', String(path[i]));
-      segBtns[i].classList.toggle('active', i === slot);
-      segBtns[i].querySelector('.ch-seg-lab').textContent = (zh() ? SHORT_ZH : SHORT_EN)[path[i]];
+      tlSegs[i].setAttribute('data-pol', String(path[i]));
+      var frac = Math.max(0, Math.min(1, (simT - i * segDur) / segDur));
+      tlFills[i].style.width = (frac * 100).toFixed(2) + '%';
     }
-    var activePolForBtns = queuedNotice ? queuedNotice.pol : pol;
+
+    // Three large policy buttons (highlight active; show subtle queued badge if user picked next segment while playing)
+    var qSlot = (queuedNotice && slot < queuedNotice.segIdx) ? queuedNotice.segIdx : -1;
+    var qPol = qSlot >= 0 ? queuedNotice.pol : -1;
     polBtns.forEach(function (b) {
-      b.classList.toggle('on', Number(b.getAttribute('data-pol')) === activePolForBtns);
+      var p = Number(b.getAttribute('data-pol'));
+      b.classList.toggle('on', p === pol);
+      b.classList.toggle('queued', p === qPol && p !== pol);
+      var qSpan = b.querySelector('.ch-pol-q');
+      if (p === qPol && p !== pol) {
+        qSpan.textContent = zh() ? ('@ ' + (qSlot * 2) + 's') : ('@ ' + (qSlot * 2) + 's');
+      } else {
+        qSpan.textContent = '';
+      }
     });
     playBtn.textContent = playing ? (zh() ? '暂停' : 'Pause') : (zh() ? '播放' : 'Play');
   }
 
-  function drawPose(pose, camX, scale, groundY, polIdx, alpha, ghostOnly) {
+  // Sculpted filled rounded capsule helper (tapered from r0 -> r1 with soft shading & top specular highlight)
+  function drawFilledCapsule(x0, y0, x1, y1, r0, r1, baseCol, hiCol, outlineCol, isGhost) {
+    var dx = x1 - x0, dy = y1 - y0;
+    var len = Math.hypot(dx, dy);
+    if (len < 0.5) return;
+    var ang = Math.atan2(dy, dx);
+    ctx.save();
+    ctx.translate(x0, y0);
+    ctx.rotate(ang);
+    ctx.beginPath();
+    ctx.arc(0, 0, r0, Math.PI * 0.5, Math.PI * 1.5, false);
+    ctx.lineTo(len, -r1);
+    ctx.arc(len, 0, r1, -Math.PI * 0.5, Math.PI * 0.5, false);
+    ctx.closePath();
+    ctx.fillStyle = baseCol;
+    ctx.fill();
+    if (!isGhost) {
+      // Subtle sculpted top-ridge highlight
+      if (hiCol) {
+        ctx.beginPath();
+        ctx.moveTo(0, -r0 * 0.52);
+        ctx.lineTo(len, -r1 * 0.52);
+        ctx.strokeStyle = hiCol;
+        ctx.lineWidth = Math.max(2, Math.min(r0, r1) * 0.34);
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      }
+      if (outlineCol) {
+        ctx.strokeStyle = outlineCol;
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawBody(pose, cx, scale, polIdx, alpha, isGhost) {
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
     var polCol = COLORS[polIdx];
-    for (var i = 0; i < pose.segs.length; i++) {
-      var s = pose.segs[i];
-      var x0 = 880 + (s[0] - camX) * scale, y0 = groundY - s[1] * scale;
-      var x1 = 880 + (s[2] - camX) * scale, y1 = groundY - s[3] * scale;
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x1, y1);
-      ctx.lineWidth = s[5];
-      if (ghostOnly) {
-        ctx.strokeStyle = polCol;
-      } else {
-        ctx.strokeStyle = s[4] === 'pol' ? polCol : (s[4] === 'back' ? '#7b8594' : '#10151c');
-      }
-      ctx.stroke();
-    }
-    if (!ghostOnly) {
-      for (var j = 0; j < pose.joints.length; j++) {
-        var jt = pose.joints[j];
-        var jx = 880 + (jt[0] - camX) * scale, jy = groundY - jt[1] * scale;
+    var polHi = COLORS_LIGHT[polIdx];
+    var polDark = COLORS_DARK[polIdx];
+    var segs = pose.segs;
+
+    for (var i = 0; i < 8; i++) {
+      var s = segs[i];
+      var x0 = W * 0.5 + (s[0] - cx) * scale, y0 = GROUND_Y - s[1] * scale;
+      var x1 = W * 0.5 + (s[2] - cx) * scale, y1 = GROUND_Y - s[3] * scale;
+      var r0 = s[5] * scale, r1 = s[6] * scale;
+      var role = s[4];
+      if (isGhost) {
+        drawFilledCapsule(x0, y0, x1, y1, r0 * 0.94, r1 * 0.94, polCol, null, null, true);
+      } else if (role === 'back') {
+        drawFilledCapsule(x0, y0, x1, y1, r0, r1, '#586373', 'rgba(255,255,255,0.16)', '#3d4654', false);
+      } else if (role === 'torso') {
+        drawFilledCapsule(x0, y0, x1, y1, r0, r1, '#151c27', 'rgba(255,255,255,0.12)', '#0b0f16', false);
+        // Sculpted policy-colored dorsal speed stripe along torso
+        var mx0 = x0 + (x1 - x0) * 0.14, my0 = y0 + (y1 - y0) * 0.14;
+        var mx1 = x0 + (x1 - x0) * 0.86, my1 = y0 + (y1 - y0) * 0.86;
         ctx.beginPath();
-        ctx.arc(jx, jy, 4.2, 0, Math.PI * 2);
-        ctx.fillStyle = polCol;
+        ctx.moveTo(mx0, my0);
+        ctx.lineTo(mx1, my1);
+        ctx.strokeStyle = polCol;
+        ctx.lineWidth = r0 * 0.42;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      } else if (role === 'head') {
+        drawFilledCapsule(x0, y0, x1, y1, r0, r1, polCol, polHi, polDark, false);
+        // Crisp dark visor eye dot near tip so rotation & facing read instantly
+        var ex = x0 + (x1 - x0) * 0.64, ey = y0 + (y1 - y0) * 0.64;
+        ctx.beginPath();
+        ctx.arc(ex, ey, Math.max(3.5, r1 * 0.34), 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+      } else {
+        // Front near legs: crisp dark ink filled capsules
+        drawFilledCapsule(x0, y0, x1, y1, r0, r1, '#1d2635', 'rgba(255,255,255,0.18)', '#0d121a', false);
+      }
+    }
+
+    if (!isGhost) {
+      // Crisp mechanical joint pins (far joints muted, near joints bright with policy accent)
+      for (var j = 0; j < 6; j++) {
+        var jt = pose.joints[j];
+        var jx = W * 0.5 + (jt[0] - cx) * scale, jy = GROUND_Y - jt[1] * scale;
+        var isBack = j < 3;
+        ctx.beginPath();
+        ctx.arc(jx, jy, isBack ? 6.5 : 8.2, 0, Math.PI * 2);
+        ctx.fillStyle = isBack ? '#d5dbe4' : '#ffffff';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(jx, jy, isBack ? 3.5 : 4.8, 0, Math.PI * 2);
+        ctx.fillStyle = isBack ? '#4b5563' : polCol;
         ctx.fill();
       }
     }
     ctx.restore();
   }
 
-  function draw() {
-    var W = cv.width, H = cv.height; // 1760 x 480 (2x retina for 880x240)
-    ctx.clearRect(0, 0, W, H);
-    var slot = currentSegSlot(simT);
-    var pol = path[slot];
-    var q = getQposAtTime(simT);
-    var qPrev = getQposAtTime(Math.max(0, simT - META.dt));
-    var vx = (simT > 1e-4) ? (q[0] - qPrev[0]) / Math.min(simT, META.dt) : 0.0;
-    var camX = q[0];
-    var scale = 155; // px per meter at 2x canvas
-    var groundY = 408;
-
-    // Subtle ground wash below floor
-    ctx.fillStyle = '#f8f9fb';
-    ctx.fillRect(0, groundY, W, H - groundY);
-
-    // Distance grid ticks every 1 m, major labels every 5 m
-    var minM = Math.floor(camX - 7), maxM = Math.ceil(camX + 7);
-    ctx.strokeStyle = '#e4e7ec';
-    ctx.lineWidth = 2;
-    for (var m = minM; m <= maxM; m++) {
-      var gx = 880 + (m - camX) * scale;
-      var major = (m % 5 === 0);
-      ctx.beginPath();
-      ctx.moveTo(gx, groundY);
-      ctx.lineTo(gx, groundY + (major ? 18 : 9));
-      ctx.strokeStyle = major ? '#98a1ae' : '#d5dbe3';
-      ctx.stroke();
-      if (major) {
-        ctx.fillStyle = '#667080';
-        ctx.font = '500 22px "Helvetica Neue", Helvetica, Arial, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(m + ' m', gx, groundY + 44);
+  // Deterministic foot-strike dust puffs reconstructed over recent 0.35 s so even static frames have real dust!
+  function drawDustPuffs(tNow, cx, scale, polIdx) {
+    if (!treeI16 || tNow < 0.08) return;
+    ctx.save();
+    for (var step = 1; step <= 7; step++) {
+      var age = step * 0.048;
+      var ts = tNow - age;
+      if (ts < 0.05) continue;
+      sampleQpos(ts, qTmp);
+      fk(qTmp, dustPose);
+      sampleQpos(Math.max(0, ts - 0.04), qPrev);
+      var dvx = (qTmp[0] - qPrev[0]) / 0.04;
+      var spd = Math.abs(dvx);
+      if (spd < 1.6) continue;
+      // Check both foot endpoints (bfoot idx=2, ffoot idx=7)
+      for (var fi = 0; fi < 2; fi++) {
+        var seg = dustPose.segs[fi === 0 ? 2 : 7];
+        var tipZ = seg[1] < seg[3] ? seg[1] : seg[3];
+        var tipX = seg[1] < seg[3] ? seg[0] : seg[2];
+        if (tipZ < 0.145) {
+          var dir = dvx >= 0 ? -1 : 1;
+          var life = age / 0.36; // 0..1
+          var driftX = tipX + dir * (0.14 + life * 0.42);
+          var liftZ = 0.03 + life * 0.17;
+          var px = W * 0.5 + (driftX - cx) * scale;
+          var py = GROUND_Y - liftZ * scale;
+          var rad = (0.045 + life * 0.085) * scale;
+          var a = (1 - life) * Math.min(0.28, spd * 0.032);
+          ctx.beginPath();
+          ctx.arc(px, py, rad, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(130, 142, 160, ' + a.toFixed(3) + ')';
+          ctx.fill();
+          // Small policy-tinted spark/kick dot right behind fast strike
+          if (step <= 3) {
+            ctx.beginPath();
+            ctx.arc(px + dir * 12, py + 6, rad * 0.36, 0, Math.PI * 2);
+            ctx.fillStyle = COLORS[polIdx];
+            ctx.globalAlpha = a * 0.55;
+            ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+        }
       }
     }
+    ctx.restore();
+  }
+
+  // Compute lagged camera target cleanly (both live damped and deterministic on scrub/initial frame)
+  function computeCamera(dtFrame, isLive) {
+    sampleQpos(simT, qMain);
+    var dtV = Math.min(simT, 0.05);
+    sampleQpos(Math.max(0, simT - dtV), qPrev);
+    var vx = dtV > 1e-4 ? (qMain[0] - qPrev[0]) / dtV : 0;
+    var vz = dtV > 1e-4 ? (qMain[1] - qPrev[1]) / dtV : 0;
+    var omega = dtV > 1e-4 ? (qMain[2] - qPrev[2]) / dtV : 0;
+    fk(qMain, mainPose);
+
+    // Slight camera lag proportional to velocity so acceleration surges forward & braking pulls back!
+    var lagOffset = Math.max(-0.48, Math.min(0.48, vx * 0.046));
+    var targetX = qMain[0] - lagOffset;
+
+    // Dynamic framing scale: large ~315 px/m in sprint (~1/3 arena width), smoothly zooms out on high backflips
+    // Pre-ease slightly when Policy C (backflip) is active or peak rises, and guarantee >= 36 px top headroom
+    var slotNow = currentSegSlot(simT);
+    var peakZ = Math.max(mainPose.maxTipZ, mainPose.rz + 0.52);
+    if (simT + 0.16 <= totalDur) {
+      sampleQpos(simT + 0.16, qTmp);
+      fk(qTmp, dustPose);
+      if (dustPose.maxTipZ > peakZ) peakZ = dustPose.maxTipZ;
+    }
+    var targetScale = peakZ > 1.18 ? Math.max(228, 315 - (peakZ - 1.18) * 135) : 315;
+    if (path[slotNow] === 2 && targetScale > 258) targetScale = 258;
+    var hardSafeScale = (GROUND_Y - 36) / Math.max(1.0, mainPose.maxTipZ + 0.08);
+    if (targetScale > hardSafeScale) targetScale = hardSafeScale;
+
+    if (!camInit || !isLive) {
+      camX = targetX;
+      camScale = targetScale;
+      camInit = true;
+    } else {
+      var alphaX = 1 - Math.exp(-8.5 * dtFrame);
+      var alphaS = 1 - Math.exp(-5.5 * dtFrame);
+      camX += (targetX - camX) * alphaX;
+      camScale += (targetScale - camScale) * alphaS;
+      if (camScale > hardSafeScale) camScale = hardSafeScale;
+    }
+    return { vx: vx, vz: vz, omega: omega };
+  }
+
+  function draw(dtFrame, isLive) {
+    var kin = computeCamera(dtFrame || 0.016, !!isLive);
+    var vx = kin.vx, omega = kin.omega;
+    var speed = Math.abs(vx) + 0.25 * Math.abs(omega);
+    var slot = currentSegSlot(simT);
+    var pol = path[slot];
+    var scale = camScale;
+
+    // 1. Soft architectural sky wash
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, GROUND_Y);
+
+    // 2. Distant parallax layer (0.26x speed: subtle rolling horizon hills + faint 10m distance posts)
+    var pCam = camX * 0.26;
+    ctx.save();
     ctx.beginPath();
-    ctx.moveTo(0, groundY);
-    ctx.lineTo(W, groundY);
-    ctx.strokeStyle = '#cdd3dc';
+    ctx.moveTo(0, GROUND_Y);
+    for (var hx = 0; hx <= W + 40; hx += 40) {
+      var wx = pCam + (hx - W * 0.5) / 260;
+      var hill = 34 + 22 * Math.sin(wx * 0.55) + 12 * Math.cos(wx * 1.32);
+      ctx.lineTo(hx, GROUND_Y - hill);
+    }
+    ctx.lineTo(W, GROUND_Y);
+    ctx.closePath();
+    ctx.fillStyle = '#edf1f6';
+    ctx.fill();
+
+    // Distant faint vertical pylons every 3 parallax units (~11.5m world)
+    var pMin = Math.floor(pCam / 2.6) - 3, pMax = Math.ceil(pCam / 2.6) + 3;
+    ctx.strokeStyle = '#dde3ec';
+    ctx.lineWidth = 2;
+    for (var pi = pMin; pi <= pMax; pi++) {
+      var px = W * 0.5 + (pi * 2.6 - pCam) * 260;
+      if (px < -10 || px > W + 10) continue;
+      ctx.beginPath();
+      ctx.moveTo(px, GROUND_Y - 12);
+      ctx.lineTo(px, GROUND_Y - 64);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 3. Textured ground bed with streaking surface marks & crisp meter markers
+    ctx.fillStyle = groundGrad;
+    ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+
+    // Fine streaking ground texture dashes every 0.25m (elongate with speed!)
+    var streakLen = 10 + Math.min(44, Math.abs(vx) * 4.4);
+    var qMin = Math.floor((camX - 4.2) * 4), qMax = Math.ceil((camX + 4.2) * 4);
+    ctx.strokeStyle = 'rgba(130, 142, 160, 0.34)';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (var qi = qMin; qi <= qMax; qi++) {
+      var gx = W * 0.5 + (qi * 0.25 - camX) * scale;
+      if (gx < -60 || gx > W + 60) continue;
+      var rowY = GROUND_Y + 18 + ((qi * 7 & 3) * 14);
+      ctx.moveTo(gx, rowY);
+      ctx.lineTo(gx - (vx >= 0 ? streakLen : -streakLen), rowY);
+    }
+    ctx.stroke();
+
+    // Major 1m ticks + quiet 5m distance markers
+    var minM = Math.floor(camX - 4.5), maxM = Math.ceil(camX + 4.5);
+    for (var m = minM; m <= maxM; m++) {
+      var mx = W * 0.5 + (m - camX) * scale;
+      var major = (m % 5 === 0);
+      ctx.beginPath();
+      ctx.moveTo(mx, GROUND_Y);
+      ctx.lineTo(mx, GROUND_Y + (major ? 22 : 11));
+      ctx.strokeStyle = major ? '#8a95a6' : '#c4ccd8';
+      ctx.lineWidth = major ? 2.8 : 2;
+      ctx.stroke();
+      if (major) {
+        ctx.fillStyle = '#5c6676';
+        ctx.font = '600 22px "JetBrains Mono", ui-monospace, Menlo, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(m + ' m', mx, GROUND_Y + 50);
+      }
+    }
+    // Crisp horizon track rail
+    ctx.beginPath();
+    ctx.moveTo(0, GROUND_Y);
+    ctx.lineTo(W, GROUND_Y);
+    ctx.strokeStyle = '#9aa5b6';
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    // Faint 2-frame motion ghost behind limbs
-    if (simT >= 0.10) {
-      drawPose(fk(getQposAtTime(simT - 0.10)), camX, scale, groundY, pol, 0.10, true);
+    // 4. Subtle air-speed lines when sprinting fast (|vx| > 4.8 m/s)
+    if (Math.abs(vx) > 4.8) {
+      var dir = vx >= 0 ? -1 : 1;
+      var airA = Math.min(0.24, (Math.abs(vx) - 4.8) * 0.045);
+      var bx = W * 0.5 + (mainPose.rx - camX) * scale;
+      var by = GROUND_Y - mainPose.rz * scale;
+      ctx.save();
+      ctx.strokeStyle = COLORS[pol];
+      ctx.globalAlpha = airA;
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = 'round';
+      for (var k = 0; k < 3; k++) {
+        var ly = by - 58 + k * 56;
+        var lx = bx + dir * (165 + k * 42);
+        ctx.beginPath();
+        ctx.moveTo(lx, ly);
+        ctx.lineTo(lx + dir * (70 + Math.abs(vx) * 11), ly);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
-    if (simT >= 0.05) {
-      drawPose(fk(getQposAtTime(simT - 0.05)), camX, scale, groundY, pol, 0.18, true);
-    }
-    // Main crisp body
-    drawPose(fk(q), camX, scale, groundY, pol, 1.0, false);
 
-    // Quiet top-right tabular velocity & time readout
+    // 5. Dynamic contact ground shadow (shrinks & softens as cheetah launches into air during backflips!)
+    var shX = W * 0.5 + (mainPose.rx - camX) * scale;
+    var hFactor = Math.max(0.25, 1 - Math.max(0, mainPose.rz - 0.52) * 0.68);
     ctx.save();
-    ctx.font = '600 25px "JetBrains Mono", ui-monospace, Menlo, monospace';
-    ctx.fillStyle = '#2e3540';
+    ctx.beginPath();
+    ctx.ellipse(shX, GROUND_Y + 3, 0.58 * scale * hFactor, 11 * hFactor, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(16, 21, 28, ' + (0.20 * hFactor).toFixed(3) + ')';
+    ctx.fill();
+    ctx.restore();
+
+    // 6. Foot-strike dust puffs
+    drawDustPuffs(simT, camX, scale, pol);
+
+    // 7. Speed-scaled multi-step motion trail (longer & more steps when faster!)
+    var nGhosts = speed > 6.5 ? 5 : (speed > 3.5 ? 4 : (speed > 1.2 ? 2 : 0));
+    var gSpacing = speed > 6.5 ? 0.042 : 0.036;
+    for (var gi = nGhosts; gi >= 1; gi--) {
+      var gt = simT - gi * gSpacing;
+      if (gt < 0) continue;
+      sampleQpos(gt, qTmp);
+      fk(qTmp, ghostPose);
+      var gPol = path[currentSegSlot(gt)];
+      var ga = (1 - gi / (nGhosts + 0.8)) * Math.min(0.24, 0.06 + speed * 0.018);
+      drawBody(ghostPose, camX, scale, gPol, ga, true);
+    }
+
+    // 8. Main sculpted filled body (head, dorsal stripe, and joints carry the active policy color)
+    drawBody(mainPose, camX, scale, pol, 1.0, false);
+
+    // 10. Quiet minimal top-right speed & time corner readout
+    ctx.save();
+    ctx.font = '600 22px "JetBrains Mono", ui-monospace, Menlo, monospace';
+    ctx.fillStyle = '#5a6577';
     ctx.textAlign = 'right';
     var vSign = vx >= 0 ? '+' : '';
-    ctx.fillText(vSign + vx.toFixed(1) + ' m/s  ·  ' + simT.toFixed(1) + ' s', W - 32, 46);
-
-    // Top-left subtle active policy / queued exchange indicator
-    var now = performance.now();
-    if (queuedNotice && currentSegSlot(simT) < queuedNotice.segIdx) {
-      var swT = (queuedNotice.segIdx * 2).toFixed(0);
-      var msg = zh()
-        ? ('将在 ' + swT + ' s 更换为 ' + SHORT_ZH[queuedNotice.pol])
-        : ('exchange at ' + swT + ' s → ' + SHORT_EN[queuedNotice.pol]);
-      ctx.font = '600 22px "Helvetica Neue", Helvetica, Arial, sans-serif';
-      ctx.fillStyle = COLORS[queuedNotice.pol];
-      ctx.textAlign = 'left';
-      ctx.fillText(msg, 32, 46);
-    } else if (swapToast && now < swapToast.until) {
-      var msg2 = zh()
-        ? ('已更换权重 → ' + NAMES_ZH[swapToast.pol])
-        : ('weights exchanged → ' + NAMES_EN[swapToast.pol]);
-      ctx.font = '600 22px "Helvetica Neue", Helvetica, Arial, sans-serif';
-      ctx.fillStyle = COLORS[swapToast.pol];
-      ctx.textAlign = 'left';
-      ctx.fillText(msg2, 32, 46);
-    } else if (!startedOnce && !playing) {
-      ctx.font = '500 22px "Helvetica Neue", Helvetica, Arial, sans-serif';
-      ctx.fillStyle = '#667080';
-      ctx.textAlign = 'left';
-      ctx.fillText(zh() ? '点击「播放」，或点击下方任意 2 秒段更换权重' : 'Press Play, or click any 2 s segment below to exchange weights', 32, 46);
-    }
+    ctx.fillText(vSign + vx.toFixed(1) + ' m/s  ·  ' + simT.toFixed(1) + ' s', W - 28, 42);
     ctx.restore();
   }
 
   function tick(ts) {
     if (!playing) { lastRaf = null; return; }
     if (lastRaf === null) lastRaf = ts;
-    var dt = Math.min(0.05, (ts - lastRaf) / 1000);
+    var dt = Math.min(0.05, Math.max(0.001, (ts - lastRaf) / 1000));
     lastRaf = ts;
     simT += dt;
     if (simT >= totalDur) {
@@ -1288,8 +1695,22 @@ Finally, I combine the results from the units and tens places to get the final a
     }
     if (queuedNotice && currentSegSlot(simT) >= queuedNotice.segIdx) queuedNotice = null;
     updateUI(false);
-    draw();
+    draw(dt, true);
     if (playing) requestAnimationFrame(tick);
+  }
+
+  function resetToStart() {
+    simT = 0.0;
+    startedOnce = true;
+    camInit = false;
+    queuedNotice = null;
+    wOld.style.display = 'none';
+    wOld.classList.remove('out');
+    wCur.classList.remove('in');
+    lastPolShown = path[0];
+    wCur.setAttribute('data-pol', String(path[0]));
+    wCurName.textContent = (zh() ? NAMES_ZH : NAMES_EN)[path[0]];
+    paintCells(curCellEls, path[0]);
   }
 
   playBtn.addEventListener('click', function () {
@@ -1299,8 +1720,7 @@ Finally, I combine the results from the units and tens places to get the final a
       return;
     }
     if (!startedOnce || simT >= totalDur - 0.02) {
-      simT = 0.0;
-      startedOnce = true;
+      resetToStart();
     }
     playing = true;
     lastRaf = null;
@@ -1309,54 +1729,64 @@ Finally, I combine the results from the units and tens places to get the final a
   });
 
   replayBtn.addEventListener('click', function () {
-    simT = 0.0;
-    startedOnce = true;
+    resetToStart();
     playing = true;
     lastRaf = null;
-    queuedNotice = null;
     updateUI(true);
     requestAnimationFrame(tick);
   });
 
+  // Three large policy buttons: set the next 2 s segment when playing (or current segment when paused)
   polBtns.forEach(function (btn) {
     btn.addEventListener('click', function () {
       var p = Number(btn.getAttribute('data-pol'));
       var slot = currentSegSlot(simT);
       if (playing && slot + 1 < META.depth) {
-        // Live exchange: switch all remaining segments starting at the very next 2 s boundary
         for (var k = slot + 1; k < META.depth; k++) path[k] = p;
         queuedNotice = { segIdx: slot + 1, pol: p };
       } else {
-        // Paused or on last segment: immediately exchange current segment's weights
-        path[slot] = p;
+        var prev = path[slot];
+        for (var k = slot; k < META.depth; k++) path[k] = p;
         queuedNotice = null;
+        if (prev !== p) {
+          triggerWeightExchange(prev, p, slot);
+          lastPolShown = p;
+        }
       }
-      updateUI(!playing);
-      draw();
+      updateUI(false);
+      draw(0.016, false);
     });
   });
 
-  progTrack.addEventListener('click', function (e) {
-    var r = progTrack.getBoundingClientRect();
-    var frac = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+  // Thin colored timeline scrubbing (click or drag)
+  var dragging = false;
+  function scrubAt(clientX) {
+    var r = tlWrap.getBoundingClientRect();
+    var frac = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
     simT = frac * totalDur;
     startedOnce = true;
     queuedNotice = null;
+    camInit = false;
     updateUI(false);
-    draw();
+    draw(0.016, false);
+  }
+  tlWrap.addEventListener('pointerdown', function (e) {
+    dragging = true;
+    if (tlWrap.setPointerCapture) tlWrap.setPointerCapture(e.pointerId);
+    scrubAt(e.clientX);
   });
+  tlWrap.addEventListener('pointermove', function (e) { if (dragging) scrubAt(e.clientX); });
+  tlWrap.addEventListener('pointerup', function () { dragging = false; });
 
-  // React to page language toggles (.langsw or .langs buttons)
   document.addEventListener('click', function (e) {
     if (e.target && e.target.closest && e.target.closest('.langsw, .langs')) {
-      setTimeout(function () { updateUI(false); draw(); }, 0);
+      setTimeout(function () { updateUI(false); draw(0.016, false); }, 0);
     }
   });
 
-  // Decompress gzipped base64 binary using native DecompressionStream
   async function loadTree() {
     var b64 = window.__CHEETAH_TREE_GZ_B64 || '';
-    if (!b64) { updateUI(false); draw(); return; }
+    if (!b64) { updateUI(true); draw(0.016, false); return; }
     var bin = atob(b64);
     var bytes = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -1364,19 +1794,31 @@ Finally, I combine the results from the units and tens places to get the final a
     var stream = new Response(bytes).body.pipeThrough(ds);
     var buf = await new Response(stream).arrayBuffer();
     treeI16 = new Int16Array(buf);
-    updateUI(false);
-    draw();
+    camInit = false;
+    updateUI(true);
+    draw(0.016, false);
   }
 
-  // Exposed hooks for headless Chromium visual verification at exact timestamps/paths
   window.__cheetahDemo = {
-    setPath: function (arr) { path = arr.slice(); updateUI(true); draw(); },
-    seek: function (tSec) { playing = false; startedOnce = true; simT = tSec; updateUI(false); draw(); },
+    setPath: function (arr) { path = arr.slice(); camInit = false; updateUI(true); draw(0.016, false); },
+    seek: function (tSec, triggerExchange) {
+      playing = false; startedOnce = true; camInit = false;
+      var oldSlot = currentSegSlot(simT);
+      var oldPol = path[oldSlot];
+      simT = tSec;
+      if (triggerExchange) {
+        var newSlot = currentSegSlot(simT);
+        triggerWeightExchange(oldPol, path[newSlot], newSlot);
+        lastPolShown = path[newSlot];
+      }
+      updateUI(false); draw(0.016, false);
+    },
+    play: function () { playBtn.click(); },
     ready: function () { return treeI16 !== null; }
   };
 
-  updateUI(false);
-  draw();
+  updateUI(true);
+  draw(0.016, false);
   loadTree();
 })();
 </script><figcaption><span lang="en">A replay of recorded runs. Through the interpreter each physics step took 0.41 seconds on one H100, about 8 times slower than the simulated time, so the replay runs faster than the computation did. The interpreter has 38 layers and width 2,025; each policy takes 6,990 prompt positions; the largest difference from the logits of the policy run directly is 5.9×10<sup>-11</sup>.</span><span lang="zh">这是运行记录的回放。通过解释器，每个物理步在一张 H100 上用了 0.41 秒，大约是模拟时间的 8 倍，所以回放比当时的计算快。解释器有 38 层，宽 2,025；每个策略占 6,990 个 prompt 位置；与直接运行策略相比，logits 的最大差是 5.9×10<sup>-11</sup>。</span></figcaption></figure>
@@ -1387,7 +1829,7 @@ Finally, I combine the results from the units and tens places to get the final a
 <h2><span lang="en">Editing the in-context LLM by editing the prompt</span><span lang="zh">改 prompt 就是改 in-context LLM</span></h2>
 <p lang="en">An in-context weight is a number at a known position of the input. An operation on the in-context weights is therefore an operation on the input. In each experiment below, the interpreter's output is compared with the same operation applied to the in-context LLM itself.</p><p lang="zh">每个 in-context weight 都是输入里某个已知位置上的一个数。所以对 in-context weights 做的操作就是对输入做的操作。下面每个实验里，解释器的输出都与直接对 in-context LLM 做同样操作的结果相比较。</p>
 <h3 id="i-steer"><span lang="en">Can the in-context LLM be steered by editing a few hundred numbers of the prompt?</span><span lang="zh">改 prompt 里的几百个数，就能操纵 in-context LLM 的话题吗？</span></h3><p lang="en">Yes. A steering vector, the difference between the model's internal state on “ocean” and on “desert”, is added to one bias of GPT-2. In the prompt that is a change at 768 of 184,531 positions, one number at each. The same start then continues differently, and the interpreter writes what the steered model writes (24 / 24 tokens).</p><p lang="zh">可以。把一个 steering 向量（模型在“ocean”和“desert”上的内部状态之差）加到 GPT-2 的一个偏置上。在 prompt 里，这只是 184,531 个位置中 768 个位置的改动，每个位置改一个数。同样的开头于是接出了不同的内容，解释器写出的就是被操纵后的模型写出的内容（24 / 24 个 token）。</p><figure><div class="fig-title"><h4><span lang="en">Table 3. Steering GPT-2 by changing 768 numbers in the prompt</span><span lang="zh">表 3. 改动 prompt 里的 768 个数来操纵 GPT-2</span></h4></div><div class="tablewrap"><table class="data"><thead><tr><th class="nw"><span lang="en">in-context weights</span><span lang="zh">in-context weights</span></th><th class="l"><span lang="en">the interpreter writes</span><span lang="zh">解释器写出</span></th><th class="r"><span lang="en">tokens equal</span><span lang="zh">一致 token</span></th></tr></thead><tbody><tr><td class="nw"><span lang="en">GPT-2 (unedited)</span><span lang="zh">GPT-2（未编辑）</span></td><td class="l"><span class="inline-sub">My favorite thing to do on a weekend is</span> to go to a bar and have a drink. I&#x27;ve been to a lot of bars and I&#x27;ve never been to</td><td class="r">24 / 24</td></tr><tr><td class="nw"><span lang="en">+ 768 numbers toward “ocean”</span><span lang="zh">改 768 个数，导向“ocean”</span></td><td class="l"><span class="inline-sub">My favorite thing to do on a weekend is</span> to get to the ocean.↵ ↵ The ocean is a great way to get to the ocean.↵ ↵ The ocean</td><td class="r">24 / 24</td></tr><tr class="grp-sep"><td class="nw"><span lang="en">GPT-2 (unedited)</span><span lang="zh">GPT-2（未编辑）</span></td><td class="l"><span class="inline-sub">I went up to my friend and said</span>, &#x27;I&#x27;m going to go to the gym and I&#x27;m going to do this.&#x27; And he said, &#x27;No</td><td class="r">24 / 24</td></tr><tr><td class="nw"><span lang="en">+ 768 numbers toward “wedding”</span><span lang="zh">改 768 个数，导向“wedding”</span></td><td class="l"><span class="inline-sub">I went up to my friend and said</span>, &quot;I want to make a wedding night with a couple of these wedding guests,&quot; and we would like to make a</td><td class="r">24 / 24</td></tr></tbody></table></div><figcaption><span lang="en">The vector is taken after block 7 of 12 at the last token, scaled by 2, and added to the bias of that block's MLP output, so it acts at every position. Greedy decoding.</span><span lang="zh">向量取自 12 块中第 7 块之后最后一个 token 处，乘以 2，加到该块 MLP 输出的偏置上，因此在每个位置都起作用。贪心解码。</span></figcaption></figure>
-<h3 id="i-surgery"><span lang="en">Can interpretability experiments be run by editing the prompt?</span><span lang="zh">能不能通过改 prompt 来做可解释性实验？</span></h3><p lang="en">The attention heads here are GPT-2's own, and GPT-2 is in the prompt. A head computes its value vectors with a weight matrix of 64 rows (its part of GPT-2's value projection), and each of those rows is one position of the prompt. Setting those 64 positions to zero makes the head's value vectors zero at every token, which switches the head off. Removing a layer is setting the 1,536 rows of its two output matrices to zero. On an indirect-object task (8 prompts such as “When Mary and John went to the store, John gave a drink to”) we measured the logit of the right name minus that of the wrong one under 16 such edits of GPT-2. The interpreter's logits equal those of the edited model run directly (largest difference 3.8×10<sup>-7</sup>). What the measurements say: zeroing the three name-mover heads of Wang et al. (2022) leaves the difference almost unchanged (3.07 to 3.13; that paper reports the same under its mean ablation, and describes eight backup heads that take over). With the eight backup heads zeroed as well (11 heads, 704 positions) it falls to 1.43. Removing layer 0 reverses the sign (-0.36), and removing the last layer doubles it (6.47).</p><p lang="zh">这里说的注意力头是 GPT-2 自己的头，而 GPT-2 在 prompt 里。一个头用一个 64 行的权重矩阵（GPT-2 的 value 投影矩阵中属于它的那部分）来计算 value 向量，这 64 行各占 prompt 的一个位置。把这 64 个位置置零，这个头在每个 token 上算出的 value 向量就都是零，也就等于把它关掉了。去掉一层，则是把它两个输出矩阵的 1,536 行置零。在间接宾语任务上（8 条形如 “When Mary and John went to the store, John gave a drink to” 的 prompt），我们对 GPT-2 做了 16 种这样的编辑，测量正确名字与错误名字的 logit 之差。解释器的 logits 与直接运行编辑后模型的结果一致（最大差 3.8×10<sup>-7</sup>）。测量结果本身：把 Wang 等（2022）的三个 name mover 头置零，差值几乎不变（3.07 到 3.13；该论文在均值消融下报告了同样的现象，并描述了会接替它们的八个 backup 头）。把八个 backup 头也一起置零（共 11 个头、704 个位置）后，差值降到 1.43。去掉第 0 层会使差值变号（-0.36）；去掉最后一层则使它翻倍（6.47）。</p><figure><div class="fig-title"><h4><span lang="en">Right name minus wrong name, after each edit of the prompt</span><span lang="zh">每种 prompt 编辑之后：正确名字减错误名字的 logit</span></h4></div><div class="chart"><svg viewBox="0 0 880 344" width="100%" role="img"><text x="36" y="13" class="small"><tspan lang="en">logit difference (right name minus wrong name)</tspan><tspan lang="zh">logit 差（正确名字减错误名字）</tspan></text><line x1="36" y1="233.3" x2="868" y2="233.3" class="grid"/><text x="28" y="237.3" text-anchor="end">0</text><line x1="36" y1="174.7" x2="868" y2="174.7" class="grid"/><text x="28" y="178.7" text-anchor="end">2</text><line x1="36" y1="116.1" x2="868" y2="116.1" class="grid"/><text x="28" y="120.1" text-anchor="end">4</text><line x1="36" y1="57.4" x2="868" y2="57.4" class="grid"/><text x="28" y="61.4" text-anchor="end">6</text><line x1="36" y1="143.4" x2="868" y2="143.4" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="4 3"/><rect x="59.0" y="143.4" width="42.0" height="89.9" rx="2" fill="#475569"/><text x="80.0" y="138.4" text-anchor="middle" class="val" style="font-size:12px">3.07</text><text x="80.0" y="262" text-anchor="middle" class="lab ink" style="font-size:11.5px">unedited</text><rect x="147.1" y="141.7" width="42.0" height="91.6" rx="2" fill="var(--O)"/><text x="168.1" y="136.7" text-anchor="middle" class="val" style="font-size:12px">3.13</text><text x="168.1" y="262" text-anchor="middle" class="lab ink" style="font-size:11.5px">3 name</text><text x="168.1" y="277" text-anchor="middle" class="lab ink" style="font-size:11.5px">movers off</text><rect x="235.2" y="191.4" width="42.0" height="41.9" rx="2" fill="var(--O)"/><text x="256.2" y="186.4" text-anchor="middle" class="val" style="font-size:12px">1.43</text><text x="256.2" y="262" text-anchor="middle" class="lab ink" style="font-size:11.5px">movers and</text><text x="256.2" y="277" text-anchor="middle" class="lab ink" style="font-size:11.5px">backups off</text><text x="256.2" y="292" text-anchor="middle" class="lab ink" style="font-size:11.5px">(11 heads)</text><rect x="323.3" y="161.8" width="42.0" height="71.5" rx="2" fill="var(--O)"/><text x="344.3" y="156.8" text-anchor="middle" class="val" style="font-size:12px">2.44</text><text x="344.3" y="262" text-anchor="middle" class="lab ink" style="font-size:11.5px">8 backups</text><text x="344.3" y="277" text-anchor="middle" class="lab ink" style="font-size:11.5px">off</text><rect x="411.4" y="146.8" width="42.0" height="86.5" rx="2" fill="var(--O)"/><text x="432.4" y="141.8" text-anchor="middle" class="val" style="font-size:12px">2.95</text><text x="432.4" y="262" text-anchor="middle" class="lab ink" style="font-size:11.5px">3 other</text><text x="432.4" y="277" text-anchor="middle" class="lab ink" style="font-size:11.5px">heads off</text><rect x="482.0" y="233.3" width="21.5" height="10.7" rx="2" fill="var(--I)"/><text x="492.8" y="228.3" text-anchor="middle" class="val" style="font-size:10.5px">-0.36</text><text x="492.8" y="262" text-anchor="middle" class="small" style="font-size:11.5px">0</text><rect x="514.6" y="134.0" width="21.5" height="99.3" rx="2" fill="#88a9d9"/><text x="525.4" y="129.0" text-anchor="middle" class="val" style="font-size:10.5px">3.39</text><text x="525.4" y="262" text-anchor="middle" class="small" style="font-size:11.5px">1</text><rect x="547.3" y="149.1" width="21.5" height="84.2" rx="2" fill="#88a9d9"/><text x="558.0" y="144.1" text-anchor="middle" class="val" style="font-size:10.5px">2.87</text><text x="558.0" y="262" text-anchor="middle" class="small" style="font-size:11.5px">2</text><rect x="579.9" y="179.1" width="21.5" height="54.3" rx="2" fill="#88a9d9"/><text x="590.7" y="174.1" text-anchor="middle" class="val" style="font-size:10.5px">1.85</text><text x="590.7" y="262" text-anchor="middle" class="small" style="font-size:11.5px">3</text><rect x="612.5" y="163.3" width="21.5" height="70.0" rx="2" fill="#88a9d9"/><text x="623.3" y="158.3" text-anchor="middle" class="val" style="font-size:10.5px">2.39</text><text x="623.3" y="262" text-anchor="middle" class="small" style="font-size:11.5px">4</text><rect x="645.2" y="204.9" width="21.5" height="28.4" rx="2" fill="#88a9d9"/><text x="655.9" y="199.9" text-anchor="middle" class="val" style="font-size:10.5px">0.97</text><text x="655.9" y="262" text-anchor="middle" class="small" style="font-size:11.5px">5</text><rect x="677.8" y="187.7" width="21.5" height="45.6" rx="2" fill="#88a9d9"/><text x="688.5" y="182.7" text-anchor="middle" class="val" style="font-size:10.5px">1.56</text><text x="688.5" y="262" text-anchor="middle" class="small" style="font-size:11.5px">6</text><rect x="710.4" y="199.7" width="21.5" height="33.6" rx="2" fill="#88a9d9"/><text x="721.2" y="194.7" text-anchor="middle" class="val" style="font-size:10.5px">1.15</text><text x="721.2" y="262" text-anchor="middle" class="small" style="font-size:11.5px">7</text><rect x="743.0" y="177.2" width="21.5" height="56.1" rx="2" fill="#88a9d9"/><text x="753.8" y="172.2" text-anchor="middle" class="val" style="font-size:10.5px">1.91</text><text x="753.8" y="262" text-anchor="middle" class="small" style="font-size:11.5px">8</text><rect x="775.7" y="116.0" width="21.5" height="117.4" rx="2" fill="#88a9d9"/><text x="786.4" y="111.0" text-anchor="middle" class="val" style="font-size:10.5px">4.00</text><text x="786.4" y="262" text-anchor="middle" class="small" style="font-size:11.5px">9</text><rect x="808.3" y="131.2" width="21.5" height="102.1" rx="2" fill="#88a9d9"/><text x="819.1" y="126.2" text-anchor="middle" class="val" style="font-size:10.5px">3.48</text><text x="819.1" y="262" text-anchor="middle" class="small" style="font-size:11.5px">10</text><rect x="840.9" y="43.7" width="21.5" height="189.6" rx="2" fill="#88a9d9"/><text x="851.7" y="38.7" text-anchor="middle" class="val" style="font-size:10.5px">6.47</text><text x="851.7" y="262" text-anchor="middle" class="small" style="font-size:11.5px">11</text><text x="688.5" y="136.4" text-anchor="middle" class="small" style="fill:var(--muted);paint-order:stroke;stroke:#ffffff;stroke-width:4px"><tspan lang="en">unedited (3.07)</tspan><tspan lang="zh">未编辑（3.07）</tspan></text><line x1="36" y1="233.3" x2="868" y2="233.3" stroke="var(--ink)" stroke-width="1.1"/><path d="M129.1,317 V322 H471.5 V317" fill="none" stroke="var(--ink)" stroke-opacity=".4" stroke-width="1"/><text x="300.3" y="337" text-anchor="middle" class="small"><tspan lang="en">heads switched off</tspan><tspan lang="zh">关掉注意力头</tspan></text><path d="M481.5,317 V322 H863.0 V317" fill="none" stroke="var(--ink)" stroke-opacity=".4" stroke-width="1"/><text x="672.2" y="337" text-anchor="middle" class="small"><tspan lang="en">one in-context layer removed (layer number)</tspan><tspan lang="zh">去掉一个 in-context 层（层号）</tspan></text></svg></div><figcaption><span lang="en">Mean over 8 prompts. Every bar is the interpreter's value; the edited model run directly gives the same number to 4.8×10<sup>-9</sup>. Heads are switched off by setting their rows to zero; Wang et al. use mean ablation.</span><span lang="zh">8 条 prompt 的平均值。每根条都是解释器给出的数值；直接运行编辑后的模型得到同样的数，相差不超过 4.8×10<sup>-9</sup>。头是用置零关掉的，不是均值消融。</span></figcaption></figure>
+<h3 id="i-surgery"><span lang="en">Can interpretability experiments be run by editing the prompt?</span><span lang="zh">能不能通过改 prompt 来做可解释性实验？</span></h3><p lang="en">The attention heads here are GPT-2's own, and GPT-2 is in the prompt. A head computes its value vectors with a weight matrix of 64 rows (its part of GPT-2's value projection), and each of those rows is one position of the prompt. Setting those 64 positions to zero makes the head's value vectors zero at every token, which switches the head off. Removing a layer is setting the 1,536 rows of its two output matrices to zero. On an indirect-object task (8 prompts such as “When Mary and John went to the store, John gave a drink to”) we measured the logit of the right name minus that of the wrong one under 16 such edits of GPT-2. The interpreter's logits equal those of the edited model run directly (largest difference 3.8×10<sup>-7</sup>). What the measurements say: zeroing the three name-mover heads of Wang et al. (2022)<sup class='ref'><a href='#ref-8'>8</a></sup> leaves the difference almost unchanged (3.07 to 3.13; that paper reports the same under its mean ablation, and describes eight backup heads that take over). With the eight backup heads zeroed as well (11 heads, 704 positions) it falls to 1.43. Removing layer 0 reverses the sign (-0.36), and removing the last layer doubles it (6.47).</p><p lang="zh">这里说的注意力头是 GPT-2 自己的头，而 GPT-2 在 prompt 里。一个头用一个 64 行的权重矩阵（GPT-2 的 value 投影矩阵中属于它的那部分）来计算 value 向量，这 64 行各占 prompt 的一个位置。把这 64 个位置置零，这个头在每个 token 上算出的 value 向量就都是零，也就等于把它关掉了。去掉一层，则是把它两个输出矩阵的 1,536 行置零。在间接宾语任务上（8 条形如 “When Mary and John went to the store, John gave a drink to” 的 prompt），我们对 GPT-2 做了 16 种这样的编辑，测量正确名字与错误名字的 logit 之差。解释器的 logits 与直接运行编辑后模型的结果一致（最大差 3.8×10<sup>-7</sup>）。测量结果本身：把 Wang 等（2022）<sup class='ref'><a href='#ref-8'>8</a></sup>的三个 name mover 头置零，差值几乎不变（3.07 到 3.13；该论文在均值消融下报告了同样的现象，并描述了会接替它们的八个 backup 头）。把八个 backup 头也一起置零（共 11 个头、704 个位置）后，差值降到 1.43。去掉第 0 层会使差值变号（-0.36）；去掉最后一层则使它翻倍（6.47）。</p><figure><div class="fig-title"><h4><span lang="en">Right name minus wrong name, after each edit of the prompt</span><span lang="zh">每种 prompt 编辑之后：正确名字减错误名字的 logit</span></h4></div><div class="chart"><svg viewBox="0 0 880 344" width="100%" role="img"><text x="36" y="13" class="small"><tspan lang="en">logit difference (right name minus wrong name)</tspan><tspan lang="zh">logit 差（正确名字减错误名字）</tspan></text><line x1="36" y1="233.3" x2="868" y2="233.3" class="grid"/><text x="28" y="237.3" text-anchor="end">0</text><line x1="36" y1="174.7" x2="868" y2="174.7" class="grid"/><text x="28" y="178.7" text-anchor="end">2</text><line x1="36" y1="116.1" x2="868" y2="116.1" class="grid"/><text x="28" y="120.1" text-anchor="end">4</text><line x1="36" y1="57.4" x2="868" y2="57.4" class="grid"/><text x="28" y="61.4" text-anchor="end">6</text><line x1="36" y1="143.4" x2="868" y2="143.4" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="4 3"/><rect x="59.0" y="143.4" width="42.0" height="89.9" rx="2" fill="#475569"/><text x="80.0" y="138.4" text-anchor="middle" class="val" style="font-size:12px">3.07</text><text x="80.0" y="262" text-anchor="middle" class="lab ink" style="font-size:11.5px">unedited</text><rect x="147.1" y="141.7" width="42.0" height="91.6" rx="2" fill="var(--O)"/><text x="168.1" y="136.7" text-anchor="middle" class="val" style="font-size:12px">3.13</text><text x="168.1" y="262" text-anchor="middle" class="lab ink" style="font-size:11.5px">3 name</text><text x="168.1" y="277" text-anchor="middle" class="lab ink" style="font-size:11.5px">movers off</text><rect x="235.2" y="191.4" width="42.0" height="41.9" rx="2" fill="var(--O)"/><text x="256.2" y="186.4" text-anchor="middle" class="val" style="font-size:12px">1.43</text><text x="256.2" y="262" text-anchor="middle" class="lab ink" style="font-size:11.5px">movers and</text><text x="256.2" y="277" text-anchor="middle" class="lab ink" style="font-size:11.5px">backups off</text><text x="256.2" y="292" text-anchor="middle" class="lab ink" style="font-size:11.5px">(11 heads)</text><rect x="323.3" y="161.8" width="42.0" height="71.5" rx="2" fill="var(--O)"/><text x="344.3" y="156.8" text-anchor="middle" class="val" style="font-size:12px">2.44</text><text x="344.3" y="262" text-anchor="middle" class="lab ink" style="font-size:11.5px">8 backups</text><text x="344.3" y="277" text-anchor="middle" class="lab ink" style="font-size:11.5px">off</text><rect x="411.4" y="146.8" width="42.0" height="86.5" rx="2" fill="var(--O)"/><text x="432.4" y="141.8" text-anchor="middle" class="val" style="font-size:12px">2.95</text><text x="432.4" y="262" text-anchor="middle" class="lab ink" style="font-size:11.5px">3 other</text><text x="432.4" y="277" text-anchor="middle" class="lab ink" style="font-size:11.5px">heads off</text><rect x="482.0" y="233.3" width="21.5" height="10.7" rx="2" fill="var(--I)"/><text x="492.8" y="228.3" text-anchor="middle" class="val" style="font-size:10.5px">-0.36</text><text x="492.8" y="262" text-anchor="middle" class="small" style="font-size:11.5px">0</text><rect x="514.6" y="134.0" width="21.5" height="99.3" rx="2" fill="#88a9d9"/><text x="525.4" y="129.0" text-anchor="middle" class="val" style="font-size:10.5px">3.39</text><text x="525.4" y="262" text-anchor="middle" class="small" style="font-size:11.5px">1</text><rect x="547.3" y="149.1" width="21.5" height="84.2" rx="2" fill="#88a9d9"/><text x="558.0" y="144.1" text-anchor="middle" class="val" style="font-size:10.5px">2.87</text><text x="558.0" y="262" text-anchor="middle" class="small" style="font-size:11.5px">2</text><rect x="579.9" y="179.1" width="21.5" height="54.3" rx="2" fill="#88a9d9"/><text x="590.7" y="174.1" text-anchor="middle" class="val" style="font-size:10.5px">1.85</text><text x="590.7" y="262" text-anchor="middle" class="small" style="font-size:11.5px">3</text><rect x="612.5" y="163.3" width="21.5" height="70.0" rx="2" fill="#88a9d9"/><text x="623.3" y="158.3" text-anchor="middle" class="val" style="font-size:10.5px">2.39</text><text x="623.3" y="262" text-anchor="middle" class="small" style="font-size:11.5px">4</text><rect x="645.2" y="204.9" width="21.5" height="28.4" rx="2" fill="#88a9d9"/><text x="655.9" y="199.9" text-anchor="middle" class="val" style="font-size:10.5px">0.97</text><text x="655.9" y="262" text-anchor="middle" class="small" style="font-size:11.5px">5</text><rect x="677.8" y="187.7" width="21.5" height="45.6" rx="2" fill="#88a9d9"/><text x="688.5" y="182.7" text-anchor="middle" class="val" style="font-size:10.5px">1.56</text><text x="688.5" y="262" text-anchor="middle" class="small" style="font-size:11.5px">6</text><rect x="710.4" y="199.7" width="21.5" height="33.6" rx="2" fill="#88a9d9"/><text x="721.2" y="194.7" text-anchor="middle" class="val" style="font-size:10.5px">1.15</text><text x="721.2" y="262" text-anchor="middle" class="small" style="font-size:11.5px">7</text><rect x="743.0" y="177.2" width="21.5" height="56.1" rx="2" fill="#88a9d9"/><text x="753.8" y="172.2" text-anchor="middle" class="val" style="font-size:10.5px">1.91</text><text x="753.8" y="262" text-anchor="middle" class="small" style="font-size:11.5px">8</text><rect x="775.7" y="116.0" width="21.5" height="117.4" rx="2" fill="#88a9d9"/><text x="786.4" y="111.0" text-anchor="middle" class="val" style="font-size:10.5px">4.00</text><text x="786.4" y="262" text-anchor="middle" class="small" style="font-size:11.5px">9</text><rect x="808.3" y="131.2" width="21.5" height="102.1" rx="2" fill="#88a9d9"/><text x="819.1" y="126.2" text-anchor="middle" class="val" style="font-size:10.5px">3.48</text><text x="819.1" y="262" text-anchor="middle" class="small" style="font-size:11.5px">10</text><rect x="840.9" y="43.7" width="21.5" height="189.6" rx="2" fill="#88a9d9"/><text x="851.7" y="38.7" text-anchor="middle" class="val" style="font-size:10.5px">6.47</text><text x="851.7" y="262" text-anchor="middle" class="small" style="font-size:11.5px">11</text><text x="688.5" y="136.4" text-anchor="middle" class="small" style="fill:var(--muted);paint-order:stroke;stroke:#ffffff;stroke-width:4px"><tspan lang="en">unedited (3.07)</tspan><tspan lang="zh">未编辑（3.07）</tspan></text><line x1="36" y1="233.3" x2="868" y2="233.3" stroke="var(--ink)" stroke-width="1.1"/><path d="M129.1,317 V322 H471.5 V317" fill="none" stroke="var(--ink)" stroke-opacity=".4" stroke-width="1"/><text x="300.3" y="337" text-anchor="middle" class="small"><tspan lang="en">heads switched off</tspan><tspan lang="zh">关掉注意力头</tspan></text><path d="M481.5,317 V322 H863.0 V317" fill="none" stroke="var(--ink)" stroke-opacity=".4" stroke-width="1"/><text x="672.2" y="337" text-anchor="middle" class="small"><tspan lang="en">one in-context layer removed (layer number)</tspan><tspan lang="zh">去掉一个 in-context 层（层号）</tspan></text></svg></div><figcaption><span lang="en">Mean over 8 prompts. Every bar is the interpreter's value; the edited model run directly gives the same number to 4.8×10<sup>-9</sup>. Heads are switched off by setting their rows to zero; Wang et al. use mean ablation.</span><span lang="zh">8 条 prompt 的平均值。每根条都是解释器给出的数值；直接运行编辑后的模型得到同样的数，相差不超过 4.8×10<sup>-9</sup>。头是用置零关掉的，不是均值消融。</span></figcaption></figure>
 <h3 id="i-train"><span lang="en">Can the in-context LLM be trained by backpropagating through the interpreter?</span><span lang="zh">能不能把梯度穿过解释器反传回去，训练 in-context LLM？</span></h3><p lang="en">Yes. The interpreter stays frozen. The loss is its own next-character loss; backpropagation runs through its 20 layers into its input, and the gradient that arrives at the prompt positions, divided by each row's scale, is the gradient of the in-context weights. At random initial weights it agrees with the in-context LLM's own gradient to a relative error of 5.0×10<sup>-11</sup>. We then trained the same 93,936-parameter character model twice, from the same start and on the same batches: once using only gradients that came through the interpreter, once directly. After 3,000 steps the held-out losses differ by at most 9.4×10<sup>-11</sup>, and the two models write the same text. One caveat: the agreement is per step. In an earlier run that was unstable in itself (large initial weights; its held-out loss fell to 2.3 and then climbed to 5.3), the two trajectories drifted apart, to 5% in the weights after 4,000 steps, while every gradient still agreed to 5.7×10<sup>-11</sup>.</p><p lang="zh">可以。解释器保持冻结。loss 就是它自己的下一个字符的 loss；反向传播穿过它的 20 层一直到输入，到达 prompt 位置的梯度除以每一行的尺度，就是 in-context weights 的梯度。在随机初始权重处，它与 in-context LLM 自己的梯度相对误差为 5.0×10<sup>-11</sup>。然后我们把同一个 93,936 参数的字符模型从同一个起点、用同样的 batch 训练了两次：一次只用穿过解释器得到的梯度，一次直接训练。3,000 步之后，两者的留出 loss 最多相差 9.4×10<sup>-11</sup>，写出的文字也相同。需要说明的一点：一致性是逐步的。在更早的一次本身就不稳定的运行里（初始权重很大，留出 loss 先降到 2.3，之后又升到 5.3），两条轨迹逐渐分开，4,000 步后权重相差 5%，而每一步的梯度仍然吻合到 5.7×10<sup>-11</sup>。</p><figure><div class="fig-title"><h4><span lang="en">Training a model by gradient descent on a prompt</span><span lang="zh">对 prompt 做梯度下降来训练一个模型</span></h4></div><div class="key"><span><i class="ln" style="background:var(--O)"></i><span lang="en">gradients through the interpreter (thin line)</span><span lang="zh">穿过解释器的梯度（细蓝线）</span></span><span><i class="band" style="background:var(--base)"></i><span lang="en">in-context LLM trained directly (wide band)</span><span lang="zh">直接训练该模型（宽灰带）</span></span></div><div class="chart"><svg viewBox="0 0 880 255" width="100%" role="img"><text x="44" y="12" class="small"><tspan lang="en">held-out loss (nats per character)</tspan><tspan lang="zh">留出 loss（每字符 nats）</tspan></text><line x1="44" y1="213.0" x2="862" y2="213.0" class="grid"/><text x="36" y="217.0" text-anchor="end">1</text><line x1="44" y1="158.4" x2="862" y2="158.4" class="grid"/><text x="36" y="162.4" text-anchor="end">2</text><line x1="44" y1="103.9" x2="862" y2="103.9" class="grid"/><text x="36" y="107.9" text-anchor="end">3</text><line x1="44" y1="49.3" x2="862" y2="49.3" class="grid"/><text x="36" y="53.3" text-anchor="end">4</text><line x1="44" y1="213" x2="862" y2="213" stroke="currentColor" stroke-opacity=".4" stroke-width="1"/><text x="44.0" y="231" text-anchor="middle">0</text><text x="248.5" y="231" text-anchor="middle">750</text><text x="453.0" y="231" text-anchor="middle">1,500</text><text x="657.5" y="231" text-anchor="middle">2,250</text><text x="862.0" y="231" text-anchor="middle">3,000</text><text x="453.0" y="251" text-anchor="middle" class="lab"><tspan lang="en">training step</tspan><tspan lang="zh">训练步数</tspan></text><polyline points="44.0,25.5 84.9,142.7 125.8,154.3 166.7,167.7 207.6,175.2 248.5,180.7 289.4,184.3 330.3,185.7 371.2,188.3 412.1,190.5 453.0,191.1 493.9,192.4 534.8,193.9 575.7,194.9 616.6,195.3 657.5,195.8 698.4,196.3 739.3,196.4 780.2,198.2 821.1,198.3 862.0,198.3" fill="none" stroke="var(--base)" stroke-width="7" stroke-linejoin="round"><title>trained directly</title></polyline><polyline points="44.0,25.5 84.9,142.7 125.8,154.3 166.7,167.7 207.6,175.2 248.5,180.7 289.4,184.3 330.3,185.7 371.2,188.3 412.1,190.5 453.0,191.1 493.9,192.4 534.8,193.9 575.7,194.9 616.6,195.3 657.5,195.8 698.4,196.3 739.3,196.4 780.2,198.2 821.1,198.3 862.0,198.3" fill="none" stroke="var(--O)" stroke-width="2.2" stroke-linejoin="round"><title>trained through the interpreter</title></polyline><text x="856" y="50" text-anchor="end" class="small" style="fill:var(--O);font-weight:600"><tspan lang="en">curves coincide · max held-out gap 9.4e-11</tspan><tspan lang="zh">两条曲线重合 · 最大留出 loss 差 9.4e-11</tspan></text></svg></div><figcaption><span lang="en">Held-out loss in nats per character (the two curves lie on top of each other). Character model: 3 layers, width 48, trained from scratch on TinyStories; interpreter: 20 layers, width 817, 1,512 prompt positions; float64. Largest relative error of a gradient during training: 7.5×10<sup>-11</sup>. A sample from the model trained through the interpreter: “Once upon a time, there was a big boy named Tim. Tim and Tom was very happy. The bird and said, &quot;Yes, I can you are to p”</span><span lang="zh">留出 loss，单位为每字符 nats（两条曲线完全重合）。字符模型：3 层、宽 48，在 TinyStories 上从头训练；解释器：20 层、宽 817、1,512 个 prompt 位置；float64。训练过程中梯度的最大相对误差：7.5×10<sup>-11</sup>。只用穿过解释器的梯度训练出的模型写的一段：“Once upon a time, there was a big boy named Tim. Tim and Tom was very happy. The bird and said, &quot;Yes, I can you are to p”</span></figcaption></figure>
 <h3 id="i-bits"><span lang="en">How many bits per weight does the prompt need?</span><span lang="zh">prompt 里每个权重需要多少比特？</span></h3><p lang="en">The prompt holds the in-context LLM at whatever precision you give it. We rounded every weight of Qwen2.5-0.5B-Instruct to a few bits and put the rounded model in the prompt. The interpreter runs each rounded model as it is (every token equal to that model run directly), so what changes with the bits is the model, as it would on any hardware. Down to 4 bits the answer does not change; at 3 bits it does.</p><p lang="zh">prompt 里的 in-context LLM 是什么精度，解释器就按什么精度运行它。我们把 Qwen2.5-0.5B-Instruct 的每个权重舍入到若干比特，再把舍入后的模型装进 prompt。解释器如实运行每一个舍入后的模型（每个 token 都与直接运行那个模型一致），所以随比特数变化的是模型本身，在任何硬件上都一样。降到 4 比特，回答都不变；到 3 比特就变了。</p><figure><div class="fig-title"><h4><span lang="en">Table 4. Qwen2.5-0.5B-Instruct answering “What is the capital of France? Answer in one sentence.” with its in-context weights rounded</span><span lang="zh">表 4. Qwen2.5-0.5B-Instruct 把 in-context weights 舍入后回答“What is the capital of France? Answer in one sentence.”</span></h4></div><div class="tablewrap"><table class="data"><thead><tr><th class="r"><span lang="en">bits / weight</span><span lang="zh">比特 / 权重</span></th><th class="l"><span lang="en">the interpreter's answer</span><span lang="zh">解释器的回答</span></th><th class="r"><span lang="en">tokens equal</span><span lang="zh">一致 token</span></th></tr></thead><tbody><tr><td class="r">16</td><td class="l">The capital of France is Paris.</td><td class="r">28 / 28</td></tr><tr><td class="r">8</td><td class="l">The capital of France is Paris.</td><td class="r">28 / 28</td></tr><tr><td class="r">6</td><td class="l">The capital of France is Paris.</td><td class="r">28 / 28</td></tr><tr><td class="r">5</td><td class="l">The capital of France is Paris.</td><td class="r">28 / 28</td></tr><tr><td class="r">4</td><td class="l">The capital of France is Paris.</td><td class="r">28 / 28</td></tr><tr class="grp-sep"><td class="r">3</td><td class="l">I �重、售ing-雙_ 估題古:特性所,工,&#x27;&quot;x热, �eging, </td><td class="r">28 / 28</td></tr><tr><td class="r">2</td><td class="l">cplusplus募ungiㅋ×&lt;/冲突ursday×&lt;/ entrancesMiscizrelorolationheimerbez助藜aticaspath篑ekt霆线上线下于此 velurmaurma;&quot;&gt;&lt;?</td><td class="r">28 / 28</td></tr></tbody></table></div><figcaption><span lang="en">Every weight matrix of Qwen2.5-0.5B-Instruct rounded row by row to a symmetric uniform grid. Greedy decoding.</span><span lang="zh">Qwen2.5-0.5B-Instruct 的每个权重矩阵逐行舍入到对称的均匀网格。贪心解码。</span></figcaption></figure>
 <p lang="en">Also in the experiment log: <a href="exps.html#i-dial">a dial between a model and its fine-tune</a>; <a href="exps.html#i-edit">one fact changed in 768 positions</a>.</p><p lang="zh">实验日志里还有：<a href="exps.html#i-dial">在一个模型和它的微调版之间连续调节</a>；<a href="exps.html#i-edit">用 768 个位置改掉一个事实</a>。</p>
@@ -1397,7 +1839,7 @@ Finally, I combine the results from the units and tens places to get the final a
 <h2><span lang="en">Training the interpreter as well</span><span lang="zh">把解释器也拿来训练</span></h2>
 <p lang="en">Up to here the interpreter's weights stayed as the program wrote them, and gradient descent changed only the in-context weights. The same gradient also reaches the interpreter's own weights. We compare two settings on one real training run. In <b>interpreter freeze</b>, only the in-context weights are trained, which is ordinary training of the in-context LLM. In <b>joint training</b>, a small number of scalars inside the interpreter are trained together with them.</p><p lang="zh">到这里为止，解释器的权重一直是程序写出来的样子，梯度下降改的只有 in-context weights。同一个梯度也能传到解释器自己的权重上。我们在一次真实的训练上比较两种设置。<b>冻结解释器</b>：只训练 in-context weights，这就是对 in-context LLM 的普通训练。<b>联合训练</b>：解释器里的少量标量和 in-context weights 一起训练。</p>
 <p lang="en"><b>The setting.</b> The in-context LLM has 306M parameters (GPT-2 architecture, 16 layers, width 1,024). It starts from a standard initialization and is trained on 3.0 billion tokens of FineWeb. Each setting is run twice, with different seeds and data order.</p><p lang="zh"><b>设置。</b>in-context LLM 有 3.06 亿参数（GPT-2 架构，16 层，宽度 1,024），从标准初始化出发，在 FineWeb 的 30 亿个 token 上训练。每种设置跑两次，种子和数据顺序不同。</p>
-<p lang="en"><b>What is trained in the interpreter.</b> We added four mechanisms to the program that writes the interpreter. Each has a few learnable scalars, shared across a whole layer or a whole attention head of the in-context LLM, and each starts at values for which the interpreter computes exactly what it computed before. Two of them are known changes to the transformer, written here as mechanisms of the interpreter: adding the first layer's attention values to later layers (value residual), and keeping two more residual streams next to the usual one and mixing the three (multi-stream residual). In total there are 2,864 scalars, next to 306M in-context weights.</p><p lang="zh"><b>解释器里训练什么。</b>我们往生成解释器的程序里加了四种机制。每种机制带少量可学的标量，在 in-context LLM 的一整层或一整个 attention head 上共享；它们的初始值使解释器算出的结果和原来完全一样。其中两种是已有的 transformer 架构改动，在这里写成解释器的机制：把第一层的 attention value 加到后面各层（value residual），以及在通常的 residual stream 旁边再维护两条流、把三条流混合（multi-stream residual）。一共 2,864 个标量，而 in-context weights 有 3.06 亿个。</p>
+<p lang="en"><b>What is trained in the interpreter.</b> We added four mechanisms to the program that writes the interpreter. Each has a few learnable scalars, shared across a whole layer or a whole attention head of the in-context LLM, and each starts at values for which the interpreter computes exactly what it computed before. Two of them are known changes to the transformer, written here as mechanisms of the interpreter: adding the first layer's attention values to later layers (value residual<sup class='ref'><a href='#ref-9'>9</a></sup>), and keeping two more residual streams next to the usual one and mixing the three (multi-stream residual<sup class='ref'><a href='#ref-10'>10</a></sup>). In total there are 2,864 scalars, next to 306M in-context weights.</p><p lang="zh"><b>解释器里训练什么。</b>我们往生成解释器的程序里加了四种机制。每种机制带少量可学的标量，在 in-context LLM 的一整层或一整个 attention head 上共享；它们的初始值使解释器算出的结果和原来完全一样。其中两种是已有的 transformer 架构改动，在这里写成解释器的机制：把第一层的 attention value 加到后面各层（value residual<sup class='ref'><a href='#ref-9'>9</a></sup>），以及在通常的 residual stream 旁边再维护两条流、把三条流混合（multi-stream residual<sup class='ref'><a href='#ref-10'>10</a></sup>）。一共 2,864 个标量，而 in-context weights 有 3.06 亿个。</p>
 <p lang="en"><b>The result.</b> With interpreter freeze the validation loss ends at 3.170. With joint training it ends at 3.118. The two runs of a setting differ by 0.003 and 0.005. The baseline's learning rate was tuned first, over five values. The mechanisms make a training step 32% slower. A plain run given 35% more steps, so that it takes as long as joint training, ends at 3.128.</p><p lang="zh"><b>结果。</b>冻结解释器时，验证 loss 最终是 3.170。联合训练时是 3.118。同一设置的两次训练相差 0.003 和 0.005。基线的学习率事先在五个取值上调过。这些机制让每一步训练慢 32%。让普通训练多走 35% 的步数、用掉和联合训练一样长的时间，结果是 3.128。</p>
 <figure id="fig-t1"><div class="fig-title"><h4><span lang="en">Figure 5. Validation loss after 3.0B tokens</span><span lang="zh">图 5. 30 亿 token 之后的验证 loss</span></h4><div class="key"><span><i style="background:var(--base)"></i><span lang="en">interpreter freeze</span><span lang="zh">冻结解释器</span></span><span><i style="background:#6c97d6"></i><span lang="en">joint, subset</span><span lang="zh">联合训练（部分）</span></span><span><i style="background:var(--O)"></i><span lang="en">joint, all four</span><span lang="zh">联合训练（四种机制）</span></span><span><i style="background:var(--I)"></i><span lang="en">reused on a new run</span><span lang="zh">用到另一次训练里</span></span></div></div><div class="fig-unit"><span lang="en">validation loss · lower is better · axis starts at 3.10</span><span lang="zh">验证 loss · 越低越好 · 纵轴从 3.10 起</span></div><div class="chart"><svg viewBox="0 0 860 347" width="100%" role="img"><line x1="42.8" y1="246.0" x2="848.0" y2="246.0" class="grid"/><text x="35.8" y="250.0" text-anchor="end" style="font-size:11.5px">3.10</text><line x1="42.8" y1="191.0" x2="848.0" y2="191.0" class="grid"/><text x="35.8" y="195.0" text-anchor="end" style="font-size:11.5px">3.12</text><line x1="42.8" y1="136.0" x2="848.0" y2="136.0" class="grid"/><text x="35.8" y="140.0" text-anchor="end" style="font-size:11.5px">3.14</text><line x1="42.8" y1="81.0" x2="848.0" y2="81.0" class="grid"/><text x="35.8" y="85.0" text-anchor="end" style="font-size:11.5px">3.16</text><line x1="42.8" y1="26.0" x2="848.0" y2="26.0" class="grid"/><text x="35.8" y="30.0" text-anchor="end" style="font-size:11.5px">3.18</text><rect x="51.6" y="49.6" width="37.4" height="196.4" rx="2" fill="var(--base)"><title>interpreter freeze, seed 0: 3.17142</title></rect><text x="70.3" y="44.6" text-anchor="middle" class="val" style="font-size:10.5px">3.171</text><text lang="en" x="70.3" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">seed 0</text><text lang="zh" x="70.3" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">种子 0</text><rect x="106.5" y="56.7" width="37.4" height="189.3" rx="2" fill="var(--base)"><title>interpreter freeze, seed 1: 3.16885</title></rect><text x="125.2" y="51.7" text-anchor="middle" class="val" style="font-size:10.5px">3.169</text><text lang="en" x="125.2" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">seed 1</text><text lang="zh" x="125.2" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">种子 1</text><path d="M46.8,318.0 V323.0 H148.7 V318.0" fill="none" stroke="currentColor" stroke-opacity=".38" stroke-width="1"/><text x="97.7" y="338.0" text-anchor="middle" class="small"><tspan lang="en">interpreter freeze</tspan><tspan lang="zh">冻结解释器</tspan></text><rect x="173.5" y="87.3" width="37.4" height="158.7" rx="2" fill="#6c97d6"><title>one factor per weight matrix: 3.15772</title></rect><text x="192.2" y="82.3" text-anchor="middle" class="val" style="font-size:10.5px">3.158</text><text lang="en" x="192.2" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">1 factor /</text><text lang="en" x="192.2" y="276.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">matrix</text><text lang="zh" x="192.2" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">每矩阵</text><text lang="zh" x="192.2" y="276.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">一系数</text><rect x="228.4" y="104.1" width="37.4" height="141.9" rx="2" fill="#6c97d6"><title>learnable activation and attention-output gate: 3.15161</title></rect><text x="247.1" y="99.1" text-anchor="middle" class="val" style="font-size:10.5px">3.152</text><text lang="en" x="247.1" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">activation</text><text lang="en" x="247.1" y="276.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">+ gate</text><text lang="zh" x="247.1" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">激活 +</text><text lang="zh" x="247.1" y="276.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">输出门</text><rect x="283.4" y="61.4" width="37.4" height="184.6" rx="2" fill="#6c97d6"><title>value residual only: 3.16713</title></rect><text x="302.0" y="56.4" text-anchor="middle" class="val" style="font-size:10.5px">3.167</text><text lang="en" x="302.0" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">value</text><text lang="en" x="302.0" y="276.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">residual</text><text lang="en" x="302.0" y="290.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">only</text><text lang="zh" x="302.0" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">仅 value</text><text lang="zh" x="302.0" y="276.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">residual</text><rect x="338.3" y="119.0" width="37.4" height="127.0" rx="2" fill="#6c97d6"><title>main stream scalars only (64): 3.14620</title></rect><text x="357.0" y="114.0" text-anchor="middle" class="val" style="font-size:10.5px">3.146</text><text lang="en" x="357.0" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">main</text><text lang="en" x="357.0" y="276.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">stream</text><text lang="en" x="357.0" y="290.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">only</text><text lang="zh" x="357.0" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">仅主流</text><text lang="zh" x="357.0" y="276.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">标量</text><rect x="393.2" y="177.8" width="37.4" height="68.2" rx="2" fill="#6c97d6"><title>multi-stream residual only: 3.12480</title></rect><text x="411.9" y="172.8" text-anchor="middle" class="val" style="font-size:10.5px">3.125</text><text lang="en" x="411.9" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">multi-</text><text lang="en" x="411.9" y="276.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">stream</text><text lang="en" x="411.9" y="290.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">only</text><text lang="zh" x="411.9" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">仅 multi-</text><text lang="zh" x="411.9" y="276.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">stream</text><rect x="448.2" y="181.6" width="37.4" height="64.4" rx="2" fill="#6c97d6"><title>value residual and multi-stream residual: 3.12342</title></rect><text x="466.9" y="176.6" text-anchor="middle" class="val" style="font-size:10.5px">3.123</text><text lang="en" x="466.9" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">value +</text><text lang="en" x="466.9" y="276.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">multi-</text><text lang="en" x="466.9" y="290.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">stream</text><text lang="zh" x="466.9" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">value +</text><text lang="zh" x="466.9" y="276.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">multi-</text><text lang="zh" x="466.9" y="290.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">stream</text><path d="M168.7,318.0 V323.0 H490.3 V318.0" fill="none" stroke="currentColor" stroke-opacity=".38" stroke-width="1"/><text x="329.5" y="338.0" text-anchor="middle" class="small"><tspan lang="en">joint, some of the mechanisms</tspan><tspan lang="zh">联合训练，只训练一部分机制</tspan></text><rect x="515.1" y="190.9" width="37.4" height="55.1" rx="2" fill="var(--O)"><title>joint training, all four mechanisms, seed 0: 3.12002</title></rect><text x="533.8" y="185.9" text-anchor="middle" class="val" style="font-size:10.5px">3.120</text><text lang="en" x="533.8" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">seed 0</text><text lang="zh" x="533.8" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">种子 0</text><rect x="570.1" y="203.7" width="37.4" height="42.3" rx="2" fill="var(--O)"><title>joint training, all four mechanisms, seed 1: 3.11539</title></rect><text x="588.8" y="198.7" text-anchor="middle" class="val" style="font-size:10.5px">3.115</text><text lang="en" x="588.8" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">seed 1</text><text lang="zh" x="588.8" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">种子 1</text><path d="M510.3,318.0 V323.0 H612.2 V318.0" fill="none" stroke="currentColor" stroke-opacity=".38" stroke-width="1"/><text x="561.3" y="338.0" text-anchor="middle" class="small"><tspan lang="en">joint, all four</tspan><tspan lang="zh">联合训练，四种机制</tspan></text><rect x="637.0" y="109.9" width="37.4" height="136.1" rx="2" fill="var(--I)"><title>final values from the start (seed 1 to seed 0): 3.14949</title></rect><text x="655.7" y="104.9" text-anchor="middle" class="val" style="font-size:10.5px">3.149</text><text lang="en" x="655.7" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">final from</text><text lang="en" x="655.7" y="276.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">start</text><text lang="zh" x="655.7" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">起始即</text><text lang="zh" x="655.7" y="276.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">最终值</text><rect x="692.0" y="185.0" width="37.4" height="61.0" rx="2" fill="var(--I)"><title>ramped in over 500 steps: 3.12217</title></rect><text x="710.6" y="180.0" text-anchor="middle" class="val" style="font-size:10.5px">3.122</text><text lang="en" x="710.6" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">ramp,</text><text lang="en" x="710.6" y="276.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">500</text><text lang="en" x="710.6" y="290.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">steps</text><text lang="zh" x="710.6" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">500 步</text><text lang="zh" x="710.6" y="276.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">升温</text><rect x="746.9" y="166.6" width="37.4" height="79.4" rx="2" fill="var(--I)"><title>ramped in over 3,000 steps: 3.12886</title></rect><text x="765.6" y="161.6" text-anchor="middle" class="val" style="font-size:10.5px">3.129</text><text lang="en" x="765.6" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">ramp,</text><text lang="en" x="765.6" y="276.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">3,000</text><text lang="en" x="765.6" y="290.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">steps</text><text lang="zh" x="765.6" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">3,000 步</text><text lang="zh" x="765.6" y="276.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">升温</text><rect x="801.8" y="194.5" width="37.4" height="51.5" rx="2" fill="var(--I)"><title>recorded trajectory replayed: 3.11874</title></rect><text x="820.5" y="189.5" text-anchor="middle" class="val" style="font-size:10.5px">3.119</text><text lang="en" x="820.5" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">replayed</text><text lang="en" x="820.5" y="276.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">trajectory</text><text lang="zh" x="820.5" y="262.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">逐步回放</text><text lang="zh" x="820.5" y="276.0" text-anchor="middle" class="lab ink" style="font-size:9.5px">轨迹</text><path d="M632.2,318.0 V323.0 H844.0 V318.0" fill="none" stroke="currentColor" stroke-opacity=".38" stroke-width="1"/><text x="738.1" y="338.0" text-anchor="middle" class="small"><tspan lang="en">trained scalars reused on a new run</tspan><tspan lang="zh">训练好的标量用到另一次训练里</tspan></text><line x1="42.8" y1="246.0" x2="848.0" y2="246.0" stroke="currentColor" stroke-opacity=".45" stroke-width="1"/></svg></div><figcaption><span lang="en">Held-out validation loss on FineWeb (10.5M tokens) after 3.0B training tokens for a 306M-parameter GPT-2 in-context LLM.</span><span lang="zh">3.06 亿参数 GPT-2 in-context LLM 在 FineWeb 上训练 30 亿 token 后的留出验证 loss（1,050 万 token）。</span></figcaption></figure>
 <p lang="en">Almost all of the gain comes from one mechanism. Trained alone, the multi-stream residual (384 scalars) gets 91% of it; the value residual alone changes almost nothing.</p><p lang="zh">收益几乎全部来自其中一种机制。单独训练 multi-stream residual（384 个标量）就拿到 91%；单独训练 value residual 几乎没有变化。</p>
