@@ -651,44 +651,735 @@ Finally, I combine the results from the units and tens places to get the final a
 <h2><span lang="en">Models that draw and control</span><span lang="zh">会画画和会控制的模型</span></h2>
 <p lang="en">The in-context model does not have to be a language model. Its tokens can be pixels or motor commands, and its inputs can be real-valued vectors.</p><p lang="zh">in-context model 不必是语言模型。它的 token 可以是像素或控制指令，它的输入也可以是实数向量。</p>
 <h3 id="i-draw"><span lang="en">Can it draw?</span><span lang="zh">它能画画吗？</span></h3><p lang="en">Yes. In the prompt we put two small image models, one for digits and one for clothing (about 1.3 million parameters each): each is told what to draw and writes a 28×28 picture one pixel token at a time, 784 tokens, each one of 8 or 16 grey levels. With such a model in its prompt the interpreter drew these 40 pictures of handwritten digits and pieces of clothing. Sampling pixel by pixel with the same random numbers, it chose the same grey level as the image model at 31,360 of 31,360 pixels.</p><p lang="zh">能。我们往 prompt 里装的是两个小的图像模型，一个画数字、一个画服饰（各约 129 万个参数）：告诉它画什么，它就一个像素 token 接一个像素 token 地写出一张 28×28 的图，共 784 个 token，每个 token 是 8或16 个灰度级之一。把这样的模型装进 prompt，解释器画出了下面 40 张手写数字和服饰。逐像素采样、使用相同的随机数时，31,360 个像素里有 31,360 个与图像模型选的灰度相同。</p><figure><div class="fig-title"><h4><span lang="en">Pictures drawn through the interpreter</span><span lang="zh">通过解释器画出的图</span></h4></div><div class="draw-sub"><span lang="en">Handwritten digits · 28×28 (in-context image model, 1.3M parameters)</span><span lang="zh">手写数字 · 28×28（130 万参数的 in-context 图像模型）</span></div><div class="digits smooth"><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAi0lEQVR42tWSwRXDMAhDNQzLMAzLMAzLaJjEsR0T2iTnVkf+AwlsbC/CH0DyEZpC7B6G4JDzGxpOyScMRSoq9FlW7wMKHGYazY1S4Rg5c2wVRkd+nZKw9UkUd1+wJdB1luh5uKBCz9PZCGa5p8Di0CQt8+V8KEp35I6DpPmE9L6mqpF370nW+m/+vh3CRnfKYJ0jNwAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>0</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAi0lEQVR42sXSwRHEIAgF0F8MzVAMzVAMzfxijJCZ3axLPCYePPBGND9gbBYeQZrfowG6w4uud1IAa9EF04BoMADRRGuQAcm2c2/aEiDzbIejyr7D2OHokVXWHq3K34wWVObWJMT5TB/x+corembjJso1eEaFmvn9/087ydhNQvWUuBkThSrfGc3fdQCOTqGBXD/7CgAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>0</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAASklEQVR42s3SQQ0AMAgDwIqpGcRgBjGYmRg2A/TBY4HvJU0hoMRgAZI9Ono8gCmMPtYEBrJvawKDCoGaIRXmNvTxnqXO93Lzw2teFanfF+ZCfjYAAAAASUVORK5CYII=" width="84" height="84" alt=""><b>1</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAbElEQVR42r3SwRHAIAgEwCuGZizGZiyGZijGwCtg5njkId+dOfEUuxncQgWUIhpcHQ5AWtx/0I2j2zSCsauREkwcWUPTbRHUOJF0e4RWlBpaMEIHeTKL6xvBT2hCzb0dGJseoS+O0tvtr5nmAbgqwFvladtnAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>1</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAmUlEQVR42r3S0RGEMAgEUIqhGYqhmS1mm6EYj2QmQY1m5j7u8qU+JGRVjs2S32O4ihifMExyJSsXDBV1xoGswB1NNEaV3TCqmT/gqb+9HoWywdhhnsjfEPXiiplCrEjyOs5EqrbsjDqyKOyxjqV+wTQFOUtGWh1zn8gPlo890Pq3+0Jx69RTQLue6L0XahIaaiDgJH/9+77DD76gj7Jja6FHAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>2</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAnElEQVR42s2S3Q0EIQiEKYZmKIZmKIZmphhXVi8ixnu75Hgy+8HwM0vtS9AfQBgTkZ+wgyARKNCFVsgOdX5Wb16gDT1xH3kZgmfRq1968ls1Rcq0kauzt6Q3zWTGmku2I/T9kqaWCyHV6eV80dtwgfLZ4YToonxzhdOcFfpa/oAYgwKR4H66Yhp35HB1h7bMZJHiZxtes6VFf/RrPpyBd6N063XzAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>2</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAb0lEQVR42r3SyxWAMAgEwC2GZiiGZiiGZihGUS/GZPGkXOcRPgFbE/gc01Chazxt0BuqmKsASWt6hwqhGIDTUYbEB1YiKFavRjdUidGhd9g0JMO70yhkt28YaNBAaoa7sFHy+mpfnkkeaeI/n+YcOz1muqyeILMOAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>3</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAhUlEQVR42sWS0RHAIAhDs16GYT3Wa0HlikX9bPnoXX0GQw5ch8LPUEWEEC1Q7Rig2Ac6Q3XSNQX6ffYjLdBE0T2zDuPXu3Pttj3M5Sje0O1aaYFINcy9lU3KMLWMz+gJyhbqqW0IE5RnXJYQxnVJQSBb9ARySJgGaLXPNi/C7Nb2hB+s5g05DJPuX+paBQAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>3</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAlklEQVR42s2SwRFDIQhEtxiaoRiaoRiaoZiEyEcmjPmHTA7hpD52WUfxuCn8MTTItThAvqABNKECsjQC8IBxREvpW9iQqz+6fMAwpQwCYAYiwCqODNghOKGQb7gnRhyQahjphrlJ1yxpW30p3UwWYMkbNwRRathnWpfya/b2KmrONfv0ZFzXPUG6g/w1VJB//kPiP/l9T7UbkWSM47z2AAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>4</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAc0lEQVR42s3SzQ2AUAgD4A7DMm+YLsMwLNNhtN40gicT5frxFwK2h8DPUYEacQFrwgWreiRYQLaYCDmhOqwAj426mTaPc9sOE0fDHglPlJxCpq7oinNoxIh1RTGz6J1ATefjeZ/b4T/BePqE0PxDCb3xfTutv665cYD7iAAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>4</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAaklEQVR42t2SwRGAQAgDU0yaoRiaoZg0k2IUfSp3f+XJMiRkwLEp/B8qWTNUBRB6wm6TBFN+rFXPI1PSS9OBuucnQwaIWrqtFtTmFNYGBidYtxVzhLjEnBjXdiLZZ+bo1lcAoVXwtr/9QycNYttmQvLYVQAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>5</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAhklEQVR42s2SwQ3AMAgDPQzLMAzLMIyXYZhWpYqahDSvPsoL6SRjW+DYDH4Nw2BtJQfoimF6yBFdGg+0Dogq+5shDTgZsyF95KrbHYx2L6+9QUhsILRAzwS0JQxNwbTF2q1B7rRii+INnk14zUmVOSlq73Ys3d4sXksQW34Cp2JHtyT51fed/yVZUygU+gQAAAAASUVORK5CYII=" width="84" height="84" alt=""><b>5</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAfklEQVR42s3Syw3DMAwDUA7DZTiMltEwWobDtEnjQ1FXQnqrDr48A/riMQRuY2JADpjIHsk+pzFgonoUh1YYPZrusTBMSBNSPRqrHmekGwyc4c+ccdlRtNeQ3wvy+by+SFsrSkFXy9pnu5IV6W1lRUASIX+7IYeoqN8P7B/wCYmYywq02eXqAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>6</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAlUlEQVR42sWSwQ1DMQhDPQzLMAzLZBiWYZjfGKTq55NUqnpoDjnwZDBOcH04+BIa7AgHzjBwhiGAxB6SIfaGsmfs3VKnh1VC7z1XmMwPIciT3aDVglMvbU8a1cspB8YDztSEF4hlhU6jqXZrUDmwovPWVmZ55JocGwuMbDXLpv1VOE20rL7ZYqiOeg+hqA3/4YP9F74AUliFKKyM7HwAAAAASUVORK5CYII=" width="84" height="84" alt=""><b>6</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAkElEQVR42tXS0RGAIAgAUIZxGYZhGYZhGYYx0C6Bsr7zI7neYUBCf1nwVxQi4hEpSUXwhWoRQ9OE0gZCsxCAcqYbsj2RLOKE9qbJ2M70iDis6zxcMirr3P102fRJK6+irmLu6Eab8Um2hF7MHM0DYiymDt672P0VvCbzgKWahFy/GBFj+xVtAPtrwqXUrwt2AECSolNWSrNxAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>7</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAd0lEQVR42tXSwQ3AIAgFUIZhGYZhGYZhGYaxkHhAFJP2Vg56eCGRjzAuBf9EAkYAID9sw5BZsqF6l4kIn3AoUVx2xFnfkW6IgG0ImhorWs6govi0XbbRqB16PNxtxQ27lYVJgz5FemlBrJbQlikKyvqY2smvPtgDL+u9hl7V0R0AAAAASUVORK5CYII=" width="84" height="84" alt=""><b>7</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAjElEQVR42sWSwREDMQgDKcbNqBiaoRiaoZjEYJIZLpp7XvTww2tAYiyvG8n/oWErKLQlKWXQ5MgILJa1hn3AB0QV+XmwdYFp5dN7xQXuYV4E8JgzPS/LrRO3kIEGjDVC/rRNIxRGJ3ACNavMKdQuYtB6YRR+nTCIhsrcnrYOnlN73xIsZ9Q30Hjga74BIp1zFw7i0HoAAAAASUVORK5CYII=" width="84" height="84" alt=""><b>8</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAlklEQVR42sWS0Q3EMAhDPYyXyTAswzAswzB3pGkb2pL+nY4fIj1hsBV8Xgp/hg0gpIbBerUKElA3QZrFnKP3bkSzOyR0PLydygc0wAfTKZwmNzFnWpqgjEZ7HhS62vft6jcrYYLBrA5BewQUr+PzkZHUwYdDz8qXyS0kASuohxtfw6l7hVzDEGy+hNaDRX3QnoP8+mt+AUsCnnuTyedGAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>8</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAi0lEQVR42s3SwREDIQgF0F/Mb4ZiaIZiaIZizOqaWVCTUw7h6Bs+jIr2pfD36AT9jEpcJSe0LjTCNwwdFo2wFeNOjCaALuiDbGZbwW7iLe7sOfSNPVNURjTWmfMUqe9BO1haSEgdA/XD9XlprOhpmQ1ZraAtVpDjZs+4NSZ0rI0JmV55Q72eOX71+16VK4MEWUgayQAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>9</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAmUlEQVR42tWS0Q2DIQiEbxiWYRiWYRiWYRjLr9Ei1qav5Ynkk/OOgPal8LfQWBlRbAf0DnpxhUoAsZqZALZDjQHz0RN0hwTy9u43yIl5fOAJOqZSfzgdLTjt22PM24dJk0CgkjOkSERGTC8bekyM/MtqiuKqLOK+WauL16R6QF6LPWH8bVfIWbVCyqoFGiBXGKr3G3K2nw/sBRW0nDmR/h1XAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>9</b></span></div><div class="draw-sub"><span lang="en">Clothing · 28×28 (in-context image model, 1.3M parameters)</span><span lang="zh">服饰 · 28×28（130 万参数的 in-context 图像模型）</span></div><div class="digits smooth"><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA00lEQVR42o3SCw3EIAwG4FqohVqoBSxg4SycBSzUwixgAQuzgAWuKxuvy5H7l4WEbzzKgLIJ3G0WT15SisGRxDyhABIBIgIgE3EcUTscW6whzh3FPr+eOyQdHRk+UfQdwYjryKslbJiY8DF7dXMNdUms03GbPz6oO0TqMXRtWo8wqtbrc68zn6+u6Eqajq+4hoxuOdsyLbki9kNgzAvyjVboFs+fa6qnHcYdynJNxj9GrxkTjiPdjBH5X+Qd0hcOWRH0yj6pN2io8zgkvK+EIHLUvg9WVLcCr/oiWAAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>T-shirt</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAABEUlEQVR42m3SUbXEIAwE0GqpBSzEAhZiYSyMhViIBSxgoRZqgQ1bSnl9m4+2h3sYUmBrT5FQkWVgez5PEcl7Kj/QLaeUJGdleaFDVbOKXmUrVoA0d4uHmRF1QQb14S79QS4Y84Jp34oXcEyM1NxzhxGATzTqBuMoQ1JwIqBwvaLJ7CVDF8zWcrTCniqt7sA58FTEviivBZnbEbl1YFVN54W9IjHQBxbo1rNvPJvkb0cdDZomRrO1QYCBjF2N7BlrzQQ875nCZhNjkgfWe6b4goZW0kTHXtrcvo7HTqvLYeuDfbm/NyFzbILZOM0HD33ODOWFdWL8qL/QQfBO/od3P/2m/EBOtBcauP7oq6Gy1B37ARXzOwQ1M4SnAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>T-shirt</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAyklEQVR42nXSQbHEMAwD0GJZCqVgCqZgCqIgCqZgCqVQCqVQCv5pdmb/oUoOOeSNFdfN1r8VEWAx83ey/aMFYIikwMNADkpcb8ydSVRWnm98gBhX5vFGoEg4JcaoxLahSlVGFeyDVJhexd5D4uGj0zaT3V42ptPnngrbxgC6P+SlkDifXWIQd7dDIoH5RbwlxtjLJY6a2TRkbDyx7aEq84sWOnYe60p4HOtY83rQFR7mucTTnEu8zDBRvdvbLda4my9je/6ynhP+rj8HoJ/B43ppUAAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>trousers</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA1UlEQVR42n3SQRHEMAgF0FrAAhawgAUsYAELWIiFWKiFWKiFWmB/D91L2G1mesibH2jJUe8zxdxOx+t6t44vOgkTMwuNHQeLgLAaDDIFilLumGwq8mD0iKI4u0U39KPaooSLsRl3NSVdBnt0ODRNJntK8ykTaIti6NzxFGAB7dxxaZgD01aLGoWaHV7ALPHRTeWWRFKRvHcsfpL2A9V1lFtY9TgLR7eIH3ti5KotMnDipnSIea2a/BOvP0la/3EQU98QPd32SSKaFQe1yeWY8p3xHUp9ALddX6y2u8f2AAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>trousers</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA9klEQVR42m3SARGFIAwAUCqswiqswiqsghWsQAUrUMEKVFgFKvA3BQS/0+PQ5ybsCPWJLMwyPdfwTBOQBeYvVEBkNP7CiIRIzFw+kO5gSn+om1f0TMLthcVT7kS7ZcWtmbOFLmjvRNivK44Z9cq4qrJP9hlPvMq1stR/euNhe+wmPsy4OdJIXNHaJm0jd+qMRJAG7jaWFRV6VUddykLFjtFWsCJWaAvCGN9ID+62sbwg19B6i5u15JwR4kASfeNRBrItfMWkA6m8MJxHR0b9wxPHISrYzlFD+3RUFVv8nCmQagQOCAEM/PHB7AdONees3vJD7sb/ACag4HIoOjtJAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>pullover</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA7klEQVR42sWSW63EMAxEQ2EplEIomIIpDIWhYAqhEAqhEAqhUAq7ttvuS1f3d6dSIvlk/EhT7v+o/BCudUX2NeYXbOjdCChg1PUBB+hhMOS7fUAnVWjxpf8dji2Crlyo0l9wIcUrq+sFTXiSE1L7BZeQ9aKgSSV0PyEioE8nHfp6QIt4BLypbEs288QMOGr2p0e7bgFuXgNqDtWTmgh4TGNeZNM4tM0yNEbXvAGnzQ9YFQsvS8/5IC1LptubsLjNWe7T4GnRwnXUbX654DznbOzVDmgJbcj7LxuEpTPP4Osl7HNN15hjzX39/vX9qQeU4VGpbsoC+wAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>pullover</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAoUlEQVR42rXRYQ3DIBAF4GfhLGABC1hACxbOQi1gAQtYqIVa6Og6snu3jGQ/9hJowxeSuwPnzJ6K+TyD+dMhgpGxxw+MCHInQD3KOwgOD1h12FaohAdjNgh0xkCojEKYGSHBYPQ45VqJcKdi3U1uc47ohdWi/IJ9hVTQeLUvrVwkyU3Iop9QpF4KY1ph/hPKuiDM+Cc7W+l1U93GarXW+/ABYLCod0LdIIIAAAAASUVORK5CYII=" width="84" height="84" alt=""><b>dress</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA3ElEQVR42nXSaw3DMAwE4FAwhaNwFEzBFEqhFEKhFEJhFEKhFEZhu6Ra+yNeH1GVT37Eavnc19HOs9fanp1yfxnNrBjpCQbJumutCTZ334LBliGEZOCV4EvVNpf2BE8Qx270M8G32lWw4Q8SUN4s7QY6FIotOydguolIsHt4gFrSIXAkVuYEVRDqSZ7gqDcOk0W+dY7rQV+wj1NiJm4ZGtQPaMeCreCXN0MOML11RW1zRlqKY3ZMI6s6mf3imfyN+1WPKW4XDo0FA7NbzSDHYvOCr4Mfqffm8fxCny+1MDCod39E2wAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>dress</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAABIElEQVR42m3RAbWGIAwFYCpQgQqrcCvcCquwClSgAhWoYAUrWMF/oCKe9/DoUT839S6c79q31tpyfYb3tFF8s/0/rNRslhXbHzwySPqupB1fLID2rn6kAmXFBjX6LjBTX6wLGjvSIOal9MOC3skf90oZhQD3FwnpNy1eKERbMXa1JLljIsvEA0gYiOt7wDxxA+KC9L42sQJhaUt634kFErhWJqaJ/n/Jf/VGoiTieFCRBmbHHp9FYn/QXxLLXekBsUSM2QwE44M6MGCkcKFGVExEr6w37tCg+a2ET2dM7cEyspWrrYogT2SoWNDnMCIKV3phw6h4MFFvbJ77IR0TBlEW9Dan6I0gql7hhpG74Pwse7H4NL9YXjyz1i/u1B7fD1Rv2hJY9nprAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>coat</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA6UlEQVR42nXSARGFIAwAUCqswiqsAhWoQAUrWMEKVqACFahABf8G0w3PP8874clgQLgsMkfC3TqCw4Ag8YkNBDF8YSFECECY2xsLcvC4EbRi5x5RjPxBtypunE4eEGM9PaaRkAiGkdajKL1zOhpv9ijTzYwz0jIS4SFeE0aH/UEcSOSwIgEMmSMJHZZZiYZgNzyBAv7DA8ivlrEa7m8MxXADvPd8IpyGWcnwMEzgTXB/If3BqPakxc2Q23oLtE7KC2Ya90t+gV2PRRGJb1VvtbZWW2/oMUG6fOhp33XmBXOIbuPjuWBJo/0D2w/A1jW5pAgAAAAASUVORK5CYII=" width="84" height="84" alt=""><b>coat</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAArElEQVR42uXSQREDMQgF0NVSC1iIBSxgAQvfwreABSxgIRZiYctudzqddqYGlkNyeOHDIdv+p7a7I/IHI2efNcMdXzhJSyaMIP0DVyVrzSQHoRrUemN13JrVqGPYUDXjhauqIjurTdSaEDYujJURRNCsG49Wo184RyACx3uXh5xo0HViGhUekOHdJj3xmCm1FQAfHaYi1yUnusa2z94F3guag5GZVfmqeZdv8gRLlKj8cH6BEwAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>sandal</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAmUlEQVR42u2SUQ0EMQhEq6UWagELWMACFrCABSzUwlrAQi10h83d5Ta5nIKdpG3aNwx8tO0/ag+8w1TzuX7D6enMrFGad2iE7VBhlpLnG64jWNRY9jIhlAuuL6hFIJUrnojj0zPJEYc85ay2gF8DEQ3qCGMSrlCee2Xmbljb+hiDykLX0fsor7cMj1ChesSc6u5BsCLCnp8AndGas3qMymbaAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>sandal</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA0klEQVR42n2SARWFIAxFqWAFK1CBClSgwiq8CquwClSwghWswN/8fo5fJng8U65v25uEdl/731sL/enAGtawRD5GWHMpIdakoeMfPIgYMVHUSPxUgkArlsQatye0TZTMUOUzbRNNW4hgH40NFTCz3TTCXaGcGBh9arHvgoxQN3GmRXUgyaXcXiBeIGZKULV2ZQKF55AdSCRmxreiULHV9KDO/LTC4inZLn98+rsmsFyQHIgOqwe1nWzQ8SnFDpFK+xG6K5O2lAvgwR06OuIqvWT7AKMVg5niQAW+AAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>shirt</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAABDElEQVR42mXTAZHEMAgF0LVQC7UQC1jAAha+BSxgIRZiYS3UQi3cQZLtwV46Uzp9AyRp+vrZ47Zx3R4v0/5599oRUDADQmzQireomamI6FDDVXDAQq33uOso6KUmzuGPBb1lMtWCkhO9d0GGzKYOXX3OBQmnbDTQFzY7OdSzgKac8Wo9cA1rwnfCN/dDHzxY3gmHPAjYSTISduk0MbbYiKQnVIl9DYzLmC2hr8wYC70usRZkowmrruj/TKzha0HpycqwB1ly5oOyehb0VvSH0lAygY3+pHrmCXnNWVYW2pE3ofu5+2BouytG8sSI9IWeMRERKX/PwT579izySMzle461SLXuZ8gP7/4hfgHo5xyJW6aC0AAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>shirt</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAjklEQVR42uWSYQ0DMQhGsVALWMACFmoBC7VQC1iohVqoBSxgoTuul2ZbdjNwLyEhvHz8IMD8AzxV+r1sUtrqhP1TakYiZDV3wVTepVKAhClAylt6ReJTHmNcXHJIIjnVRSRpgo/eVCtzmLTBI29gmZmjeMcQ12aLtV1ryfQFixi42d2BHKbb6D9p9pQ3eQGd/5DhADg9rQAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>sneaker</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAiUlEQVR42uWSAQ0DMQhFMTkLtYAFLGABC1jAAhaw0H1CL7ks2wzcLyGEB5Q0pf1H9EhYae7fYUbCzKvLVO8ww7Nh8lrCryU3OG2wCGNmdfGBuMoiCyfTHXG4KebSWaQAql14y8xUNnV1zxsf0RBtoLYJu0+yC6btKDYh0SMgvnQi+fVC9eCf8KE319Xcc7CMENYAAAAASUVORK5CYII=" width="84" height="84" alt=""><b>sneaker</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA8ElEQVR42n2SC4HEIAxEYyEWYiEWYgELWMBCLdQCFs4CFtbCWeDy4bPX5W5oC+XBMLRA/0ewm993ya5ytwesSRUsJ5ay4bXIlMiENztc2NpcBswsIkmSdwcVzgMmJsM6QGVPHblmChMRL4kW5jQhuZijJlQRNYezbyresRgs+NY7gBYSg8+JYaxXg97gDAkv6Gz1ARMm6EdicVGgCx5tA1pY39fDFJE17TCZWi3QmV1grPIQaNqeAT9sbTCMLzT8fscNCDQX+oQVeKd5ww5fp41O+HXI48Z/zySp/rPNYiv2qBnjmLRarzjs1z7/L71/AE70Cq9qAhkBAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>bag</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA10lEQVR42q3SbQ3EIAwG4NcCFmqhFrCAhVnAwixgAQuzMAuzgIU7oJSPZXfJJdcf25JnpbwEvL4U/oLXR0zeWmZrndv2dEcyZHLB5Dff0CGrFvyKtU1RWxsGGKlCefEFSUSaDSFMmMisRRNuWJWwD4Rpe2XdEo6OpDvlOrKk2TvakVGjuo5jWJ/N08wlZglFihGjdQ5T0d+wPhSnkOMzCSY8IC7Bceq6o5LlFLSYY7QDKadQcGsLCQDyixPkfj7I5U5viJnasil3tToebt91xhBCjMcPl/oNK+igOz2XGSkAAAAASUVORK5CYII=" width="84" height="84" alt=""><b>bag</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA/ElEQVR42r2SYbGEMAyEsYCFWqiFWFgLsRALsRALtVALWKiFWuBly83Ng7m5n7cz/IAvW3YD2/lF209gh3kfY8xxtPGEEWbqpnnJPh/QQ9XczHMgHs6poSRuDugDhgboSrMCD5hnCtkn2KEKz4kU4HeoBubMwMrANzjhQpD2nPJ7WqeLbPnaDR7WWP/qEt3/Vzk8wvk8yapjbzhbsiCItaCk4PpG762FL8S1ZUMRSTi2s9NyEbu0Ejnq3KavN8XLxQVotlWRem5arnj+qgEppdZSBfnJhvJOgDVey76jUoKyvufh4DAlPs5TqhTyd5XReW6/Gjeqzx/9mnf9AS7WSCrRNK5uAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>boot</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA8UlEQVR42r3SUZHEMAgGYCxgAQu/BSxgAQuxEAu1EAuxEAu1UAt7kOzd7mbu9m2P6fTlgxRI6fYm6H+wvcFLzNv4A4cZQLiu3/CACoswkbm2DQuiEgpIZNQNXQMyRCA7qrorVgL3DaFq92rhraEDFqF5KLhsKB5h61TRV6xws5+O6AUHq5mX6fHQeEZYHGnLrYCPJ6zLstpKqSb6wA7X0JjSsiuveOAR+dOgawu+8BotvxInzsi9xvJMCt1a8ewh34tY1iyxvnPWlImmQqRjlkZtXFnPlUQ6c8qZI3FeqND3rZy9Ha2f95m8ttZ7/9R/+wW3CyVvWiLIdgAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>boot</b></span></div><figcaption><span lang="en">Under each picture: what was asked for. Every picture drawn is shown (31,360 of 31,360 sampled pixels equal to the image models run directly). Sampling temperature 0.9; largest logit difference 6.3×10<sup>-12</sup>; 0.07 s/pixel.</span><span lang="zh">每张图下面是要求画的内容。画出的全部图片都在这里（31,360 个采样像素中有 31,360 个与直接运行图像模型一致）。采样温度 0.9；logits 最大差 6.3×10<sup>-12</sup>；每个像素 0.07 秒。</span></figcaption></figure>
-<h3 id="i-cart"><span lang="en">Can it control something?</span><span lang="zh">它能控制东西吗？</span></h3><p lang="en">Yes. The in-context model is a small policy (26,176 parameters) for a cart with a pole on it: it reads the cart's recent states as input vectors and writes push left or push right. The interpreter balanced the pole for all 500 steps in each of 3 runs, choosing the policy's own action at every step (1500 of 1500). With random pushes the pole falls after 10 to 28 steps.</p><p lang="zh">能。in-context model 是一个小的策略模型（26,176 个参数），控制一辆顶着杆子的小车：它把小车最近的状态当作输入向量读入，输出“向左推”或“向右推”。在 3 次运行里，解释器每次都把杆子稳住了全部 500 步，每一步选的都是策略模型自己的动作（1500 / 1500）。随机乱推的话，杆子在 10 到 28 步后倒下。</p><figure><div class="fig-title"><h4><span lang="en">A pole balanced by the in-context model</span><span lang="zh">由 in-context model 稳住的杆子</span></h4></div><style>
-.cp-box { border: 1px solid var(--rule-2); border-radius: 10px; padding: 14px 16px 12px; }
-.cp-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.cp-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.cp-row b { color: var(--ink); }
-.cp-summary { font-size: 13px; color: var(--muted); }
-.cp-summary b { color: var(--O); }
-.cp-play { font: 600 13px/1 inherit; font-family: inherit; color: var(--ink); background: var(--panel); border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer; min-height: 32px; }
-.cp-play:hover { background: #dfe8f8; color: var(--O); }
-.cp-box canvas { display: block; width: 100%; height: auto; margin-top: 10px; }
+<h3 id="i-cart"><span lang="en">Can it control something?</span><span lang="zh">它能控制东西吗？</span></h3><p lang="en">Yes. Here the in-context model is a policy for a simulated runner with two legs that moves in a plane (the HalfCheetah task of the MuJoCo simulator). The policy is a transformer with 1.2 million parameters. Twenty times a second it reads the runner's last four states as input vectors and writes six joint torques, one token each. We trained three such policies: one sprints forward, one sprints backward, one does backflips. The interpreter is the same for all three.</p><p lang="en">In the replay below the runner keeps moving while the weights in the prompt are exchanged. Every two seconds you choose which of the three policies is in the prompt, and from the next step on the body does something else, with no reset. Each of the 729 possible sequences of choices was run through the interpreter in a closed loop with the simulator and recorded, so whatever you choose is a recording of the interpreter. Across all of them, 262,080 of 262,080 actions equal those of the policy run directly.</p><p lang="en">It is the same thing as in the sections on text. A skill is a stretch of the prompt, and changing the skill is changing that stretch.</p><p lang="zh">能。这里的 in-context model 是一个策略，控制一个在平面里运动的、有两条腿的模拟奔跑者（MuJoCo 模拟器里的 HalfCheetah 任务）。策略是一个 120 万参数的 transformer。它每秒 20 次读入奔跑者最近四步的状态（作为输入向量），写出六个关节力矩，每个力矩一个 token。我们训练了三个这样的策略：一个向前冲，一个向后冲，一个做后空翻。三个策略用的是同一个解释器。</p><p lang="zh">在下面的回放里，奔跑者一直在动，而 prompt 里的权重在中途被换掉。每隔两秒，你可以选择把三个策略中的哪一个放进 prompt；从下一步起，身体就开始做另一件事，中间没有重置。全部 729 种选择序列都真的通过解释器与模拟器闭环跑过并录了下来，所以无论你怎么选，看到的都是解释器的一次运行记录。在所有记录里，262,080 个动作中有 262,080 个与直接运行该策略一致。</p><p lang="zh">这和讲文本的那几节是同一件事。一种技能就是 prompt 里的一段，换技能就是换掉这一段。</p><figure><div class="fig-title"><h4><span lang="en">Exchanging the policy weights in the prompt mid-stride</span><span lang="zh">在奔跑中途更换 prompt 里的策略权重</span></h4></div><style>
+.ch-box {
+  width: 100%;
+  max-width: 880px;
+  border: 1px solid var(--rule-2, #cdd3dc);
+  border-radius: 10px;
+  background: var(--bg, #ffffff);
+  overflow: hidden;
+  font-family: var(--sans, "Helvetica Neue", Helvetica, Arial, sans-serif);
+}
+.ch-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--rule, #e4e7ec);
+  background: #fafbfc;
+}
+.ch-flow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ch-prompt-strip {
+  display: flex;
+  align-items: stretch;
+  flex: 1 1 auto;
+  height: 44px;
+  border-radius: 7px;
+  border: 1px solid var(--rule-2, #cdd3dc);
+  overflow: hidden;
+  background: #ffffff;
+}
+.ch-weights {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  gap: 10px;
+  position: relative;
+  overflow: hidden;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+.ch-weights[data-pol="0"] { background: #fbf1e7; color: #9a470d; }
+.ch-weights[data-pol="1"] { background: #ebf7f5; color: #0a5852; }
+.ch-weights[data-pol="2"] { background: #eef4fc; color: #16468f; }
+.ch-weights.swap-flash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.55);
+  animation: chFlash 260ms ease-out forwards;
+  pointer-events: none;
+}
+@keyframes chFlash { from { opacity: 1; } to { opacity: 0; } }
+.ch-w-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  min-width: 0;
+  z-index: 1;
+}
+.ch-w-kicker {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  opacity: .75;
+}
+.ch-w-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ch-w-cells {
+  display: grid;
+  grid-template-columns: repeat(16, 5px);
+  grid-template-rows: repeat(4, 5px);
+  gap: 2px;
+  opacity: .85;
+  flex-shrink: 0;
+  z-index: 1;
+}
+.ch-w-cells i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+}
+.ch-states {
+  width: 96px;
+  flex-shrink: 0;
+  border-left: 1px dashed var(--rule-2, #cdd3dc);
+  background: #f6f8fb;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  line-height: 1.18;
+}
+.ch-states span {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text, #2e3540);
+}
+.ch-states small {
+  font-size: 10px;
+  color: var(--muted, #667080);
+  font-variant-numeric: tabular-nums;
+}
+.ch-arrow {
+  color: var(--faint, #98a1ae);
+  font-size: 16px;
+  line-height: 1;
+  user-select: none;
+  flex-shrink: 0;
+}
+.ch-interp {
+  flex-shrink: 0;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 7px;
+  background: #10151c;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.18;
+}
+.ch-interp b {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: .01em;
+}
+.ch-interp span {
+  font-size: 10.5px;
+  color: #98a1ae;
+  white-space: nowrap;
+}
+.ch-stage {
+  position: relative;
+  width: 100%;
+  background: #ffffff;
+}
+.ch-stage canvas {
+  display: block;
+  width: 100%;
+  height: 240px;
+}
+.ch-ctrl {
+  padding: 12px 16px 10px;
+  border-top: 1px solid var(--rule, #e4e7ec);
+  background: #ffffff;
+}
+.ch-seg-wrap {
+  position: relative;
+  margin-bottom: 10px;
+}
+.ch-segs {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+}
+.ch-seg {
+  position: relative;
+  border: 1px solid var(--rule-2, #cdd3dc);
+  border-radius: 6px;
+  padding: 6px 8px;
+  background: #ffffff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 600 12px/1 var(--sans, sans-serif);
+  color: var(--ink, #10151c);
+  transition: border-color 140ms ease, background-color 140ms ease, transform 80ms ease;
+}
+.ch-seg:hover { filter: brightness(0.97); }
+.ch-seg[data-pol="0"] { background: #fbf1e7; border-color: rgba(200,102,26,.45); color: #9a470d; }
+.ch-seg[data-pol="1"] { background: #ebf7f5; border-color: rgba(15,118,110,.45); color: #0a5852; }
+.ch-seg[data-pol="2"] { background: #eef4fc; border-color: rgba(31,93,184,.45); color: #16468f; }
+.ch-seg.active { box-shadow: 0 0 0 2px #10151c inset; }
+.ch-seg .ch-seg-t { font-size: 10.5px; font-weight: 500; opacity: .75; font-variant-numeric: tabular-nums; }
+.ch-prog-track {
+  margin-top: 6px;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--rule, #e4e7ec);
+  position: relative;
+  cursor: pointer;
+}
+.ch-prog-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: #10151c;
+  width: 0%;
+}
+.ch-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ch-btns, .ch-pols {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ch-btn {
+  font: 600 12.5px/1 var(--sans, sans-serif);
+  color: var(--ink, #10151c);
+  background: var(--panel, #f3f5f8);
+  border: 1px solid var(--rule-2, #cdd3dc);
+  border-radius: 999px;
+  padding: 7px 13px;
+  cursor: pointer;
+  min-height: 30px;
+}
+.ch-btn:hover { background: #e7ebf2; }
+.ch-btn.primary {
+  background: #10151c;
+  color: #ffffff;
+  border-color: #10151c;
+}
+.ch-btn.primary:hover { background: #262f3c; }
+.ch-pol-lab {
+  font-size: 12px;
+  color: var(--muted, #667080);
+  margin-right: 2px;
+}
+.ch-pol {
+  font: 600 12.5px/1 var(--sans, sans-serif);
+  border-radius: 999px;
+  padding: 7px 12px;
+  cursor: pointer;
+  border: 1px solid var(--rule-2, #cdd3dc);
+  background: #ffffff;
+  color: var(--text, #2e3540);
+  min-height: 30px;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.ch-pol[data-pol="0"].on { background: #c8661a; border-color: #c8661a; color: #ffffff; }
+.ch-pol[data-pol="1"].on { background: #0f766e; border-color: #0f766e; color: #ffffff; }
+.ch-pol[data-pol="2"].on { background: #1f5db8; border-color: #1f5db8; color: #ffffff; }
+.ch-pol[data-pol="0"]:not(.on):hover { background: #fbf1e7; border-color: #c8661a; color: #9a470d; }
+.ch-pol[data-pol="1"]:not(.on):hover { background: #ebf7f5; border-color: #0f766e; color: #0a5852; }
+.ch-pol[data-pol="2"]:not(.on):hover { background: #eef4fc; border-color: #1f5db8; color: #16468f; }
+.ch-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 16px;
+  border-top: 1px solid var(--rule, #e4e7ec);
+  background: #fafbfc;
+  font: 400 11.5px/1.4 var(--mono, ui-monospace, Menlo, monospace);
+  color: var(--muted, #667080);
+  font-variant-numeric: tabular-nums;
+}
+.ch-foot b { color: var(--ink, #10151c); font-weight: 600; }
 </style>
-<div class="cp-box" id="cp"><div class="cp-row"><span class="cp-left"><button type="button" class="cp-play"><span lang="en">Play from step 1</span><span lang="zh">从第 1 步播放</span></button><span class="cp-stat"></span></span>
-<span class="cp-summary"><span lang="en"><b>500 / 500</b> steps balanced · random fell at step 28</span><span lang="zh">稳住 <b>500 / 500</b> 步 · 随机推第 28 步倒下</span></span></div>
-<canvas width="1520" height="470"></canvas></div>
+<script src="media/cheetah_tree_data.js"></script>
+<div class="ch-box" id="ch-demo">
+  <div class="ch-head">
+    <div class="ch-flow">
+      <div class="ch-prompt-strip">
+        <div class="ch-weights" data-pol="0">
+          <div class="ch-w-meta">
+            <span class="ch-w-kicker"><span lang="en">in-context weights (6,990 prompt positions)</span><span lang="zh">in-context weights（6,990 个 prompt 位置）</span></span>
+            <span class="ch-w-name"></span>
+          </div>
+          <div class="ch-w-cells" aria-hidden="true"></div>
+        </div>
+        <div class="ch-states">
+          <span><span lang="en">last 4 states</span><span lang="zh">最近 4 步状态</span></span>
+          <small class="ch-step-num">step 24</small>
+        </div>
+      </div>
+      <span class="ch-arrow" aria-hidden="true">&rarr;</span>
+      <div class="ch-interp">
+        <b><span lang="en">Interpreter</span><span lang="zh">解释器</span></b>
+        <span><span lang="en">outer LLM · fixed weights</span><span lang="zh">outer LLM · 固定权重</span></span>
+      </div>
+    </div>
+  </div>
+  <div class="ch-stage">
+    <canvas width="1760" height="480"></canvas>
+  </div>
+  <div class="ch-ctrl">
+    <div class="ch-seg-wrap">
+      <div class="ch-segs"></div>
+      <div class="ch-prog-track" title="Click or drag to scrub"><div class="ch-prog-fill"></div></div>
+    </div>
+    <div class="ch-bar">
+      <div class="ch-btns">
+        <button type="button" class="ch-btn primary ch-play"><span lang="en">Play</span><span lang="zh">播放</span></button>
+        <button type="button" class="ch-btn ch-replay"><span lang="en">Replay</span><span lang="zh">重播</span></button>
+      </div>
+      <div class="ch-pols">
+        <span class="ch-pol-lab"><span lang="en">Exchange weights:</span><span lang="zh">更换权重：</span></span>
+        <button type="button" class="ch-pol on" data-pol="0"><span lang="en">A · Forward</span><span lang="zh">A · 向前冲刺</span></button>
+        <button type="button" class="ch-pol" data-pol="1"><span lang="en">B · Reverse</span><span lang="zh">B · 向后冲刺</span></button>
+        <button type="button" class="ch-pol" data-pol="2"><span lang="en">C · Backflip</span><span lang="zh">C · 后空翻</span></button>
+      </div>
+    </div>
+  </div>
+  <div class="ch-foot">
+    <span><span lang="en">729 paths · <b>262,080 / 262,080</b> actions equal · max logit diff 5.9e-11 · <span style="white-space:nowrap">0.41 s/step (H100)</span></span><span lang="zh">729 条路径 · <b>262,080 / 262,080</b> 动作一致 · logits 最大差 5.9e-11 · <span style="white-space:nowrap">0.41 秒/步（H100）</span></span></span>
+    <span style="white-space:nowrap">sha256 4fa8840ab680</span>
+  </div>
+</div>
 <script>
 (function () {
-  var D = {"a": [[0.0335, -0.0211], [0.0337, -0.022], [0.03, -0.0172], [0.0302, -0.0184], [0.0265, -0.0139], [0.0267, -0.0153], [0.023, -0.0109], [0.0233, -0.0125], [0.0196, -0.0083], [0.0198, -0.0101], [0.0161, -0.006], [0.0164, -0.0079], [0.0127, -0.0039], [0.013, -0.0058], [0.0093, -0.002], [0.0095, -0.004], [0.0059, -0.0001], [0.0061, -0.0022], [0.0025, 0.0016], [0.0027, -0.0004], [-0.0009, 0.0034], [-0.0007, 0.0013], [-0.0044, 0.0052], [-0.0041, 0.0031], [-0.0078, 0.007], [-0.0075, 0.005], [-0.0112, 0.009], [-0.011, 0.0071], [-0.0146, 0.0111], [-0.0144, 0.0093], [-0.0181, 0.0134], [-0.0178, 0.0118], [-0.0215, 0.016], [-0.0213, 0.0145], [-0.025, 0.019], [-0.0248, 0.0177], [-0.0285, 0.0223], [-0.0283, 0.0213], [-0.0242, 0.0145], [-0.024, 0.0137], [-0.0199, 0.0071], [-0.0197, 0.0065], [-0.0235, 0.0117], [-0.0233, 0.0112], [-0.0192, 0.0049], [-0.019, 0.0045], [-0.0228, 0.01], [-0.0226, 0.0096], [-0.0185, 0.0035], [-0.0184, 0.0033], [-0.0221, 0.009], [-0.022, 0.0088], [-0.0179, 0.0028], [-0.0177, 0.0028], [-0.0137, -0.0031], [-0.0135, -0.0031], [-0.0173, 0.0027], [-0.0171, 0.0026], [-0.0131, -0.0033], [-0.0129, -0.0033], [-0.0167, 0.0025], [-0.0165, 0.0024], [-0.0125, -0.0035], [-0.0123, -0.0035], [-0.016, 0.0023], [-0.0159, 0.0022], [-0.0118, -0.0038], [-0.0117, -0.0038], [-0.0154, 0.002], [-0.0153, 0.0019], [-0.0112, -0.0041], [-0.0111, -0.0042], [-0.0148, 0.0016], [-0.0146, 0.0014], [-0.0184, 0.0072], [-0.0182, 0.0071], [-0.0142, 0.0011], [-0.014, 0.0011], [-0.0178, 0.007], [-0.0176, 0.0069], [-0.0136, 0.0011], [-0.0134, 0.0012], [-0.0094, -0.0046], [-0.0092, -0.0045], [-0.013, 0.0014], [-0.0128, 0.0015], [-0.0088, -0.0043], [-0.0086, -0.0043], [-0.0124, 0.0016], [-0.0122, 0.0016], [-0.0082, -0.0042], [-0.008, -0.0042], [-0.0118, 0.0016], [-0.0116, 0.0016], [-0.0076, -0.0043], [-0.0074, -0.0043], [-0.0112, 0.0015], [-0.011, 0.0015], [-0.0069, -0.0044], [-0.0068, -0.0045], [-0.0105, 0.0013], [-0.0104, 0.0012], [-0.0063, -0.0048], [-0.0062, -0.0048], [-0.0099, 0.0009], [-0.0098, 0.0007], [-0.0135, 0.0065], [-0.0133, 0.0063], [-0.0093, 0.0004], [-0.0091, 0.0003], [-0.0129, 0.0061], [-0.0127, 0.0061], [-0.0087, 0.0002], [-0.0085, 0.0002], [-0.0123, 0.0061], [-0.0121, 0.0061], [-0.0081, 0.0003], [-0.0079, 0.0004], [-0.0039, -0.0053], [-0.0037, -0.0052], [-0.0075, 0.0007], [-0.0073, 0.0008], [-0.0033, -0.005], [-0.0031, -0.005], [-0.0069, 0.0009], [-0.0067, 0.0009], [-0.0027, -0.005], [-0.0025, -0.005], [-0.0063, 0.0008], [-0.0061, 0.0008], [-0.0021, -0.0051], [-0.0019, -0.0052], [-0.0057, 0.0006], [-0.0055, 0.0005], [-0.0092, 0.0062], [-0.0091, 0.0061], [-0.005, 0.0001], [-0.0049, 0.0001], [-0.0086, 0.0059], [-0.0085, 0.0059], [-0.0044, 0.0001], [-0.0043, 0.0001], [-0.008, 0.006], [-0.0079, 0.006], [-0.0038, 0.0003], [-0.0037, 0.0004], [0.0004, -0.0054], [0.0005, -0.0052], [-0.0032, 0.0007], [-0.0031, 0.0008], [0.001, -0.005], [0.0011, -0.005], [-0.0026, 0.0009], [-0.0025, 0.0009], [0.0016, -0.0049], [0.0017, -0.0049], [-0.002, 0.0009], [-0.0019, 0.0009], [0.0022, -0.005], [0.0023, -0.0051], [-0.0014, 0.0007], [-0.0013, 0.0006], [-0.005, 0.0064], [-0.0049, 0.0063], [-0.0008, 0.0004], [-0.0006, 0.0004], [-0.0044, 0.0062], [-0.0042, 0.0062], [-0.0002, 0.0004], [-0.0, 0.0004], [0.004, -0.0053], [0.0042, -0.0053], [0.0004, 0.0006], [0.0006, 0.0006], [0.0046, -0.0052], [0.0048, -0.0052], [0.001, 0.0006], [0.0012, 0.0006], [0.0052, -0.0053], [0.0054, -0.0054], [0.0016, 0.0004], [0.0018, 0.0003], [-0.002, 0.0061], [-0.0018, 0.006], [0.0023, 0.0], [0.0024, 0.0], [-0.0013, 0.0058], [-0.0012, 0.0058], [0.0029, -0.0], [0.003, 0.0], [-0.0007, 0.0059], [-0.0006, 0.0059], [0.0035, 0.0002], [0.0036, 0.0003], [0.0077, -0.0054], [0.0078, -0.0053], [0.004, 0.0006], [0.0042, 0.0007], [0.0082, -0.0051], [0.0084, -0.0051], [0.0046, 0.0008], [0.0048, 0.0008], [0.0089, -0.005], [0.009, -0.005], [0.0053, 0.0008], [0.0054, 0.0008], [0.0095, -0.0051], [0.0096, -0.0052], [0.0059, 0.0006], [0.006, 0.0005], [0.0023, 0.0062], [0.0024, 0.0061], [0.0065, 0.0002], [0.0066, 0.0002], [0.0029, 0.006], [0.0031, 0.006], [0.0071, 0.0001], [0.0073, 0.0002], [0.0113, -0.0056], [0.0115, -0.0055], [0.0077, 0.0003], [0.0079, 0.0003], [0.0119, -0.0056], [0.0121, -0.0056], [0.0083, 0.0002], [0.0085, 0.0002], [0.0125, -0.0058], [0.0127, -0.0059], [0.0089, -0.0001], [0.0091, -0.0003], [0.0054, 0.0054], [0.0055, 0.0053], [0.0096, -0.0007], [0.0097, -0.0008], [0.006, 0.005], [0.0061, 0.0049], [0.0102, -0.001], [0.0103, -0.0011], [0.0066, 0.0047], [0.0067, 0.0047], [0.0108, -0.0012], [0.011, -0.0012], [0.0072, 0.0047], [0.0074, 0.0047], [0.0114, -0.0011], [0.0116, -0.0011], [0.0078, 0.0048], [0.008, 0.0049], [0.012, -0.0009], [0.0122, -0.0008], [0.0162, -0.0066], [0.0164, -0.0065], [0.0126, -0.0006], [0.0127, -0.0006], [0.0168, -0.0064], [0.017, -0.0064], [0.0132, -0.0006], [0.0134, -0.0007], [0.0096, 0.0051], [0.0098, 0.005], [0.0138, -0.0009], [0.014, -0.001], [0.0102, 0.0049], [0.0104, 0.0048], [0.0144, -0.001], [0.0146, -0.001], [0.0108, 0.0049], [0.011, 0.0049], [0.015, -0.0009], [0.0152, -0.0009], [0.0192, -0.0066], [0.0194, -0.0066], [0.0156, -0.0007], [0.0158, -0.0007], [0.0198, -0.0066], [0.02, -0.0066], [0.0162, -0.0009], [0.0164, -0.001], [0.0127, 0.0048], [0.0128, 0.0046], [0.0169, -0.0013], [0.017, -0.0014], [0.0133, 0.0044], [0.0134, 0.0043], [0.0175, -0.0016], [0.0176, -0.0016], [0.0139, 0.0042], [0.0141, 0.0042], [0.0181, -0.0017], [0.0183, -0.0017], [0.0145, 0.0041], [0.0147, 0.0041], [0.0187, -0.0017], [0.0189, -0.0017], [0.0151, 0.0042], [0.0153, 0.0042], [0.0193, -0.0016], [0.0195, -0.0015], [0.0157, 0.0044], [0.0159, 0.0044], [0.0199, -0.0014], [0.0201, -0.0013], [0.0163, 0.0047], [0.0165, 0.0048], [0.0205, -0.001], [0.0206, -0.0008], [0.0247, -0.0065], [0.0248, -0.0064], [0.0211, -0.0005], [0.0212, -0.0004], [0.0253, -0.0062], [0.0254, -0.0062], [0.0217, -0.0003], [0.0218, -0.0003], [0.0259, -0.0062], [0.026, -0.0062], [0.0223, -0.0005], [0.0225, -0.0006], [0.0187, 0.0052], [0.0189, 0.005], [0.0229, -0.0009], [0.0231, -0.001], [0.0193, 0.0048], [0.0195, 0.0048], [0.0235, -0.0011], [0.0237, -0.0011], [0.0199, 0.0047], [0.0201, 0.0047], [0.0242, -0.0012], [0.0243, -0.0011], [0.0205, 0.0048], [0.0207, 0.0048], [0.0248, -0.001], [0.0249, -0.0009], [0.0289, -0.0067], [0.0291, -0.0066], [0.0253, -0.0008], [0.0255, -0.0008], [0.0296, -0.0066], [0.0297, -0.0067], [0.026, -0.0009], [0.0261, -0.001], [0.0224, 0.0048], [0.0225, 0.0046], [0.0266, -0.0013], [0.0267, -0.0014], [0.023, 0.0044], [0.0231, 0.0043], [0.0272, -0.0016], [0.0274, -0.0016], [0.0236, 0.0043], [0.0238, 0.0042], [0.0278, -0.0017], [0.028, -0.0016], [0.0242, 0.0042], [0.0244, 0.0042], [0.0284, -0.0016], [0.0286, -0.0016], [0.0248, 0.0043], [0.025, 0.0043], [0.029, -0.0015], [0.0292, -0.0014], [0.0254, 0.0045], [0.0256, 0.0046], [0.0296, -0.0012], [0.0298, -0.0011], [0.0338, -0.0068], [0.034, -0.0067], [0.0302, -0.0008], [0.0304, -0.0008], [0.0344, -0.0066], [0.0346, -0.0066], [0.0308, -0.0008], [0.031, -0.0008], [0.0272, 0.0049], [0.0274, 0.0049], [0.0314, -0.001], [0.0316, -0.0011], [0.0278, 0.0048], [0.028, 0.0047], [0.032, -0.0011], [0.0322, -0.0011], [0.0284, 0.0048], [0.0286, 0.0048], [0.0326, -0.001], [0.0328, -0.001], [0.0368, -0.0068], [0.037, -0.0067], [0.0332, -0.0008], [0.0334, -0.0009], [0.0374, -0.0067], [0.0376, -0.0068], [0.0339, -0.001], [0.034, -0.0011], [0.0303, 0.0046], [0.0304, 0.0045], [0.0345, -0.0015], [0.0346, -0.0016], [0.0309, 0.0042], [0.031, 0.0041], [0.0351, -0.0018], [0.0353, -0.0019], [0.0315, 0.0039], [0.0317, 0.0039], [0.0357, -0.002], [0.0359, -0.0021], [0.0321, 0.0038], [0.0323, 0.0037], [0.0363, -0.0021], [0.0365, -0.0021], [0.0327, 0.0037], [0.0329, 0.0037], [0.0369, -0.0022], [0.0371, -0.0022], [0.0333, 0.0037], [0.0335, 0.0037], [0.0375, -0.0021], [0.0377, -0.0021], [0.0339, 0.0038], [0.0341, 0.0038], [0.0381, -0.002], [0.0383, -0.0019], [0.0345, 0.004], [0.0347, 0.004], [0.0387, -0.0018], [0.0389, -0.0017], [0.0351, 0.0042], [0.0353, 0.0043], [0.0393, -0.0015], [0.0395, -0.0014], [0.0435, -0.0071], [0.0437, -0.007], [0.0399, -0.0011], [0.0401, -0.0011], [0.0441, -0.0069], [0.0443, -0.0069], [0.0405, -0.0011], [0.0407, -0.0012], [0.0369, 0.0046], [0.0371, 0.0045], [0.0412, -0.0015], [0.0413, -0.0015], [0.0376, 0.0043], [0.0377, 0.0042], [0.0418, -0.0017], [0.0419, -0.0017], [0.0382, 0.0041], [0.0383, 0.0041], [0.0424, -0.0017], [0.0425, -0.0017], [0.0388, 0.0041], [0.0389, 0.0041], [0.043, -0.0017], [0.0431, -0.0016], [0.0394, 0.0042], [0.0395, 0.0043], [0.0436, -0.0015], [0.0437, -0.0014], [0.0478, -0.0072], [0.0479, -0.0072], [0.0442, -0.0013], [0.0443, -0.0013], [0.0484, -0.0072], [0.0485, -0.0072], [0.0448, -0.0015], [0.045, -0.0016], [0.0412, 0.0041], [0.0414, 0.0039], [0.0454, -0.002], [0.0456, -0.0021], [0.0418, 0.0036], [0.042, 0.0035], [0.0461, -0.0025], [0.0462, -0.0026], [0.0425, 0.0032], [0.0426, 0.0031], [0.0467, -0.0029], [0.0468, -0.003], [0.0431, 0.0028], [0.0432, 0.0027], [0.0473, -0.0033], [0.0475, -0.0033], [0.0437, 0.0024], [0.0439, 0.0023], [0.0479, -0.0037], [0.0481, -0.0038], [0.0443, 0.002], [0.0445, 0.0018], [0.0486, -0.0041], [0.0487, -0.0042], [0.045, 0.0015], [0.0451, 0.0013], [0.0492, -0.0047], [0.0493, -0.0049], [0.0456, 0.0008], [0.0458, 0.0006], [0.042, 0.0063], [0.0422, 0.0061], [0.0462, 0.0], [0.0464, -0.0001]], "b": [[0.0335, -0.0211], [0.0337, -0.022], [0.03, -0.0172], [0.0302, -0.0184], [0.0265, -0.0139], [0.0267, -0.0153], [0.023, -0.0109], [0.0155, -0.0008], [0.0118, 0.0034], [0.0042, 0.0134], [0.0005, 0.0176], [0.0007, 0.0161], [-0.0029, 0.0205], [-0.0027, 0.0191], [-0.0064, 0.0238], [-0.0062, 0.0227], [-0.0099, 0.0276], [-0.0175, 0.0385], [-0.0213, 0.0437], [-0.0289, 0.055], [-0.0326, 0.0607], [-0.0403, 0.0726], [-0.0519, 0.0908], [-0.0674, 0.1152], [-0.079, 0.1344], [-0.0946, 0.1601], [-0.1063, 0.1809], [-0.1219, 0.2084]]}, root = document.getElementById('cp'), cv = root.querySelector('canvas'), g = cv.getContext('2d'), stat = root.querySelector('.cp-stat'), btn = root.querySelector('.cp-play'), timer = null, i = 38;
+  var META = {"depth": 6, "seg_steps": 40, "dt": 0.05, "scales": [200.0, 1000.0, 200.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0], "init_qpos": [0.02739, -0.04604, -0.09181, -0.09669, 0.06265, 0.08255, 0.02133, 0.0459, 0.00872], "paths": 729, "segments": 1092, "outer_sha256": "4fa8840ab6804cb1da34dc7e4ff242a6ee9a57101690f9c3f8cc09d2b810218e", "actions_equal": 262080, "actions_total": 262080, "median_step_s": 0.4115};
+  var root = document.getElementById('ch-demo');
+  var cv = root.querySelector('canvas');
+  var ctx = cv.getContext('2d');
+  var wStrip = root.querySelector('.ch-weights');
+  var wName = root.querySelector('.ch-w-name');
+  var wCells = root.querySelector('.ch-w-cells');
+  var stepNum = root.querySelector('.ch-step-num');
+  var segsEl = root.querySelector('.ch-segs');
+  var progTrack = root.querySelector('.ch-prog-track');
+  var progFill = root.querySelector('.ch-prog-fill');
+  var playBtn = root.querySelector('.ch-play');
+  var replayBtn = root.querySelector('.ch-replay');
+  var polBtns = Array.prototype.slice.call(root.querySelectorAll('.ch-pol'));
+
+  var COLORS = ['#c8661a', '#0f766e', '#1f5db8'];
+  var WASH = ['rgba(200,102,26,0.16)', 'rgba(15,118,110,0.16)', 'rgba(31,93,184,0.16)'];
+  var NAMES_EN = ['A · Forward sprint', 'B · Reverse sprint', 'C · Backflip'];
+  var NAMES_ZH = ['A · 向前冲刺', 'B · 向后冲刺', 'C · 连续后空翻'];
+  var SHORT_EN = ['A · Forward', 'B · Reverse', 'C · Backflip'];
+  var SHORT_ZH = ['A · 向前', 'B · 向后', 'C · 后空翻'];
   var zh = function () { return document.documentElement.getAttribute('data-lang') === 'zh'; };
-  function one(y, tr, k, label, color) {
-    var j = Math.min(k, tr.length - 1), x = 760 + tr[j][0] * 270, th = tr[j][1], fell = k >= tr.length && tr.length < D.a.length;
-    if (fell) th = (tr[j][1] > 0 ? 1 : -1) * 1.45;
-    g.strokeStyle = '#c9ced6'; g.lineWidth = 3; g.beginPath(); g.moveTo(90, y); g.lineTo(1430, y); g.stroke();
-    g.fillStyle = color; g.fillRect(x - 46, y - 30, 92, 30);
-    g.strokeStyle = fell ? '#c8661a' : '#14171c'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y - 30); g.lineTo(x + 145 * Math.sin(th), y - 30 - 145 * Math.cos(th)); g.stroke();
-    g.fillStyle = fell ? '#c8661a' : '#5b6470'; g.font = '26px sans-serif'; g.fillText(label + (fell ? (zh() ? '（第 ' + tr.length + ' 步倒下）' : ' (fell at step ' + tr.length + ')') : ''), 90, y + 42);
+
+  // Build 64 deterministic visual weight cells for the prompt-weights strip
+  var cellEls = [];
+  for (var ci = 0; ci < 64; ci++) {
+    var el = document.createElement('i');
+    wCells.appendChild(el);
+    cellEls.push(el);
   }
+  function paintCells(polIdx) {
+    var c = COLORS[polIdx];
+    for (var i = 0; i < 64; i++) {
+      // Distinct deterministic matrix-like density pattern per policy A/B/C
+      var h = Math.sin((i + 1) * (12.9898 + polIdx * 37.17) + polIdx * 91.3) * 43758.5453;
+      var v = h - Math.floor(h);
+      var op = 0.12 + 0.82 * (v * v);
+      cellEls[i].style.background = c;
+      cellEls[i].style.opacity = op.toFixed(2);
+    }
+  }
+
+  // Exact MuJoCo HalfCheetah-v5 forward kinematics in XZ plane (matches results/dm-swap-p2b.jsonl)
+  function qy(w, y) { return 2 * Math.atan2(y, w); }
+  var GEOMS = [
+    ['bthigh', 'bthigh',  0.100, -0.130, qy(-0.32329, -0.94630), 0.145, 'back',  7.5],
+    ['bshin',  'bshin',  -0.140, -0.070, qy( 0.52762, -0.84948), 0.150, 'back',  6.5],
+    ['bfoot',  'bfoot',   0.030, -0.097, qy( 0.99090, -0.13459), 0.094, 'back',  5.5],
+    ['torso',  'torso',   0.000,  0.000, qy( 0.70711, -0.70711), 0.500, 'ink',  10.5],
+    ['head',   'torso',   0.600,  0.100, qy( 0.90687,  0.42141), 0.150, 'pol',   9.5],
+    ['fthigh', 'fthigh', -0.070, -0.120, qy( 0.96639,  0.25708), 0.133, 'ink',   8.0],
+    ['fshin',  'fshin',   0.065, -0.090, qy( 0.95534, -0.29552), 0.106, 'ink',   7.0],
+    ['ffoot',  'ffoot',   0.045, -0.070, qy( 0.95534, -0.29552), 0.070, 'ink',   5.5]
+  ];
+  function rot(a, x, z) { var c = Math.cos(a), s = Math.sin(a); return [c * x + s * z, -s * x + c * z]; }
+  function fk(q) {
+    var rx = q[0], rz = q[1], ry = q[2];
+    var tx = rx, tz = 0.7 + rz;
+    function pt(ox, oz, a, px, pz) { var r = rot(a, px, pz); return [ox + r[0], oz + r[1]]; }
+    var bhip = pt(tx, tz, ry, -0.5, 0), aBth = ry + q[3];
+    var bknee = pt(bhip[0], bhip[1], aBth, 0.16, -0.25), aBsh = aBth + q[4];
+    var bankle = pt(bknee[0], bknee[1], aBsh, -0.28, -0.14), aBft = aBsh + q[5];
+    var fhip = pt(tx, tz, ry, 0.5, 0), aFth = ry + q[6];
+    var fknee = pt(fhip[0], fhip[1], aFth, -0.14, -0.24), aFsh = aFth + q[7];
+    var fankle = pt(fknee[0], fknee[1], aFsh, 0.13, -0.18), aFft = aFsh + q[8];
+    var fr = {
+      torso: [tx, tz, ry], bthigh: [bhip[0], bhip[1], aBth], bshin: [bknee[0], bknee[1], aBsh],
+      bfoot: [bankle[0], bankle[1], aBft], fthigh: [fhip[0], fhip[1], aFth],
+      fshin: [fknee[0], fknee[1], aFsh], ffoot: [fankle[0], fankle[1], aFft]
+    };
+    var segs = [];
+    for (var i = 0; i < GEOMS.length; i++) {
+      var g = GEOMS[i], f = fr[g[1]];
+      var c = pt(f[0], f[1], f[2], g[2], g[3]);
+      var d = rot(f[2] + g[4], 0, g[5]);
+      segs.push([c[0] - d[0], c[1] - d[1], c[0] + d[0], c[1] + d[1], g[6], g[7]]);
+    }
+    return { segs: segs, joints: [bhip, bknee, bankle, fhip, fknee, fankle], rx: rx, rz: tz };
+  }
+
+  // Decode gzipped base64 int16 tree into Int16Array of length (segments * seg_steps * 9)
+  var treeI16 = null;
+  var path = [0, 0, 1, 1, 2, 2]; // Default curated A -> A -> B -> B -> C -> C
+  var totalFrames = META.depth * META.seg_steps; // 240
+  var totalDur = totalFrames * META.dt; // 12.0 s
+  var simT = 1.20; // Start on dynamic mid-stride pose before Play is clicked
+  var playing = false;
+  var startedOnce = false;
+  var lastRaf = null;
+  var lastPolShown = -1;
+  var swapToast = null; // { pol, untilT }
+  var queuedNotice = null; // { segIdx, pol }
+
+  function segIndex(depth1, pArr) {
+    var off = (Math.pow(3, depth1) - 3) / 2;
+    var idx = 0;
+    for (var k = 0; k < depth1; k++) idx = idx * 3 + pArr[k];
+    return off + idx;
+  }
+
+  function getQposFrame(frameIdx) {
+    if (frameIdx <= 0 || !treeI16) return META.init_qpos;
+    var f = Math.min(frameIdx, totalFrames);
+    var segSlot = Math.floor((f - 1) / META.seg_steps); // 0..5
+    var localT = (f - 1) % META.seg_steps; // 0..39
+    var sIdx = segIndex(segSlot + 1, path);
+    var base = (sIdx * META.seg_steps + localT) * 9;
+    var out = new Array(9);
+    for (var j = 0; j < 9; j++) out[j] = treeI16[base + j] / META.scales[j];
+    return out;
+  }
+
+  function getQposAtTime(tSec) {
+    var f = Math.max(0, Math.min(totalFrames, tSec / META.dt));
+    var f0 = Math.floor(f), f1 = Math.min(totalFrames, f0 + 1), alpha = f - f0;
+    var q0 = getQposFrame(f0), q1 = getQposFrame(f1);
+    if (alpha < 1e-6 || f0 === f1) return q0;
+    var q = new Array(9);
+    for (var j = 0; j < 9; j++) q[j] = q0[j] * (1 - alpha) + q1[j] * alpha;
+    return q;
+  }
+
+  function currentSegSlot(tSec) {
+    return Math.min(META.depth - 1, Math.floor(Math.max(0, tSec - 1e-6) / (META.seg_steps * META.dt)));
+  }
+
+  // Build 6 clickable timeline segments
+  var segBtns = [];
+  for (var si = 0; si < META.depth; si++) {
+    (function (idx) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ch-seg';
+      b.innerHTML = '<span class="ch-seg-lab"></span><span class="ch-seg-t">' + (idx * 2) + '–' + ((idx + 1) * 2) + 's</span>';
+      b.addEventListener('click', function () {
+        path[idx] = (path[idx] + 1) % 3;
+        queuedNotice = null;
+        if (!playing) {
+          // Jump gently into the edited segment if user is inspecting it
+          var segStart = idx * META.seg_steps * META.dt;
+          if (simT < segStart || simT >= segStart + META.seg_steps * META.dt) simT = segStart + 0.8;
+        }
+        updateUI(true);
+        draw();
+      });
+      segsEl.appendChild(b);
+      segBtns.push(b);
+    })(si);
+  }
+
+  function updateUI(forceFlash) {
+    var slot = currentSegSlot(simT);
+    var pol = path[slot];
+    if (pol !== lastPolShown || forceFlash) {
+      wStrip.setAttribute('data-pol', String(pol));
+      paintCells(pol);
+      if (lastPolShown !== -1 && pol !== lastPolShown) {
+        wStrip.classList.remove('swap-flash');
+        void wStrip.offsetWidth;
+        wStrip.classList.add('swap-flash');
+        swapToast = { pol: pol, until: performance.now() + 950 };
+      }
+      lastPolShown = pol;
+    }
+    wName.textContent = (zh() ? NAMES_ZH : NAMES_EN)[pol];
+    var fNum = Math.min(totalFrames, Math.round(simT / META.dt));
+    stepNum.textContent = zh() ? ('第 ' + fNum + ' 步') : ('step ' + fNum);
+    progFill.style.width = (100 * simT / totalDur).toFixed(2) + '%';
+    for (var i = 0; i < META.depth; i++) {
+      segBtns[i].setAttribute('data-pol', String(path[i]));
+      segBtns[i].classList.toggle('active', i === slot);
+      segBtns[i].querySelector('.ch-seg-lab').textContent = (zh() ? SHORT_ZH : SHORT_EN)[path[i]];
+    }
+    var activePolForBtns = queuedNotice ? queuedNotice.pol : pol;
+    polBtns.forEach(function (b) {
+      b.classList.toggle('on', Number(b.getAttribute('data-pol')) === activePolForBtns);
+    });
+    playBtn.textContent = playing ? (zh() ? '暂停' : 'Pause') : (zh() ? '播放' : 'Play');
+  }
+
+  function drawPose(pose, camX, scale, groundY, polIdx, alpha, ghostOnly) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    var polCol = COLORS[polIdx];
+    for (var i = 0; i < pose.segs.length; i++) {
+      var s = pose.segs[i];
+      var x0 = 880 + (s[0] - camX) * scale, y0 = groundY - s[1] * scale;
+      var x1 = 880 + (s[2] - camX) * scale, y1 = groundY - s[3] * scale;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.lineWidth = s[5];
+      if (ghostOnly) {
+        ctx.strokeStyle = polCol;
+      } else {
+        ctx.strokeStyle = s[4] === 'pol' ? polCol : (s[4] === 'back' ? '#7b8594' : '#10151c');
+      }
+      ctx.stroke();
+    }
+    if (!ghostOnly) {
+      for (var j = 0; j < pose.joints.length; j++) {
+        var jt = pose.joints[j];
+        var jx = 880 + (jt[0] - camX) * scale, jy = groundY - jt[1] * scale;
+        ctx.beginPath();
+        ctx.arc(jx, jy, 4.2, 0, Math.PI * 2);
+        ctx.fillStyle = polCol;
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
   function draw() {
-    g.clearRect(0, 0, cv.width, cv.height);
-    one(190, D.a, i, zh() ? '由解释器控制（in-context 策略模型）' : 'controlled by the interpreter (in-context policy)', '#1f5db8');
-    one(405, D.b, i, zh() ? '随机推' : 'random pushes', '#b9bfc8');
-    stat.innerHTML = zh() ? '第 <b>' + Math.min(i + 1, D.a.length) + '</b> / ' + D.a.length + ' 步（每步 0.02 秒）' : 'step <b>' + Math.min(i + 1, D.a.length) + '</b> of ' + D.a.length + ' (0.02 s each)';
+    var W = cv.width, H = cv.height; // 1760 x 480 (2x retina for 880x240)
+    ctx.clearRect(0, 0, W, H);
+    var slot = currentSegSlot(simT);
+    var pol = path[slot];
+    var q = getQposAtTime(simT);
+    var qPrev = getQposAtTime(Math.max(0, simT - META.dt));
+    var vx = (simT > 1e-4) ? (q[0] - qPrev[0]) / Math.min(simT, META.dt) : 0.0;
+    var camX = q[0];
+    var scale = 155; // px per meter at 2x canvas
+    var groundY = 408;
+
+    // Subtle ground wash below floor
+    ctx.fillStyle = '#f8f9fb';
+    ctx.fillRect(0, groundY, W, H - groundY);
+
+    // Distance grid ticks every 1 m, major labels every 5 m
+    var minM = Math.floor(camX - 7), maxM = Math.ceil(camX + 7);
+    ctx.strokeStyle = '#e4e7ec';
+    ctx.lineWidth = 2;
+    for (var m = minM; m <= maxM; m++) {
+      var gx = 880 + (m - camX) * scale;
+      var major = (m % 5 === 0);
+      ctx.beginPath();
+      ctx.moveTo(gx, groundY);
+      ctx.lineTo(gx, groundY + (major ? 18 : 9));
+      ctx.strokeStyle = major ? '#98a1ae' : '#d5dbe3';
+      ctx.stroke();
+      if (major) {
+        ctx.fillStyle = '#667080';
+        ctx.font = '500 22px "Helvetica Neue", Helvetica, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(m + ' m', gx, groundY + 44);
+      }
+    }
+    ctx.beginPath();
+    ctx.moveTo(0, groundY);
+    ctx.lineTo(W, groundY);
+    ctx.strokeStyle = '#cdd3dc';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Faint 2-frame motion ghost behind limbs
+    if (simT >= 0.10) {
+      drawPose(fk(getQposAtTime(simT - 0.10)), camX, scale, groundY, pol, 0.10, true);
+    }
+    if (simT >= 0.05) {
+      drawPose(fk(getQposAtTime(simT - 0.05)), camX, scale, groundY, pol, 0.18, true);
+    }
+    // Main crisp body
+    drawPose(fk(q), camX, scale, groundY, pol, 1.0, false);
+
+    // Quiet top-right tabular velocity & time readout
+    ctx.save();
+    ctx.font = '600 25px "JetBrains Mono", ui-monospace, Menlo, monospace';
+    ctx.fillStyle = '#2e3540';
+    ctx.textAlign = 'right';
+    var vSign = vx >= 0 ? '+' : '';
+    ctx.fillText(vSign + vx.toFixed(1) + ' m/s  ·  ' + simT.toFixed(1) + ' s', W - 32, 46);
+
+    // Top-left subtle active policy / queued exchange indicator
+    var now = performance.now();
+    if (queuedNotice && currentSegSlot(simT) < queuedNotice.segIdx) {
+      var swT = (queuedNotice.segIdx * 2).toFixed(0);
+      var msg = zh()
+        ? ('将在 ' + swT + ' s 更换为 ' + SHORT_ZH[queuedNotice.pol])
+        : ('exchange at ' + swT + ' s → ' + SHORT_EN[queuedNotice.pol]);
+      ctx.font = '600 22px "Helvetica Neue", Helvetica, Arial, sans-serif';
+      ctx.fillStyle = COLORS[queuedNotice.pol];
+      ctx.textAlign = 'left';
+      ctx.fillText(msg, 32, 46);
+    } else if (swapToast && now < swapToast.until) {
+      var msg2 = zh()
+        ? ('已更换权重 → ' + NAMES_ZH[swapToast.pol])
+        : ('weights exchanged → ' + NAMES_EN[swapToast.pol]);
+      ctx.font = '600 22px "Helvetica Neue", Helvetica, Arial, sans-serif';
+      ctx.fillStyle = COLORS[swapToast.pol];
+      ctx.textAlign = 'left';
+      ctx.fillText(msg2, 32, 46);
+    } else if (!startedOnce && !playing) {
+      ctx.font = '500 22px "Helvetica Neue", Helvetica, Arial, sans-serif';
+      ctx.fillStyle = '#667080';
+      ctx.textAlign = 'left';
+      ctx.fillText(zh() ? '点击「播放」，或点击下方任意 2 秒段更换权重' : 'Press Play, or click any 2 s segment below to exchange weights', 32, 46);
+    }
+    ctx.restore();
   }
-  btn.addEventListener('click', function () { if (timer) { clearInterval(timer); timer = null; return; } i = 0;
-    timer = setInterval(function () { i += 1; if (i >= D.a.length - 1) { clearInterval(timer); timer = null; } draw(); }, 20); });
-  document.querySelectorAll('.langs button, .langsw button').forEach(function (b) { b.addEventListener('click', function () { setTimeout(draw, 0); }); });
+
+  function tick(ts) {
+    if (!playing) { lastRaf = null; return; }
+    if (lastRaf === null) lastRaf = ts;
+    var dt = Math.min(0.05, (ts - lastRaf) / 1000);
+    lastRaf = ts;
+    simT += dt;
+    if (simT >= totalDur) {
+      simT = totalDur;
+      playing = false;
+      queuedNotice = null;
+    }
+    if (queuedNotice && currentSegSlot(simT) >= queuedNotice.segIdx) queuedNotice = null;
+    updateUI(false);
+    draw();
+    if (playing) requestAnimationFrame(tick);
+  }
+
+  playBtn.addEventListener('click', function () {
+    if (playing) {
+      playing = false;
+      updateUI(false);
+      return;
+    }
+    if (!startedOnce || simT >= totalDur - 0.02) {
+      simT = 0.0;
+      startedOnce = true;
+    }
+    playing = true;
+    lastRaf = null;
+    updateUI(false);
+    requestAnimationFrame(tick);
+  });
+
+  replayBtn.addEventListener('click', function () {
+    simT = 0.0;
+    startedOnce = true;
+    playing = true;
+    lastRaf = null;
+    queuedNotice = null;
+    updateUI(true);
+    requestAnimationFrame(tick);
+  });
+
+  polBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var p = Number(btn.getAttribute('data-pol'));
+      var slot = currentSegSlot(simT);
+      if (playing && slot + 1 < META.depth) {
+        // Live exchange: switch all remaining segments starting at the very next 2 s boundary
+        for (var k = slot + 1; k < META.depth; k++) path[k] = p;
+        queuedNotice = { segIdx: slot + 1, pol: p };
+      } else {
+        // Paused or on last segment: immediately exchange current segment's weights
+        path[slot] = p;
+        queuedNotice = null;
+      }
+      updateUI(!playing);
+      draw();
+    });
+  });
+
+  progTrack.addEventListener('click', function (e) {
+    var r = progTrack.getBoundingClientRect();
+    var frac = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    simT = frac * totalDur;
+    startedOnce = true;
+    queuedNotice = null;
+    updateUI(false);
+    draw();
+  });
+
+  // React to page language toggles (.langsw or .langs buttons)
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.closest && e.target.closest('.langsw, .langs')) {
+      setTimeout(function () { updateUI(false); draw(); }, 0);
+    }
+  });
+
+  // Decompress gzipped base64 binary using native DecompressionStream
+  async function loadTree() {
+    var b64 = window.__CHEETAH_TREE_GZ_B64 || '';
+    if (!b64) { updateUI(false); draw(); return; }
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var ds = new DecompressionStream('gzip');
+    var stream = new Response(bytes).body.pipeThrough(ds);
+    var buf = await new Response(stream).arrayBuffer();
+    treeI16 = new Int16Array(buf);
+    updateUI(false);
+    draw();
+  }
+
+  // Exposed hooks for headless Chromium visual verification at exact timestamps/paths
+  window.__cheetahDemo = {
+    setPath: function (arr) { path = arr.slice(); updateUI(true); draw(); },
+    seek: function (tSec) { playing = false; startedOnce = true; simT = tSec; updateUI(false); draw(); },
+    ready: function () { return treeI16 !== null; }
+  };
+
+  updateUI(false);
   draw();
+  loadTree();
 })();
-</script><figcaption><span lang="en">The standard cart-pole problem, closed loop: every 0.02 s the interpreter gets the last 16 states and its output pushes the cart. The policy was trained to imitate a hand-written controller.</span><span lang="zh">标准的倒立摆问题，闭环控制：每 0.02 秒解释器读入最近 16 个状态，它的输出去推小车。策略模型是模仿一个手写控制器训练出来的。</span></figcaption></figure>
+</script><figcaption><span lang="en">A replay of recorded runs. Through the interpreter each physics step took 0.41 seconds on one H100, about 8 times slower than the simulated time, so the replay runs faster than the computation did. The interpreter has 38 layers and width 2,025; each policy takes 6,990 prompt positions; the largest difference from the logits of the policy run directly is 5.9×10<sup>-11</sup>.</span><span lang="zh">这是运行记录的回放。通过解释器，每个物理步在一张 H100 上用了 0.41 秒，大约是模拟时间的 8 倍，所以回放比当时的计算快。解释器有 38 层，宽 2,025；每个策略占 6,990 个 prompt 位置；与直接运行策略相比，logits 的最大差是 5.9×10<sup>-11</sup>。</span></figcaption></figure>
 <p lang="en">Also in the experiment log: <a href="exps.html#i-vision">an image classifier, 10,000 of 10,000 test images</a>.</p><p lang="zh">实验日志里还有：<a href="exps.html#i-vision">图像分类器，10,000 张测试图全部一致</a>。</p>
 </section>
 
@@ -718,7 +1409,7 @@ Finally, I combine the results from the units and tens places to get the final a
 <p lang="en">How to read the gain: with the two extra streams switched on, the state passed between layers is three streams wide. The 0.05 is the effect of that change of architecture. The mechanisms were put there by us; what training decided is how far to switch each one on, layer by layer. In an interpreter, such a decision is a handful of numbers that receive a gradient like any weight.</p><p lang="zh">这个收益该怎么读：旁边两条流打开之后，层与层之间传递的状态有三条流那么宽。0.05 是这次架构改动的效果。机制是我们放进去的；训练决定的是每一层把每种机制打开多少。在解释器里，这样的决定就是几个数，它们和任何权重一样能收到梯度。</p>
 <p lang="en"><b>The scalars carry over.</b> Taken from one run and ramped in over the first 500 steps of another run, which starts from a different seed and sees the data in a different order, the trained scalars give 96% of the gain there. Switched on at the first step they give 43%. They also carry over to a smaller in-context LLM (12 layers, width 768, 163M parameters): joint training lowers its loss from 3.30 to 3.24, and the scalars learned with the 16-layer model, mapped to 12 layers and used without further training, give 87% of that.</p><p lang="zh"><b>这些标量可以搬走用。</b>把一次训练得到的标量取出来，在另一次训练的前 500 步里线性地加进去（后者从不同的种子出发，数据顺序也不同），能拿到那次训练里 96% 的收益。从第一步就全部打开，拿到 43%。它们也能搬到更小的 in-context LLM 上（12 层，宽度 768，1.63 亿参数）：联合训练把它的 loss 从 3.30 降到 3.24；把 16 层模型上学到的标量对应到 12 层、不再训练直接使用，能拿到其中的 87%。</p>
 <p lang="en"><b>How it is run.</b> At this size a training step through the interpreter costs 18 to 72 times a direct step, because every matrix product of the in-context LLM becomes several attention passes over the prompt. The 3.0B-token runs therefore compute the same function directly. We checked the two against each other on single batches (the gradients differ by a relative 10<sup>−7</sup> at this size) and on a 96-step segment of training through the interpreter itself, after which the validation losses are 3.6540 and 3.6546. One difference in parametrization (the LayerNorm gains are folded into the neighbouring matrices in the prompt) was removed in a rerun: the gain is 0.046 there, on two seeds of each setting.</p><p lang="zh"><b>是怎么跑的。</b>在这个规模上，通过解释器训练一步的代价是直接训练一步的 18 到 72 倍，因为 in-context LLM 的每一次矩阵乘法都变成了对 prompt 的几次注意力。所以 30 亿 token 的训练直接计算同一个函数。我们用单个 batch 核对过两者（在这个规模上梯度的相对差是 10<sup>−7</sup>），也真的通过解释器训练了 96 步来核对，之后两边的验证 loss 是 3.6540 和 3.6546。两者在参数化上的一处差别（在 prompt 里 LayerNorm 的增益并入了相邻的矩阵）用一次重跑消除了：那里的收益是 0.046，两种设置各两个种子。</p>
-<div class="todo"><span lang="en"><b>To come.</b> At 10 billion tokens the first pair of runs is in: interpreter freeze ends at 3.019 at the best learning rate tried so far, joint training at 2.978, one seed each. The learning-rate brackets and second seeds for that comparison are running, as are second seeds for the rows of the table above, a plain baseline given the same compute per step, a 1.0B-parameter in-context LLM, and a second corpus. One more first result: a small in-context LLM (4 layers, width 256) has now been trained from the first step to the last through the interpreter itself, 1,200 steps: its validation loss ends at 4.381 with interpreter freeze and at 4.352 with joint training (one seed each; the second is running).</span><span lang="zh"><b>待补。</b>100 亿 token 上的第一对结果已经出来：冻结解释器在目前试过的最好学习率下是 3.019，联合训练是 2.978，各一个种子。这组比较的学习率区间和第二个种子正在跑；同时在跑的还有上表各行的第二个种子、每步算力相同的普通基线、一个 10 亿参数的 in-context LLM，以及第二种语料。另有一个新的初步结果：一个小的 in-context LLM（4 层，宽度 256）已经从第一步到最后一步都通过解释器本身训练了一遍，共 1,200 步：冻结解释器时验证 loss 最终是 4.381，联合训练是 4.352（各一个种子，第二个正在跑）。</span></div>
+<div class="todo"><span lang="en"><b>To come.</b> At 10 billion tokens the first pair of runs is in: interpreter freeze ends at 3.019 at the best learning rate tried so far, joint training at 2.978, one seed each. The learning-rate brackets and second seeds for that comparison are running, as is a second corpus. A 1.0B-parameter in-context LLM (30 layers, width 1,536) has its first pair too: interpreter freeze ends at 3.001 at the best of three learning rates, joint training at 2.971 (one seed; the second is running). One more first result: a small in-context LLM (4 layers, width 256) has now been trained from the first step to the last through the interpreter itself, 1,200 steps: its validation loss ends at 4.381 with interpreter freeze and at 4.352 with joint training (one seed each; the second is running).</span><span lang="zh"><b>待补。</b>100 亿 token 上的第一对结果已经出来：冻结解释器在目前试过的最好学习率下是 3.019，联合训练是 2.978，各一个种子。这组比较的学习率区间和第二个种子正在跑；同时在跑的还有第二种语料。10 亿参数的 in-context LLM（30 层，宽度 1,536）也有了第一对结果：冻结解释器在三个学习率里最好的是 3.001，联合训练是 2.971（一个种子，第二个正在跑）。另有一个新的初步结果：一个小的 in-context LLM（4 层，宽度 256）已经从第一步到最后一步都通过解释器本身训练了一遍，共 1,200 步：冻结解释器时验证 loss 最终是 4.381，联合训练是 4.352（各一个种子，第二个正在跑）。</span></div>
 <p lang="en"><b>What did not work.</b> An earlier version of this section reported gains from a trainable factor on each of the interpreter's weights that carries a number of the in-context weights, on a small character-level model. A review found that those runs had started the in-context LLM from weights of the wrong scale. Repeated with a standard initialization, that form of joint training is worse than interpreter freeze at every learning rate we tried.</p><p lang="zh"><b>没有成功的做法。</b>本节更早的版本报告过另一种收益：在一个字符级的小模型上，给解释器里每个承载 in-context weights 数值的权重加一个可训练的系数。一次审查发现，那些训练让 in-context LLM 从尺度不对的权重出发。换成标准初始化重做之后，那种联合训练在我们试过的每个学习率下都不如冻结解释器。</p>
 <p lang="en">The full account, with every run, is in the <a href="draft.html">draft of this section</a>.</p><p lang="zh">完整的记述和每一次训练见<a href="draft.html">本节的草稿</a>。</p>
 </section>
