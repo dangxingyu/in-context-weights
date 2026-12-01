@@ -236,8 +236,9 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: now
 <tr><td><a href="#partB">第二部分</a></td><td>把一段文本写进每一层的矩阵</td><td>已完成</td></tr>
 <tr><td><a href="#partC">第三部分</a></td><td>两个诊断实验：误差信号有没有用；这种写入最多能装多少</td><td>已完成</td></tr>
 <tr><td><a href="#partD">第四部分</a></td><td>现实任务：公开模型读新材料，先量空间</td><td>两个阶段都已完成</td></tr>
-<tr><td><a href="#partE">第五部分</a></td><td>解释器自带的学习规则：程序写的更新，加一两百个可学的标量</td><td>进行中，已有第一批结果</td></tr>
-<tr><td><a href="#appendix">附录</a></td><td>outer embedding 是怎么实现的</td><td></td></tr>
+<tr><td><a href="#partE">第五部分</a></td><td>边读边写：解释器自带的学习规则（正文用的那一条）</td><td>已完成</td></tr>
+<tr><td><a href="#partF">附录一</a></td><td>之前试过的几版规则</td><td>记录，正文未用</td></tr>
+<tr><td><a href="#appendix">附录二</a></td><td>outer embedding 是怎么实现的</td><td></td></tr>
 </tbody></table>
 <p>“按顺序读很多段文本、累积写回 token 的行”那个实验没有收在这里：检查发现它的更新网络主要靠记住训练时见过的 token，结论不成立。</p>
 
@@ -602,27 +603,156 @@ $$L_W(T \mid O,\, C).$$
 <li>仓库级代码补全的公开测试集分辨不出各方法，已放弃：在 1.5B 的代码 in-context LLM 上，检索把下一行的完全匹配率从 20.5% 提到 25.5%，全部接上是 28.5%，200 个样本的标准误差约 3 个百分点。</li>
 </ul>
 
-<div class="part" id="partE"><span>第五部分</span>解释器自带的学习规则</div>
-<p><b>一句话。</b>第二部分里的更新网络是一个单独训练出来的小 transformer，把它贴进解释器，解释器就不再是“程序写的、不认识任何具体模型”的了。这一部分换一种做法：学习规则由程序写进解释器，可学的只有很少几个标量（最终那条规则是四个，之前的几版是一两百个）。</p>
-<div class="def">
-<p><b>先看这里：这一部分怎么读。</b></p>
-<p>正文“边读边写”一节用的规则只有一条，它的精确定义和结果在这一部分的最后一节，<a href="#e12">E12</a>。E1 到 E11 是在它之前试过的几版规则的记录，已经被 E12 取代；只想知道正文在说什么的读者可以跳过它们。</p>
-<p><b>正文那条规则，用大白话说。</b>模型一次只能看到最近的 768 个 token。更早的材料有一万多到六万多个 token，它看不到。我们想让它还能用上这些材料。</p>
+<div class="part" id="partE"><span>第五部分</span>边读边写：解释器自带的学习规则</div>
+<p><b>一句话。</b>模型一次只能看到最近的一小段文本。这一部分讲一条写在解释器里的规则：模型读更早的材料时做笔记，之后预测时翻笔记。正文“让解释器边读边往自己的 prompt 里写”一节用的就是这条规则。</p>
+<p>这一部分只讲最终用的这一条规则。在它之前试过的几版放在<a href="#partF">附录一</a>，只想知道正文在说什么的读者不需要看。</p>
+
+<h2 id="e1">E1. 任务</h2>
+<p>取一份很长的文档，从后往前切成三段：</p>
+<table class="small">
+<thead><tr><th>段</th><th>长度</th><th>模型能不能看到</th></tr></thead>
+<tbody>
+<tr><td>测试段</td><td>最后 256 个 token</td><td>这是要预测的部分，loss 在这里算</td></tr>
+<tr><td>窗口</td><td>测试段之前的 768 个 token</td><td>能看到</td></tr>
+<tr><td>材料</td><td>再往前的 1.6 万到 6.4 万个 token</td><td>看不到</td></tr>
+</tbody></table>
+<p>要回答的问题：模型看不到材料，有什么办法让材料仍然帮上忙？报告的数字都是测试段上每个 token 的平均 loss，越低越好。</p>
+<p>用了三类材料，各配一个公开的模型。材料都发表在模型训练之后，所以模型没有见过。</p>
+<table class="small">
+<thead><tr><th>材料</th><th>模型</th><th>材料长度（token）</th><th>测试文档数</th></tr></thead>
+<tbody>
+<tr><td>同一个研究组更早的论文</td><td>Qwen2.5-1.5B</td><td>1.6 万、6.4 万</td><td class="num">32</td></tr>
+<tr><td>单篇 arXiv 论文</td><td>Qwen2.5-0.5B</td><td>1.6 万、3.2 万</td><td class="num">48</td></tr>
+<tr><td>OCaml 代码仓库</td><td>Qwen2.5-Coder-0.5B</td><td>1.6 万、3.2 万</td><td class="num">48</td></tr>
+</tbody></table>
+<p>精确的长度：“1.6 万”是 16,384 个 token，“3.2 万”是 31,744 个，“6.4 万”是 64,512 个。Qwen2.5-1.5B 的窗口是 32,768 个 token，所以 6.4 万 token 的材料它没法一次读完。</p>
+<p>另外每种做法都要过一个检查：把它用在<b>无关文本</b>上（同类材料的另一份文档，以及一段普通网页），loss 不能比原来高出 0.010 以上。这是为了排除“为了记住材料而把模型本身弄坏”的做法。</p>
+
+<h2 id="e2">E2. 规则</h2>
+<p>先用大白话说，再给公式。</p>
 <ol>
-<li><b>读材料时做笔记。</b>模型把更早的材料从头读一遍。每读到一个 token，记下两样东西：模型此刻最后一层的内部状态（一个向量，可以理解为“模型眼里此刻的上下文”），以及材料里紧接着真正出现的那个 token。比如材料里有一行代码 <code>let rec fold_left f acc</code>，读到 <code>let rec</code> 时，就记下“此刻的状态”和“后面是 <code>fold_left</code>”。读完之后有一万多条这样的笔记。</li>
-<li><b>预测时翻笔记。</b>之后模型在预测新的 token 时，先看自己此刻的内部状态和哪几条笔记里的状态相似。相似的笔记说“上次这种情况后面是某个 token”，于是把那个 token 的概率调高。</li>
-<li><b>没有相似的笔记就什么都不做。</b>如果此刻的状态和所有笔记都不像，预测保持原样。这一步靠一个“空位置”实现：不像的时候，权重全落在它上面，而它什么都不存。</li>
+<li><b>读材料时做笔记。</b>模型把材料从头读一遍。每读到一个 token，记下两样东西：模型此刻最后一层的内部状态（一个向量，可以理解为“模型眼里此刻的上下文”），以及材料里紧接着真正出现的那个 token。比如材料里有一行代码 <code>let rec fold_left f acc</code>，读到 <code>let rec</code> 时，就记下“此刻的状态”和“后面是 <code>fold_left</code>”。</li>
+<li><b>预测时翻笔记。</b>之后模型预测测试段的每个 token 时，先看自己此刻的状态和哪几条笔记里的状态相似。相似的笔记说“上次这种情况后面是某个 token”，于是把那个 token 的概率调高。</li>
+<li><b>没有相似的笔记就什么都不做。</b>这一步靠一个“空位置”实现：此刻的状态和所有笔记都不像时，权重全落在空位置上，而它什么都不存，预测保持原样。</li>
 </ol>
-<p>规则里只有四个可以调的数：多像才算像；有多偏向最像的那几条；旧笔记淡出多快；最多把多大比例的预测交给笔记。这四个数在另外十来份文档上选好，之后不再改。</p>
-<p><b>和谁比，结果怎样。</b>对手有：什么材料都不用；边读材料边对模型做梯度下降（dynamic evaluation）；不带“空位置”的同一种笔记（kNN-LM cache）；用检索把材料里最相关的几段直接放进窗口；窗口放得下时直接把材料读进去。结果一句话：这条规则在六种情形里有五种好于边读边做梯度下降；单独用不如检索；和检索一起用，在六种情形里有五种比单独检索更好。完整的表在 <a href="#e12">E12</a>。</p>
-<p><b>它和“解释器”有什么关系。</b>“笔记”就是往解释器的 prompt 里追加的位置，“翻笔记”就是解释器的一个 attention head。所以这件事不需要解释器之外的任何东西。我们把它做成了解释器的层，并核对过它和直接计算的结果一致，细节也在 E12。</p>
+<p>在解释器里，一条笔记就是往 prompt 里追加的一个位置，“翻笔记”就是一个 attention head。</p>
+<div class="def">
+<p><b>精确定义。</b>记 $x_t \in \mathbb{R}^d$ 为 in-context LLM 最后一层之后、最后一个归一化之前的 residual stream 在位置 $t$ 的值，$y_t$ 为位置 $t$ 之后真实的下一个 token。材料共有 $N$ 次“由前一个 token 预测后一个”。</p>
+<ol>
+<li><b>读材料。</b>材料按 768 个 token 一段读入（相邻两段共用一个 token，这样每一次“由前一个 token 预测后一个”恰好属于一段）。规则不改动 in-context LLM 的任何计算，所以读的过程就是普通的前向计算。</li>
+<li><b>追加位置。</b>对材料的每个位置 $t$ 存一个 key 和一个 value：
+$$\hat k_t = \frac{x_t - \mu}{\lVert x_t - \mu \rVert}, \qquad \mu = \frac1N \sum_{t} x_t, \qquad \text{value} = y_t .$$
+$\mu$ 只用材料里的位置计算，不用窗口和测试段。</li>
+<li><b>读取。</b>只在测试段的 256 个位置上读取；读窗口 $C$ 的 768 个 token 时，in-context LLM 的计算不变。在测试段的一个位置上，当前状态是 $x$，记 $\hat q = (x - \mu)/\lVert x - \mu\rVert$。一个 attention head 对所有追加的位置和一个空位置做 softmax：
+$$\ell_t = \beta\,\langle \hat q, \hat k_t\rangle - \delta\,\frac{\text{age}_t}{1024}, \qquad \ell_{\text{空}} = \beta\, c + \log N,$$
+$$\alpha_t = \frac{e^{\ell_t}}{e^{\ell_{\text{空}}} + \sum_{j} e^{\ell_j}} ,$$
+其中 $\text{age}_t$ 是位置 $t$ 距材料末尾的 token 数。空位置的 value 是零。$\log N$ 使门槛不随材料变长而变松：$N$ 个位置都恰好在门槛上时，它们合起来和空位置权重相等。</li>
+<li><b>混合。</b>记 $p_{\text{LM}}$ 为 in-context LLM 自己的下一个 token 分布。输出是
+$$p(w) \;=\; \Bigl(1 - \lambda \sum_t \alpha_t\Bigr)\, p_{\text{LM}}(w) \;+\; \lambda \sum_{t:\; y_t = w} \alpha_t .$$
+没有 key 接近时 $\sum_t \alpha_t \approx 0$，输出就是 $p_{\text{LM}}$。</li>
+</ol>
+<p>四个标量是 $\beta$（集中程度）、$c$（门槛）、$\delta$（衰减）、$\lambda$（混入的系数）。每个追加的位置存 $d$ 个 bfloat16 数和一个 token 编号，是 in-context LLM 的 attention cache 里一个 token 占用的 0.146 倍（Qwen2.5-0.5B）或 0.107 倍（Qwen2.5-1.5B）。</p>
 </div>
 
-<h2>E1. 更新的形式：往 prompt 里追加 key-value 位置</h2>
+<h2 id="e3">E3. 四个数怎么选</h2>
+<p>规则里只有四个可以调的数。它们各管一件事：</p>
+<table class="small">
+<thead><tr><th>记号</th><th>管什么</th></tr></thead>
+<tbody>
+<tr><td>$\beta$</td><td>有多偏向最像的那几条笔记</td></tr>
+<tr><td>$c$</td><td>多像才算像（低于这个门槛，权重就落到空位置上）</td></tr>
+<tr><td>$\delta$</td><td>旧笔记淡出多快</td></tr>
+<tr><td>$\lambda$</td><td>最多把多大比例的预测交给笔记</td></tr>
+</tbody></table>
+<ul>
+<li>每类材料的文档分成互不重叠的三份：拟合用、选择用、测试用。带空位置的 cache 只用到选择用的那一份（8 到 12 份文档）和测试用的那一份（32 或 48 份）。</li>
+<li>在选择用的文档上、材料长度 $H = 16{,}384$ 时做网格搜索：$\beta \in \{2, 5, 8, 12, 16, 20, 25, 32, 45, 65\}$，$c \in \{-0.4, -0.2, 0, 0.1, \dots, 0.7\}$，$\lambda \in \{0.002, \dots, 0.95\}$（15 个值），$\delta \in \{0, 0.02, 0.10\}$。</li>
+<li>条件：在两种无关文本上（同类材料的另一份文档；一段普通的网页文本），loss 的上升都不超过 0.010。在满足条件的组合里取测试段 loss 最低的。</li>
+<li>选出的值：研究组论文 $(\beta, c, \delta, \lambda) = (45, 0.70, 0, 0.30)$；单篇论文 $(45, 0.70, 0, 0.50)$；代码 $(45, 0.70, 0, 0.95)$。同一组值原样用于更长的材料。</li>
+</ul>
+
+<h2 id="e4">E4. 和谁比</h2>
+<p>表里一共九行。除了规则本身，其余各行的做法如下。</p>
+<ul>
+<li><b>不用窗口外的材料</b>：模型只看窗口里的 768 个 token。这是起点。</li>
+<li><b>dynamic evaluation</b>：边读材料边对模型的全部权重做梯度下降。第四部分的做法 (4)，全模型一个学习率和一个回拉强度，每 768 个 token 一步，同样的 0.010 条件。表注里“按层拟合步长”的那一种，每层每组参数各有学习率和回拉强度（Qwen2.5-0.5B 和 Coder-0.5B 上 244 个标量，Qwen2.5-1.5B 上 284 个），拟合后再在选择用的文档上重新定一个整体缩放。</li>
+<li><b>kNN-LM cache</b>：同样的 key 和 value，没有空位置。$p(w) = (1-\lambda)\,p_{\text{LM}}(w) + \lambda \sum_{t: y_t = w} \operatorname{softmax}_t(\ell_t)$，$\lambda$ 是固定的。在 0.010 的条件下，选出的 $\lambda$ 只有 0.01。</li>
+<li><b>规则的第一个版本</b>：value 不是 token，而是 residual stream 里的一个方向 $v_t = -c_{\text{cap}} \tanh\bigl(\tilde g_t / c_{\text{cap}}\bigr)$，其中 $g_t$ 是 loss 对 $x_t$ 的梯度（由预测分布直接算出，不做反向传播），$\tilde g_t$ 是把它缩放到均方根为 1。读取同上，但输出不是混合概率，而是把 $\sum_t \alpha_t\, a_t\, v_t$ 加到 $x$ 上再过最后的归一化和 unembedding；$a_t$ 是写入强度，含一个按 token 的系数和随 age 的衰减。它有 70 个标量（写入强度、衰减、限幅、$\beta$、$c$ 各 1 个，按 token 的系数 65 个），在拟合用的文档上用梯度下降拟合 70 到 80 步。每个位置存两个 $d$ 维向量。</li>
+<li><b>加在 logits 上</b>：key、value 和读取都与规则相同，但输出是把 $\gamma \sum_{t: y_t = w} \alpha_t$ 加到 token $w$ 的 logit 上，而不是混合概率。</li>
+<li><b>检索</b>：用 BM25 从材料里取 12 个各 128 token 的片段接在窗口前面，窗口本身不删减。“规则加检索”是在这个更长的输入上再用规则。</li>
+<li><b>直接读材料</b>：把材料接在窗口前面；超过模型窗口时只保留最后的 31,744 个 token。</li>
+</ul>
+
+<h2 id="e5">E5. 结果</h2>
+<p>测试段上每个 token 的 loss，越低越好。规则那一行，每类材料只用 E3 里选出的那一组值。</p>
+<table class="small">
+<thead><tr><th>做法</th><th class="num">研究组<br>1.6 万</th><th class="num">研究组<br>6.4 万</th><th class="num">单篇<br>1.6 万</th><th class="num">单篇<br>3.2 万</th><th class="num">代码<br>1.6 万</th><th class="num">代码<br>3.2 万</th></tr></thead>
+<tbody>
+<tr><td>不用窗口外的材料</td><td class="num">1.410</td><td class="num">1.410</td><td class="num">1.209</td><td class="num">1.209</td><td class="num">1.046</td><td class="num">1.046</td></tr>
+<tr><td>dynamic evaluation</td><td class="num">1.390</td><td class="num">1.338</td><td class="num">1.129</td><td class="num">1.126</td><td class="num">1.033</td><td class="num">1.012</td></tr>
+<tr><td>kNN-LM cache</td><td class="num">1.393</td><td class="num">1.357</td><td class="num">1.181</td><td class="num">1.173</td><td class="num">1.034</td><td class="num">1.006</td></tr>
+<tr><td>规则的第一个版本</td><td class="num">1.371</td><td class="num">1.352</td><td class="num">1.173</td><td class="num">1.173</td><td class="num">1.027</td><td class="num">1.001</td></tr>
+<tr><td>加在 logits 上</td><td class="num">1.373</td><td class="num">1.272</td><td class="num">1.183</td><td class="num">1.183</td><td class="num">1.043</td><td class="num">0.993</td></tr>
+<tr><td><b>规则</b></td><td class="num">1.359</td><td class="num">1.243</td><td class="num">1.134</td><td class="num">1.116</td><td class="num">1.022</td><td class="num">0.948</td></tr>
+<tr><td>检索</td><td class="num">1.322</td><td class="num">1.180</td><td class="num">1.124</td><td class="num">1.111</td><td class="num">0.994</td><td class="num">0.925</td></tr>
+<tr><td><b>规则加检索</b></td><td class="num">1.323</td><td class="num">1.144</td><td class="num">1.091</td><td class="num">1.064</td><td class="num">0.993</td><td class="num">0.903</td></tr>
+<tr><td>直接读材料</td><td class="num">1.309</td><td class="num">1.164</td><td class="num">1.014</td><td class="num">0.973</td><td class="num">0.950</td><td class="num">0.835</td></tr>
+</tbody></table>
+<p>怎么读这张表：</p>
+<ul>
+<li>规则在六列里有五列好于 dynamic evaluation（只有单篇论文 1.6 万那一列不如）。</li>
+<li>规则在六列里全部好于不带空位置的 kNN-LM cache，也全部好于它自己的第一个版本。</li>
+<li>单独的检索在六列里全部好于单独的规则。</li>
+<li>规则加检索在六列里有五列好于单独的检索（研究组论文 1.6 万那一列没有更好）。</li>
+<li>材料超出模型窗口时（研究组论文 6.4 万），规则加检索是 1.144，好于只读最后 3.2 万 token 的“直接读材料”（1.164）。</li>
+</ul>
+<p>下面这张表是同样这些做法在无关文本上 loss 的上升（两种无关文本里较大的一个，在测试文档上测）。要求是不超过 0.010。</p>
+<table class="small">
+<thead><tr><th>做法</th><th class="num">研究组<br>1.6 万</th><th class="num">研究组<br>6.4 万</th><th class="num">单篇<br>1.6 万</th><th class="num">单篇<br>3.2 万</th><th class="num">代码<br>1.6 万</th><th class="num">代码<br>3.2 万</th></tr></thead>
+<tbody>
+<tr><td>dynamic evaluation</td><td class="num">0.004</td><td class="num">0.005</td><td class="num">0.013</td><td class="num">0.011</td><td class="num">0.022</td><td class="num">0.019</td></tr>
+<tr><td>kNN-LM cache</td><td class="num">0.005</td><td class="num">0.006</td><td class="num">0.007</td><td class="num">0.006</td><td class="num">0.008</td><td class="num">0.008</td></tr>
+<tr><td>规则的第一个版本</td><td class="num">0.000</td><td class="num">0.000</td><td class="num">0.004</td><td class="num">0.002</td><td class="num">0.002</td><td class="num">0.001</td></tr>
+<tr><td>加在 logits 上</td><td class="num">0.003</td><td class="num">0.005</td><td class="num">0.001</td><td class="num">0.001</td><td class="num">0.009</td><td class="num">0.009</td></tr>
+<tr><td><b>规则</b></td><td class="num">0.002</td><td class="num">0.002</td><td class="num">0.007</td><td class="num">0.005</td><td class="num">0.004</td><td class="num">0.004</td></tr>
+</tbody></table>
+<p>补充三点：</p>
+<ul>
+<li>dynamic evaluation 是在选择用的文档上满足 0.010 条件的；在测试文档上，它在单篇论文和代码上超出了这个条件。</li>
+<li>规则的第一个版本是两次拟合的平均。它在选择用的文档上重新定写入强度的整体缩放之后，6.4 万 token 的研究组论文上是 1.304。</li>
+<li>跨模型：把单篇论文上为 Qwen2.5-0.5B 选的 $(45, 0.70, 0, 0.50)$ 原样用到 Qwen2.5-1.5B 和研究组论文上，是 1.358（1.6 万）和 1.218（6.4 万），无关文本上的上升是 0.005。用到 Qwen2.5-Coder-0.5B 和代码上，是 1.023 和 0.962。</li>
+</ul>
+
+<h2 id="e6">E6. 为什么说这是在“改权重”</h2>
+<p>这条规则没有直接去改任何权重矩阵，它只是往 prompt 里追加位置。说它和改权重是一回事，理由如下。</p>
+<p>对一个权重矩阵 $P$ 做一步梯度下降，改动量是两个向量的外积：$\Delta P = v\,k^{\top}$，其中 $k$ 是当时这个矩阵的输入，$v$ 是输出应该往哪边改。改完之后再来一个新的输入 $x$，输出是</p>
+$$\bigl(P + \Delta P\bigr)\,x \;=\; P x \;+\; v\,\langle k, x\rangle .$$
+<p>多出来的那一项是：看 $x$ 和 $k$ 有多像，按相似度把 $v$ 加到输出上。这正是 attention 做的事，key 是 $k$，value 是 $v$。所以“做一步梯度下降”和“往 prompt 里追加一个 key-value 位置”是同一件事。</p>
+<p>最终的规则在两处离开了这个出发点：</p>
+<ul>
+<li><b>value 存的是下一个 token，不是“往哪边改”的方向。</b>存方向的那一版是 E5 表里的“规则的第一个版本”，它在每一列都不如最终的规则。</li>
+<li><b>翻笔记时只看最像的几条，并且有空位置。</b>如果对所有笔记一视同仁，追加的位置可以合并成一个矩阵，就是严格的一步梯度下降；但那样几乎没有用（规则的第一个版本在研究组论文 1.6 万上，一视同仁时是 1.409，不用材料是 1.410）。只看最像的几条时，笔记不能再合并成矩阵，必须一直留在 prompt 里。</li>
+</ul>
+
+<h2 id="e7">E7. 做成解释器的层</h2>
+<p>规则的四步都做成了 outer layer（构造见代码仓库的 <code>lil/build_logit_cache.py</code>）。对 3.06 亿参数的 in-context LLM（16 层），解释器共 113 层：运行 in-context LLM 的 98 层里，最后一层换成“最后的归一化加一个算 $p_{\text{LM}}$ 的 softmax head”，共 99 层；之后 4 层把 key 减去 $\mu$ 并归一化，1 层是带空位置的读取 head，2 层做概率的混合，7 层取对数（按词表分块）。层数不随材料长度变化。</p>
+<p>核对：材料 128 个 token（两段各 64），之后 256 个 token，四个标量取 $(25, 0.15, 0.05, 0.70)$。与直接实现相比，256 个下一个 token 全部一致，概率最多相差 $4.6\times10^{-9}$，loss 相差 $6.7\times10^{-10}$。同样这 113 层不做改动，在另一个随机初始化的 3.06 亿 in-context LLM 上也全部一致，概率最多相差 $2.9\times10^{-10}$。规则的第一个版本做成了 382 层，同样的核对下 logits 最多相差 $2.2\times10^{-7}$。</p>
+
+<h2 id="e8">E8. 不足</h2>
+<ul>
+<li>表里的数字来自在 Qwen2.5 上对规则的直接实现；outer layer 的核对是在我们自己的 3.06 亿 in-context LLM 上、用 128 个 token 的材料做的，核对用的四个标量也不是表里选出的那几组。</li>
+<li>四个标量在 8 到 12 份文档上选；每一列是一份 32 或 48 份测试文档的样本，没有换样本重复。</li>
+<li>单独的检索在每一列都好于单独的规则。</li>
+<li>规则对材料里出现过的 token 有帮助，对没出现过的有损害：在最长的材料上，前一类的 loss 下降 0.11 到 0.18，后一类上升 0.04 到 0.14。</li>
+</ul>
+
+<div class="part" id="partF"><span>附录一</span>之前试过的几版规则（记录）</div>
+<p>这里按时间顺序保留了最终规则之前的几版做法，编号 F1 到 F11。它们都是在我们自己训练的 3.06 亿 in-context LLM 上、用 768 个 token 的文本做的。和最终规则的主要区别有两点：笔记里存的是“往哪边改”的方向（误差信号），而且每一层的每个输出矩阵都记笔记。正文没有用到这里的任何数字。</p>
+<h2>F1. 更新的形式：往 prompt 里追加 key-value 位置</h2>
 <p>沿用第二部分的记号。对每个 in-context layer $\ell$ 的每个输出矩阵 $m \in \{\text{att}, \text{mlp}\}$，读文本时在每个位置 $t$ 记下两个向量：</p>
 <ul>
 <li>$a_t$：这个矩阵在位置 $t$ 的输入，也就是它要乘的那个向量。</li>
-<li>$\delta_t$：这个矩阵的输出在位置 $t$ 应该往哪个方向改，叫误差信号。怎样得到它见 E2。</li>
+<li>$\delta_t$：这个矩阵的输出在位置 $t$ 应该往哪个方向改，叫误差信号。怎样得到它见 F2。</li>
 </ul>
 <p>增量是这些位置的外积之和：</p>
 $$\Delta P_\ell^m \;=\; \sum_{t} v_t\, k_t^{\top}, \qquad k_t \propto a_t, \quad v_t \propto -\,\delta_t .$$
@@ -631,7 +761,7 @@ $$\Delta P_\ell^m \;=\; \sum_{t} v_t\, k_t^{\top}, \qquad k_t \propto a_t, \quad
 $$\bigl(P + \Delta P\bigr)\,x \;=\; P x \;+\; \sum_t v_t\, \langle k_t, x\rangle ,$$
 <p>第二项正好是“再读一批位置，每个位置的 key 是 $k_t$、value 是 $v_t$”。所以每读一个文本位置，就往 prompt 里追加一个 key-value 位置；之后的 token 像读权重的行一样读到它们。</p>
 
-<h2>E2. 误差信号的三种来源</h2>
+<h2>F2. 误差信号的三种来源</h2>
 <p>记 $p_t$ 为 in-context LLM 在位置 $t$ 的预测分布，$e_{x_{t+1}}$ 为真实下一个 token 的 one-hot 向量，$x_L(t)$ 为最后一层之后的 residual stream。</p>
 <div class="def">
 <p><span class="tag">(s) 不做反向传播。</span>先算出损失对最后的 residual stream 的梯度：</p>
@@ -643,17 +773,17 @@ $$g_L(t) \;=\; J_{\mathrm{LN}}\bigl(x_L(t)\bigr)^{\top}\, U^{\top}\bigl(p_t - e_
 <p>(s) 只需要前向计算。(l) 和 (e) 需要用到权重的转置乘积；在解释器里，对同一批权重位置把 key 和 value 的角色对调来读，得到的就是转置乘积，不需要在 prompt 里再放一份权重（这一步已在小规模的 in-context LLM 上和 3.06 亿规模的单个矩阵上验证；整个模型的验证正在跑）。</p>
 <p>防泄露：文本最后一个位置的“下一个 token”属于测试段，所以最后一个位置不产生误差信号。</p>
 
-<h2>E3. 缩放，以及边读边写</h2>
+<h2>F3. 缩放，以及边读边写</h2>
 <p>实际使用的 key 和 value 带缩放：</p>
 $$k_t \;=\; \frac{a_t}{\lVert a_t \rVert^2 + \lambda\, d_{\text{in}}\, \bar a^{2}}, \qquad v_t \;=\; -\,\frac{\eta_{\ell,m}}{N}\; s_t\; \mathrm{cap}_{c_{\ell,m}}\!\Bigl(\frac{\delta_t}{\mathrm{rms}(\delta)}\Bigr),$$
-<p>其中 $d_{\text{in}}$ 是这个矩阵的输入宽度（attention 的输出矩阵是 1,024，MLP 的输出矩阵是 4,096），$\bar a^2$ 和 $\mathrm{rms}(\delta)$ 各是一个数，在当前这一小段的所有位置和所有分量上取平均（精确定义见 E11），$N$ 是这一段的位置数，$\mathrm{cap}_c(z) = z / \sqrt{1 + \lVert z\rVert^2 / c^2}$ 限制长度，$s_t$ 是按 token 调节的系数（见 E4）。key 除以自己的长度平方，使得同一个输入再来一次时，改动的大小与输入的长度无关。只打开一部分标量时，没打开的取默认值：不限幅，$\lambda = 0.1$，$s_t = 1$。</p>
+<p>其中 $d_{\text{in}}$ 是这个矩阵的输入宽度（attention 的输出矩阵是 1,024，MLP 的输出矩阵是 4,096），$\bar a^2$ 和 $\mathrm{rms}(\delta)$ 各是一个数，在当前这一小段的所有位置和所有分量上取平均（精确定义见 F11），$N$ 是这一段的位置数，$\mathrm{cap}_c(z) = z / \sqrt{1 + \lVert z\rVert^2 / c^2}$ 限制长度，$s_t$ 是按 token 调节的系数（见 F4）。key 除以自己的长度平方，使得同一个输入再来一次时，改动的大小与输入的长度无关。只打开一部分标量时，没打开的取默认值：不限幅，$\lambda = 0.1$，$s_t = 1$。</p>
 <p>文本切成 12 个小段 $c = 1, 2, \dots, 12$，边读边写：</p>
 $$\Delta P^{(c)} \;=\; \bigl(1 - \gamma_{\ell,m}\bigr)\, \Delta P^{(c-1)} \;+\; \sum_{t \in \text{第 } c \text{ 段}} v_t\, k_t^{\top},$$
 <p>第 $c$ 段由已经写入前 $c-1$ 段的 in-context LLM 来读。</p>
 <p>怎么切：相邻两段共用一个 token。第 $c$ 段是位置 $64(c-1)$ 到 $64c$，共 65 个 token（最后一段是位置 704 到 767，共 64 个）。这样，每一次“由前一个 token 预测后一个 token”恰好属于一段：前 11 段各有 $N = 64$ 次预测，最后一段 $N = 63$ 次，合计 767 次。</p>
 <p>怎么读：每一段单独送进 in-context LLM，位置编号从 0 重新开始。它看不到前面各段的 token，只能通过已经写入的增量用到它们。</p>
 
-<h2>E4. 可学的标量</h2>
+<h2>F4. 可学的标量</h2>
 <table class="small">
 <thead><tr><th>标量</th><th>个数（16 层）</th><th>作用</th></tr></thead>
 <tbody>
@@ -662,19 +792,19 @@ $$\Delta P^{(c)} \;=\; \bigl(1 - \gamma_{\ell,m}\bigr)\, \Delta P^{(c-1)} \;+\; 
 <tr><td>按 token 调节的系数 $s_t$</td><td class="num">49</td><td>一个很小的函数，输入是这个 token 的四个数：损失、预测分布的熵、$g_L(t)$ 的大小（取对数，减去这一小段的平均）、损失与熵之差。意外的 token 写得重，平常的 token 写得轻</td></tr>
 <tr><td>限幅 $c_{\ell,m}$</td><td class="num">32</td><td>每层每个矩阵的 value 最长多长</td></tr>
 <tr><td>$\lambda$</td><td class="num">1</td><td>key 缩放里的常数</td></tr>
-<tr><td>混合比例（只有 (l)、(e) 用）</td><td class="num">32</td><td>在 (s) 的信号和反向传播的信号之间混合。混合之前先把 (s) 的信号缩放到和反向传播的信号一样大，公式见 E11</td></tr>
+<tr><td>混合比例（只有 (l)、(e) 用）</td><td class="num">32</td><td>在 (s) 的信号和反向传播的信号之间混合。混合之前先把 (s) 的信号缩放到和反向传播的信号一样大，公式见 F11</td></tr>
 </tbody></table>
 <p>合计：(s) 最多 146 个，(l) 和 (e) 最多 178 个。没有任何按神经元、按 token 编号或按词表的参数，也没有矩阵。换一个层数不同的 in-context LLM 时，按层的标量沿深度线性插值。</p>
-<p>这些标量在别的文本上用梯度下降拟合。E6 的目标和第二部分相同：测试段的损失加上无关文本的损失，两项权重都是 1。拟合时没有硬性的限制；拟合出来的每一行，在留出的评估样本上无关文本的损失上升都在 0.004 到 0.009 之间。E7 只更新被抹掉的那 16 行，拟合目标只有测试段的损失。</p>
+<p>这些标量在别的文本上用梯度下降拟合。F6 的目标和第二部分相同：测试段的损失加上无关文本的损失，两项权重都是 1。拟合时没有硬性的限制；拟合出来的每一行，在留出的评估样本上无关文本的损失上升都在 0.004 到 0.009 之间。F7 只更新被抹掉的那 16 行，拟合目标只有测试段的损失。</p>
 
-<h2>E5. 对照</h2>
+<h2>F5. 对照</h2>
 <ul>
 <li><b>dynamic evaluation，统一的超参数。</b>全模型一个学习率、一个回拉强度，网格搜索。它带有 RMSProp 的状态，每个被更新的权重一个数。</li>
 <li><b>dynamic evaluation，每层每个矩阵各自的学习率和回拉强度，用同样的数据拟合。</b>这是关键的对照：它和上面的规则有同样的“按层”自由度。如果规则只是和它一样好，那么收益来自按层的步长，不来自规则的其他部分。</li>
 <li><b>第二部分训练出来的更新网络</b>（3,800 万参数）。</li>
 </ul>
 
-<h2>E6. 结果一：读 768 个 token 的文本（3.06 亿的 in-context LLM）</h2>
+<h2>F6. 结果一：读 768 个 token 的文本（3.06 亿的 in-context LLM）</h2>
 <p>设置与 B 相同，同一批 256 个评估样本：单独读 3.36，把文本接在前面 3.14，$G = 0.21$。数字是 $\rho$，即拿到文本价值的比例。每一行是一次拟合，未做任何事后校准。</p>
 <table class="small">
 <thead><tr><th>做法</th><th>拟合的标量</th><th>每个权重的状态</th><th>$\rho$</th></tr></thead>
@@ -695,12 +825,12 @@ $$\Delta P^{(c)} \;=\; \bigl(1 - \gamma_{\ell,m}\bigr)\, \Delta P^{(c-1)} \;+\; 
 <li>统一超参数的 dynamic evaluation 是 19%。给它按层的步长之后是 29% 到 32%。所以大部分提升来自“每层写多重、忘多快”这几十个数。</li>
 <li>不做反向传播的规则 (s) 到 22%，超过统一超参数的 dynamic evaluation，但低于按层拟合的 dynamic evaluation。</li>
 <li>带反向传播的规则 (l)、(e) 到 29% 到 30%，与按层拟合的 dynamic evaluation 和 3,800 万参数的更新网络持平。它不需要每个权重一个数的优化器状态，可学的只有一百多个标量。</li>
-<li>在这张表里，规则没有超过那条关键的对照。它的好处是形式：没有状态，没有训练出来的网络，更新就是追加位置。加上 E8 的温度之后，它超过了对照。</li>
+<li>在这张表里，规则没有超过那条关键的对照。它的好处是形式：没有状态，没有训练出来的网络，更新就是追加位置。加上 F8 的温度之后，它超过了对照。</li>
 <li>把文本打乱后收益消失（规则的各行都回到 3.35 到 3.41），说明用到的是文本的顺序和内容，不是词频。</li>
 </ul>
 
-<h2>E7. 结果二：学会 16 个不认识的 token</h2>
-<p>设置与第一部分相同，被更新的是那 16 个 token 的行。数字是修复的比例，每一行按它自己那批评估样本的两个参照计算。这里的 121 个标量是为“更新词表的行”单独设计的一组，不是 E4 那张表的子集。</p>
+<h2>F7. 结果二：学会 16 个不认识的 token</h2>
+<p>设置与第一部分相同，被更新的是那 16 个 token 的行。数字是修复的比例，每一行按它自己那批评估样本的两个参照计算。这里的 121 个标量是为“更新词表的行”单独设计的一组，不是 F4 那张表的子集。</p>
 <table class="small">
 <thead><tr><th>做法</th><th>步数</th><th>可学的标量</th><th>修复的比例</th></tr></thead>
 <tbody>
@@ -710,37 +840,37 @@ $$\Delta P^{(c)} \;=\; \bigl(1 - \gamma_{\ell,m}\bigr)\, \Delta P^{(c-1)} \;+\; 
 </tbody></table>
 <p>读法：规则用 4 步达到了 50 步微调的水平。训练出来的更新网络的 94% 里有对词表的记忆（见第一部分 A7）：在训练时从没抹过的 token 上它是 71%，重新调过的微调是 64% 到 65%。所以规则与更新网络之间不含记忆的差距大约是 10 个百分点，不是 33 个。</p>
 
-<h2>E8. 读追加的位置时加一个温度</h2>
-<p>E1 到 E7 里，后面的 token 读追加的位置时，每个位置的权重就是内积 $\langle k_t, x\rangle$，这等于一次权重更新。这里只改一处：读的时候再乘一个注意力权重，它偏向和当前输入方向最接近的那些位置。</p>
+<h2>F8. 读追加的位置时加一个温度</h2>
+<p>F1 到 F7 里，后面的 token 读追加的位置时，每个位置的权重就是内积 $\langle k_t, x\rangle$，这等于一次权重更新。这里只改一处：读的时候再乘一个注意力权重，它偏向和当前输入方向最接近的那些位置。</p>
 $$\Delta y(x) \;=\; \sum_{t=1}^{M} \Bigl( M \cdot \operatorname{softmax}_t\bigl(\tau_{\ell,m}\, \langle \hat x, \hat k_t \rangle\bigr) \Bigr)\, \langle k_t, x\rangle\, v_t ,$$
 <p>其中 $\hat x$、$\hat k_t$ 是归一化到单位长度的向量，$M$ 是追加位置的个数，$\tau_{\ell,m} \ge 0$ 是每层每个矩阵一个的可学标量，共 32 个。</p>
 <ul>
-<li>$\tau = 0$ 时，softmax 给每个位置的权重都是 $1/M$，括号里等于 1，公式回到 E1 的权重更新。</li>
+<li>$\tau = 0$ 时，softmax 给每个位置的权重都是 $1/M$，括号里等于 1，公式回到 F1 的权重更新。</li>
 <li>$\tau$ 大时，权重集中在少数几个和当前输入最像的位置上，相当于回忆文本里最相似的那几个时刻。</li>
 </ul>
-<p>在解释器里，这是像 E1 那样用一组带微小扰动的 softmax 注意力头去读追加的位置。要说明的是：$\tau > 0$ 时它不再是一次能合并进矩阵的权重更新，追加的位置必须留在 prompt 里，占用随文本长度增长。</p>
-<p>结果（设置同 E6；两个种子的平均，括号里是两个种子；未做任何事后校准）：</p>
+<p>在解释器里，这是像 F1 那样用一组带微小扰动的 softmax 注意力头去读追加的位置。要说明的是：$\tau > 0$ 时它不再是一次能合并进矩阵的权重更新，追加的位置必须留在 prompt 里，占用随文本长度增长。</p>
+<p>结果（设置同 F6；两个种子的平均，括号里是两个种子；未做任何事后校准）：</p>
 <table class="small">
 <thead><tr><th>做法</th><th>拟合的标量</th><th>每个权重的状态</th><th>$\rho$</th></tr></thead>
 <tbody>
 <tr><td>dynamic evaluation，按层拟合，两个输出矩阵</td><td class="num">64</td><td class="num">8,000 万</td><td class="num">28.7%（28.7 / 28.6）</td></tr>
 <tr><td>dynamic evaluation，按层拟合，全部权重</td><td class="num">200</td><td class="num">3.06 亿</td><td class="num">32.1%（32.0 / 32.1）</td></tr>
-<tr><td>规则 (e)，全部标量（E6 的最后一行规则，一个种子）</td><td class="num">178</td><td class="num">0</td><td class="num">30.4%</td></tr>
-<tr><td>同上，多加 32 个温度（另有三处设置不同，见 E11）</td><td class="num">210</td><td class="num">0</td><td class="num">36.4%（36.3 / 36.6）</td></tr>
+<tr><td>规则 (e)，全部标量（F6 的最后一行规则，一个种子）</td><td class="num">178</td><td class="num">0</td><td class="num">30.4%</td></tr>
+<tr><td>同上，多加 32 个温度（另有三处设置不同，见 F11）</td><td class="num">210</td><td class="num">0</td><td class="num">36.4%（36.3 / 36.6）</td></tr>
 <tr><td>规则 (l)，较大的按 token 系数，只多加 32 个温度</td><td class="num">235</td><td class="num">0</td><td class="num">33.7%（33.7 / 33.7）</td></tr>
 <tr><td>规则 (s)，较大的按 token 系数，只多加 32 个温度</td><td class="num">203</td><td class="num">0</td><td class="num">28.8%（28.7 / 29.0）</td></tr>
 <tr><td>训练出来的更新网络（第二部分，加宽的那一个）</td><td class="num">4,900 万</td><td class="num">—</td><td class="num">36.4%</td></tr>
 </tbody></table>
 <p>读法：</p>
 <ul>
-<li>只加温度、其余不变，$\rho$ 提高 5 到 7 个百分点。三种误差信号来源下都是这样：(s) 从 22.1% 到 28.7%，(l) 从 28.4% 到 33.7%，(e) 从 30.0% 到 35.7%（这三对用的都是较大的按 token 系数，定义见 E11，各一到两个种子；所以 (e) 的这一对不是表里的那一对，表里的 (e) 用的是 E4 那个 49 个标量的系数）。</li>
+<li>只加温度、其余不变，$\rho$ 提高 5 到 7 个百分点。三种误差信号来源下都是这样：(s) 从 22.1% 到 28.7%，(l) 从 28.4% 到 33.7%，(e) 从 30.0% 到 35.7%（这三对用的都是较大的按 token 系数，定义见 F11，各一到两个种子；所以 (e) 的这一对不是表里的那一对，表里的 (e) 用的是 F4 那个 49 个标量的系数）。</li>
 <li>带温度的规则 (e) 是 36.4%，超过了最好的对照（按层拟合的 dynamic evaluation，32.1%）4.3 个百分点；两个种子之间只差 0.3 个百分点。只沿 MLP 反向传播的 (l) 是 33.7%，也超过了对照。</li>
 <li>它和 4,900 万参数的更新网络持平，而可学的只有 210 个标量。</li>
 <li>无关文本上的损失上升是 0.004 到 0.007，比对照（0.008 到 0.009）小。</li>
 <li>在不跨文档的样本上（64 个评估样本，文本和测试段来自同一篇文档）差距更大：44.8% 对 37.0%。</li>
 </ul>
 
-<h2>E9. 事先定下的标准，以及还在进行的实验</h2>
+<h2>F9. 事先定下的标准，以及还在进行的实验</h2>
 <p>在看到真实材料上的数字之前，先写下什么算成功：</p>
 <ul>
 <li>在至少两类真实材料上（一篇长论文、一个研究组更早的论文、一个 OCaml 仓库），用公开的 in-context LLM，读 16k 到 64k 个 token：规则要超过调好的 dynamic evaluation 和多轮微调，差距大于两个种子之间差别的两倍（规则的两个种子之差和对照的两个种子之差，取较大的一个；每类材料分别检查）；单独用和与检索合用都要成立。</li>
@@ -751,26 +881,26 @@ $$\Delta y(x) \;=\; \sum_{t=1}^{M} \Bigl( M \cdot \operatorname{softmax}_t\bigl(
 </ul>
 <p>正在进行：在 Qwen2.5 的真实材料上测（第四部分的设置）；把标量迁移到别的 in-context LLM；规则的几种扩展（更新更多的矩阵、多读几遍、用有限个槽压缩追加的位置、限制带温度读取时保留的位置个数）；把规则 (s) 做成解释器的层。</p>
 
-<h2>E10. 目前的不足</h2>
+<h2>F10. 目前的不足</h2>
 <ul>
-<li>E6、E7 的数字已经由审计对照记录核对过。</li>
-<li>E6、E7 的每一行只有一次拟合；E8 除注明的行外都是两个种子。</li>
-<li>E6 是单段 768 个 token，in-context LLM 是我们自己训练的。真实材料上的结果还没有。</li>
-<li>E8 的数字已经由审计对照两个种子的记录核对过。</li>
+<li>F6、F7 的数字已经由审计对照记录核对过。</li>
+<li>F6、F7 的每一行只有一次拟合；F8 除注明的行外都是两个种子。</li>
+<li>F6 是单段 768 个 token，in-context LLM 是我们自己训练的。真实材料上的结果还没有。</li>
+<li>F8 的数字已经由审计对照两个种子的记录核对过。</li>
 <li>带温度的读取让追加的位置必须留在 prompt 里。文本很长时要限制位置的个数，这个版本正在测。</li>
 </ul>
 
-<h2>E11. 复现所需的细节</h2>
+<h2>F11. 复现所需的细节</h2>
 <p>前面各节为了好读，省掉了一些实现上的细节。照着前面各节重做实验的人需要下面这些。每一条后面是它补充的那一节。</p>
 
-<h3>in-context LLM 的结构（E1、E2）</h3>
+<h3>in-context LLM 的结构（F1、F2）</h3>
 <ul>
 <li>这个 3.06 亿的 in-context LLM 在三处减去各分量的平均：embedding 加上位置 embedding 之后；每个 attention 的输出加到 residual stream 之前；每个 MLP 的输出加到 residual stream 之前。前向计算和 (l)、(e) 的反向传播都包含这一步。</li>
 <li>增量只加在两个输出矩阵的权重上（attention 的输出矩阵和 MLP 的输出矩阵），偏置不更新。</li>
 <li>(s) 里的最后一个 LayerNorm 带可学的增益和偏置，$\epsilon = 10^{-5}$；$U$ 是冻结的 in-context unembedding。</li>
 </ul>
 
-<h3>误差信号（E2）</h3>
+<h3>误差信号（F2）</h3>
 <ul>
 <li>$\delta_t$ 是这一段的损失之<b>和</b> $\sum_t \ell_t$ 的梯度，不是平均的梯度。这样 $\delta_t$ 和 $g_L(t)$ 在同一个尺度上。</li>
 <li>读第 $c$ 段时，(l) 和 (e) 的反向传播穿过的是 $W + \Delta P^{(c-1)}$，不是原来的 $W$。</li>
@@ -780,16 +910,16 @@ $$\tilde\delta_t \;=\; \bigl(1-\beta_{\ell,m}\bigr)\,\delta_t \;+\; \beta_{\ell,
 之后对 $\tilde\delta$ 重新算 $\mathrm{rms}$、相除、限幅，最后乘 $-(\eta_{\ell,m}/N)\,s_t$。</li>
 </ul>
 
-<h3>缩放（E3）</h3>
+<h3>缩放（F3）</h3>
 <ul>
 <li>对每个样本、每一段、每个矩阵各算一个数：
 $$\bar a^2 = \max\Bigl(\frac{1}{N d_{\text{in}}}\sum_{t,i} a_{t,i}^2,\; 10^{-8}\Bigr),$$
 $$\mathrm{rms}(\delta) = \max\Bigl(\sqrt{\frac{1}{N d_{\text{out}}}\sum_{t,j} \delta_{t,j}^2},\; 10^{-6}\Bigr).$$</li>
 <li>限幅的精确形式是 $\mathrm{cap}_c(z) = z / \sqrt{1 + \lVert z\rVert^2 / (c^2 + 10^{-12})}$。</li>
-<li>衰减 $(1-\gamma_{\ell,m})$ 乘在已有位置的 value 上，key 不变。对 E3 的线性读取，这和乘在 key 上没有区别；对 E8 带温度的读取有区别，因为那里要用 key 的方向。</li>
+<li>衰减 $(1-\gamma_{\ell,m})$ 乘在已有位置的 value 上，key 不变。对 F3 的线性读取，这和乘在 key 上没有区别；对 F8 带温度的读取有区别，因为那里要用 key 的方向。</li>
 </ul>
 
-<h3>标量的形式和初值（E4）</h3>
+<h3>标量的形式和初值（F4）</h3>
 <ul>
 <li>按 token 调节的系数 $s_t$ 是一个 4 → 8 → 1 的小网络（$32 + 8 + 8 + 1 = 49$ 个数），激活函数是 GELU（tanh 近似），输出是 $\min(\mathrm{softplus}(\cdot),\, 10)$。四个输入，记 $\ell_t$ 为这个 token 的损失，$H_t$ 为预测分布的熵：
 $$f_0 = \frac{\min(\ell_t, 15) - 3.5}{2.5},\qquad f_1 = \frac{\min(H_t, 15) - 3.5}{2.5},$$
@@ -799,10 +929,10 @@ $$f_3 = \mathrm{clip}\Bigl(\frac{\min(\ell_t,15) - \min(H_t,15)}{2.5},\; -4,\; 4
 <li>其余标量的参数化和初值：$\eta = \exp(\cdot)$，指数限制在 $[-12, 4]$，初值 0.08；$\gamma = \sigma(\cdot)$，初值 $\sigma(-3)$；$c = \exp(\cdot)$，指数限制在 $[-4, 5]$，初值 $e^{2}$；$\lambda = \exp(\cdot)$，指数限制在 $[-8, 4]$，初值 0.1；$\beta = \sigma(\cdot)$，初值 $\sigma(-3)$。一种标量关掉时取默认值，其中混合比例的默认值是 0。</li>
 <li>沿深度插值：对变换之后的值（$\eta$、$\gamma$、$c$、$\beta$、$\tau$ 本身）做线性插值，两端对齐（第一层对第一层，最后一层对最后一层）。</li>
 <li>拟合标量时的梯度是一阶的：每一段的 $a_t$、$\delta_t$、$g_L(t)$、损失和熵都当作常数。梯度经过“衰减再累加”的递推和测试段、无关文本的前向计算，不经过“前面写入的增量怎样改变后面各段的激活和误差信号”。</li>
-<li>拟合用的数据和设置：FineWeb 的 5 个训练分片；另一个分片留出 64 个样本，用来选对照的超参数。600 步，每步 32 个样本，Adam，学习率 0.015，前 40 步线性升温，之后余弦衰减到 0，梯度范数裁剪到 1.0（E8 是 2.0）。in-context LLM 用 bfloat16 计算，系数和缩放用 float32。</li>
+<li>拟合用的数据和设置：FineWeb 的 5 个训练分片；另一个分片留出 64 个样本，用来选对照的超参数。600 步，每步 32 个样本，Adam，学习率 0.015，前 40 步线性升温，之后余弦衰减到 0，梯度范数裁剪到 1.0（F8 是 2.0）。in-context LLM 用 bfloat16 计算，系数和缩放用 float32。</li>
 </ul>
 
-<h3>对照（E5）</h3>
+<h3>对照（F5）</h3>
 <ul>
 <li>dynamic evaluation 和规则用同样的 12 个小段，每段走一步，共 12 步。RMSProp 的 $\beta = 0.99$，$\epsilon = 10^{-5}$，带偏差修正；全局梯度范数裁剪到 1.0。每一步是
 $$p \;\leftarrow\; (1-\gamma)\,p + \gamma\,p_0 - \eta\,\frac{g}{\sqrt{v / (1-\beta^{\text{步数}})} + \epsilon},$$
@@ -812,110 +942,27 @@ $$p \;\leftarrow\; (1-\gamma)\,p + \gamma\,p_0 - \eta\,\frac{g}{\sqrt{v / (1-\be
 <li>这些标量同样用一阶梯度拟合（把每一步 RMSProp 的更新方向当作常数）：400 步，每步 16 个样本，Adam，学习率 0.03，前 30 步升温，之后余弦衰减，梯度裁剪 1.0。初值：$\gamma = 0.15$；$\eta = 3\times10^{-5}$（两个输出矩阵）或 $10^{-5}$（全部权重）。</li>
 </ul>
 
-<h3>16 个 token 的规则（E7）</h3>
-<p>E7 的规则有 121 个标量，$121 = 4 + 4 \times 16 + 4 + 49$。它不切小段：四步里的每一步都读完整的 768 个 token，被更新的是那 16 个 token 的三样东西（in-context embedding 的行、in-context unembedding 的行、偏置）。</p>
+<h3>16 个 token 的规则（F7）</h3>
+<p>F7 的规则有 121 个标量，$121 = 4 + 4 \times 16 + 4 + 49$。它不切小段：四步里的每一步都读完整的 768 个 token，被更新的是那 16 个 token 的三样东西（in-context embedding 的行、in-context unembedding 的行、偏置）。</p>
 <ul>
 <li><b>4 个初值标量。</b>两行的初值是往整张表的平均行收缩的结果，收缩的强度各一个标量；偏置的初值是平均偏置加上 $b_0 + b_1 \log(n + 1)$，其中 $n$ 是这个 token 在文本里作为预测目标出现的次数。</li>
 <li><b>每一步 16 个标量，共四步。</b>三样东西各有：步长 $\eta$，以及按出现次数缩放 $\eta / (n + b)^p$ 里的 $b$ 和 $p$（embedding 的行用这个 token 作为输入出现的次数，其余两样用它作为预测目标出现的次数）。两行各有：往平均行拉回的强度，限幅。另外三个：一个不用梯度的项，把 unembedding 的行拉向“该预测这个 token 的那些位置上最后的 residual stream 的平均”；两个交叉项，把一行的这一步更新按两行大小之比加到另一行上。</li>
 <li><b>4 个收尾标量。</b>两行各自相对平均行的偏离各乘一个系数；偏置再加 $b_0' + b_1' \log(n + 1)$，限制在 $[-12, 12]$。</li>
-<li><b>49 个标量的按 token 系数。</b>网络同 E4，输出限制在 $[0.05, 4]$。它作用在 unembedding 的行和偏置的梯度上，以及上面那个平均上；embedding 的行用的是不加权的精确梯度。</li>
+<li><b>49 个标量的按 token 系数。</b>网络同 F4，输出限制在 $[0.05, 4]$。它作用在 unembedding 的行和偏置的梯度上，以及上面那个平均上；embedding 的行用的是不加权的精确梯度。</li>
 <li>每一步前向计算用到的行增量当作常数（不对它求导）。拟合：600 步，每步 32 个样本，Adam，学习率 0.01，前 40 步升温，之后余弦衰减，梯度裁剪 1.0。</li>
-<li>E7 表里的 61%，评估样本上的两个参照是 3.318（没抹）和 4.283（抹掉后不补救）。被抹掉的 16 个 token 只按“在文本里出现至少两次”来选；如果还要求它们在测试段里出现，同一次拟合是 56.5%。</li>
+<li>F7 表里的 61%，评估样本上的两个参照是 3.318（没抹）和 4.283（抹掉后不补救）。被抹掉的 16 个 token 只按“在文本里出现至少两次”来选；如果还要求它们在测试段里出现，同一次拟合是 56.5%。</li>
 </ul>
 
-<h3>带温度的读取（E8）</h3>
+<h3>带温度的读取（F8）</h3>
 <ul>
 <li>“较大的按 token 系数”：把 4 → 8 → 1 的网络换成 6 → 8 → 2 的网络（74 个标量，多 25 个）。两个输出分别用于 attention 的输出矩阵和 MLP 的输出矩阵。多出的两个输入是：下一个 token 在它之前的文本里已经出现过几次，取 $\mathrm{clip}(\log(1 + \text{次数}) - 1,\; -4,\; 4)$；这个位置在文本里的相对位置，取 $2t/(T-1) - 1$。所以 $203 = 146 + 32 + 25$，$235 = 178 + 32 + 25$。</li>
 <li>$\tau_{\ell,m} = \min(\mathrm{softplus}(\cdot),\, 25)$，初值约 0.079，不是 0。归一化、内积、softmax 和求和都在 float32 下做。</li>
 <li>边读边写的过程中，读第 $c$ 段时也用带温度的读取，这时 $M = 64(c-1)$。读测试段时 $M = 767$。</li>
-<li>E8 的各行和 E6 相比，除了温度之外还有三处设置不同：按 token 系数的输出限制在 $[0.05, 8]$；衰减的初值是 $\sigma(-2.5)$，上限 0.95；拟合时梯度裁剪到 2.0。所以 E8 表里 178 个标量和 210 个标量这两行之间，不只差温度。严格只差温度的比较，是 E8 读法第一条里的那三对（两边都用 E8 的设置）。</li>
-</ul>
-
-<h2 id="e12">E12. 正文用的规则：带空位置的 cache（公开模型，真实材料）</h2>
-<p>这一节给出正文“让解释器边读边往自己的 prompt 里写”一节的精确设置。任务和样本的构造与第四部分相同，只有材料的长度略有不同：$H = 16{,}384$ 时材料 $O$ 是更早的 16,384 个 token，$H$ 更大时是 $H - 1{,}024$ 个（31,744 和 64,512）；下面仍按 $H$ 称呼各列（$H$ 是 16,384、32,768 或 65,536），窗口 $C$ 是紧接着的 768 个 token，测试段 $T$ 是之后的 256 个 token。报告的都是测试段上每个 token 的平均 loss。</p>
-
-<h3>规则</h3>
-<p>记 $x_t \in \mathbb{R}^d$ 为 in-context LLM 最后一层之后、最后一个归一化之前的 residual stream 在位置 $t$ 的值，$y_t$ 为位置 $t$ 之后真实的下一个 token。材料共有 $N$ 次“由前一个 token 预测后一个”。</p>
-<ol>
-<li><b>读材料。</b>材料按 768 个 token 一段读入（相邻两段共用一个 token，与 E3 相同）。规则不改动 in-context LLM 的任何计算，所以读的过程就是普通的前向计算。</li>
-<li><b>追加位置。</b>对材料的每个位置 $t$ 存一个 key 和一个 value：
-$$\hat k_t = \frac{x_t - \mu}{\lVert x_t - \mu \rVert}, \qquad \mu = \frac1N \sum_{t} x_t, \qquad \text{value} = y_t .$$
-$\mu$ 只用材料里的位置计算，不用窗口和测试段。</li>
-<li><b>读取。</b>只在测试段的 256 个位置上读取；读窗口 $C$ 的 768 个 token 时，in-context LLM 的计算不变。在测试段的一个位置上，当前状态是 $x$，记 $\hat q = (x - \mu)/\lVert x - \mu\rVert$。一个 attention head 对所有追加的位置和一个空位置做 softmax：
-$$\ell_t = \beta\,\langle \hat q, \hat k_t\rangle - \delta\,\frac{\text{age}_t}{1024}, \qquad \ell_{\text{空}} = \beta\, c + \log N,$$
-$$\alpha_t = \frac{e^{\ell_t}}{e^{\ell_{\text{空}}} + \sum_{j} e^{\ell_j}} ,$$
-其中 $\text{age}_t$ 是位置 $t$ 距材料末尾的 token 数。空位置的 value 是零。$\log N$ 使门槛不随材料变长而变松：$N$ 个位置都恰好在门槛上时，它们合起来和空位置权重相等。</li>
-<li><b>混合。</b>记 $p_{\text{LM}}$ 为 in-context LLM 自己的下一个 token 分布。输出是
-$$p(w) \;=\; \Bigl(1 - \lambda \sum_t \alpha_t\Bigr)\, p_{\text{LM}}(w) \;+\; \lambda \sum_{t:\; y_t = w} \alpha_t .$$
-没有 key 接近时 $\sum_t \alpha_t \approx 0$，输出就是 $p_{\text{LM}}$。</li>
-</ol>
-<p>四个标量是 $\beta$（集中程度）、$c$（门槛）、$\delta$（衰减）、$\lambda$（混入的系数）。每个追加的位置存 $d$ 个 bfloat16 数和一个 token 编号，是 in-context LLM 的 attention cache 里一个 token 占用的 0.146 倍（Qwen2.5-0.5B）或 0.107 倍（Qwen2.5-1.5B）。</p>
-
-<h3>四个标量怎样选</h3>
-<ul>
-<li>每类材料的文档分成互不重叠的三份：拟合用、选择用、测试用。带空位置的 cache 只用到选择用的那一份（8 到 12 份文档）和测试用的那一份（32 或 48 份）。</li>
-<li>在选择用的文档上、材料长度 $H = 16{,}384$ 时做网格搜索：$\beta \in \{2, 5, 8, 12, 16, 20, 25, 32, 45, 65\}$，$c \in \{-0.4, -0.2, 0, 0.1, \dots, 0.7\}$，$\lambda \in \{0.002, \dots, 0.95\}$（15 个值），$\delta \in \{0, 0.02, 0.10\}$。</li>
-<li>条件：在两种无关文本上（同类材料的另一份文档；一段普通的网页文本），loss 的上升都不超过 0.010。在满足条件的组合里取测试段 loss 最低的。</li>
-<li>选出的值：研究组论文 $(\beta, c, \delta, \lambda) = (45, 0.70, 0, 0.30)$；单篇论文 $(45, 0.70, 0, 0.50)$；代码 $(45, 0.70, 0, 0.95)$。同一组值原样用于更长的材料。</li>
-</ul>
-
-<h3>各种做法</h3>
-<ul>
-<li><b>dynamic evaluation</b>：第四部分的做法 (4)，全模型一个学习率和一个回拉强度，每 768 个 token 一步，同样的 0.010 条件。表注里“按层拟合步长”的那一种，每层每组参数各有学习率和回拉强度（Qwen2.5-0.5B 和 Coder-0.5B 上 244 个标量，Qwen2.5-1.5B 上 284 个），拟合后再在选择用的文档上重新定一个整体缩放。</li>
-<li><b>kNN-LM cache</b>：同样的 key 和 value，没有空位置。$p(w) = (1-\lambda)\,p_{\text{LM}}(w) + \lambda \sum_{t: y_t = w} \operatorname{softmax}_t(\ell_t)$，$\lambda$ 是固定的。在 0.010 的条件下，选出的 $\lambda$ 只有 0.01。</li>
-<li><b>规则的第一个版本</b>：value 不是 token，而是 residual stream 里的一个方向 $v_t = -c_{\text{cap}} \tanh\bigl(\tilde g_t / c_{\text{cap}}\bigr)$，其中 $g_t$ 是 loss 对 $x_t$ 的梯度（由预测分布直接算出，不做反向传播），$\tilde g_t$ 是把它缩放到均方根为 1。读取同上，但输出不是混合概率，而是把 $\sum_t \alpha_t\, a_t\, v_t$ 加到 $x$ 上再过最后的归一化和 unembedding；$a_t$ 是写入强度，含一个按 token 的系数和随 age 的衰减。它有 70 个标量（写入强度、衰减、限幅、$\beta$、$c$ 各 1 个，按 token 的系数 65 个），在拟合用的文档上用梯度下降拟合 70 到 80 步。每个位置存两个 $d$ 维向量。</li>
-<li><b>加在 logits 上</b>：key、value 和读取都与规则相同，但输出是把 $\gamma \sum_{t: y_t = w} \alpha_t$ 加到 token $w$ 的 logit 上，而不是混合概率。</li>
-<li><b>检索</b>：用 BM25 从材料里取 12 个各 128 token 的片段接在窗口前面，窗口本身不删减。“规则加检索”是在这个更长的输入上再用规则。</li>
-<li><b>直接读材料</b>：把材料接在窗口前面；超过模型窗口时只保留最后的 31,744 个 token。</li>
-</ul>
-
-<h3>结果</h3>
-<p>测试段上每个 token 的 loss。规则一行每类材料只用上面那一组值。</p>
-<table class="small">
-<thead><tr><th>做法</th><th class="num">研究组<br>1.6 万</th><th class="num">研究组<br>6.4 万</th><th class="num">单篇<br>1.6 万</th><th class="num">单篇<br>3.2 万</th><th class="num">代码<br>1.6 万</th><th class="num">代码<br>3.2 万</th></tr></thead>
-<tbody>
-<tr><td>不用窗口外的材料</td><td class="num">1.410</td><td class="num">1.410</td><td class="num">1.209</td><td class="num">1.209</td><td class="num">1.046</td><td class="num">1.046</td></tr>
-<tr><td>dynamic evaluation</td><td class="num">1.390</td><td class="num">1.338</td><td class="num">1.129</td><td class="num">1.126</td><td class="num">1.033</td><td class="num">1.012</td></tr>
-<tr><td>kNN-LM cache</td><td class="num">1.393</td><td class="num">1.357</td><td class="num">1.181</td><td class="num">1.173</td><td class="num">1.034</td><td class="num">1.006</td></tr>
-<tr><td>规则的第一个版本</td><td class="num">1.371</td><td class="num">1.352</td><td class="num">1.173</td><td class="num">1.173</td><td class="num">1.027</td><td class="num">1.001</td></tr>
-<tr><td>加在 logits 上</td><td class="num">1.373</td><td class="num">1.272</td><td class="num">1.183</td><td class="num">1.183</td><td class="num">1.043</td><td class="num">0.993</td></tr>
-<tr><td><b>规则</b></td><td class="num">1.359</td><td class="num">1.243</td><td class="num">1.134</td><td class="num">1.116</td><td class="num">1.022</td><td class="num">0.948</td></tr>
-<tr><td>检索</td><td class="num">1.322</td><td class="num">1.180</td><td class="num">1.124</td><td class="num">1.111</td><td class="num">0.994</td><td class="num">0.925</td></tr>
-<tr><td><b>规则加检索</b></td><td class="num">1.323</td><td class="num">1.144</td><td class="num">1.091</td><td class="num">1.064</td><td class="num">0.993</td><td class="num">0.903</td></tr>
-<tr><td>直接读材料</td><td class="num">1.309</td><td class="num">1.164</td><td class="num">1.014</td><td class="num">0.973</td><td class="num">0.950</td><td class="num">0.835</td></tr>
-</tbody></table>
-<p>同样这些做法在无关文本上 loss 的上升（两种无关文本里较大的一个，在测试文档上测）：</p>
-<table class="small">
-<thead><tr><th>做法</th><th class="num">研究组<br>1.6 万</th><th class="num">研究组<br>6.4 万</th><th class="num">单篇<br>1.6 万</th><th class="num">单篇<br>3.2 万</th><th class="num">代码<br>1.6 万</th><th class="num">代码<br>3.2 万</th></tr></thead>
-<tbody>
-<tr><td>dynamic evaluation</td><td class="num">0.004</td><td class="num">0.005</td><td class="num">0.013</td><td class="num">0.011</td><td class="num">0.022</td><td class="num">0.019</td></tr>
-<tr><td>kNN-LM cache</td><td class="num">0.005</td><td class="num">0.006</td><td class="num">0.007</td><td class="num">0.006</td><td class="num">0.008</td><td class="num">0.008</td></tr>
-<tr><td>规则的第一个版本</td><td class="num">0.000</td><td class="num">0.000</td><td class="num">0.004</td><td class="num">0.002</td><td class="num">0.002</td><td class="num">0.001</td></tr>
-<tr><td>加在 logits 上</td><td class="num">0.003</td><td class="num">0.005</td><td class="num">0.001</td><td class="num">0.001</td><td class="num">0.009</td><td class="num">0.009</td></tr>
-<tr><td><b>规则</b></td><td class="num">0.002</td><td class="num">0.002</td><td class="num">0.007</td><td class="num">0.005</td><td class="num">0.004</td><td class="num">0.004</td></tr>
-</tbody></table>
-<p>读法见正文。补充三点：</p>
-<ul>
-<li>dynamic evaluation 是在选择用的文档上满足 0.010 条件的；在测试文档上，它在单篇论文和代码上超出了这个条件。</li>
-<li>规则的第一个版本是两次拟合的平均。它在选择用的文档上重新定写入强度的整体缩放之后，6.4 万 token 的研究组论文上是 1.304。</li>
-<li>跨模型：把单篇论文上为 Qwen2.5-0.5B 选的 $(45, 0.70, 0, 0.50)$ 原样用到 Qwen2.5-1.5B 和研究组论文上，是 1.358（1.6 万）和 1.218（6.4 万），无关文本上的上升是 0.005。用到 Qwen2.5-Coder-0.5B 和代码上，是 1.023 和 0.962。</li>
-</ul>
-
-<h3>做成解释器的层</h3>
-<p>规则的四步都做成了 outer layer（构造见代码仓库的 <code>lil/build_logit_cache.py</code>）。对 3.06 亿参数的 in-context LLM（16 层），解释器共 113 层：运行 in-context LLM 的 98 层里，最后一层换成“最后的归一化加一个算 $p_{\text{LM}}$ 的 softmax head”，共 99 层；之后 4 层把 key 减去 $\mu$ 并归一化，1 层是带空位置的读取 head，2 层做概率的混合，7 层取对数（按词表分块）。层数不随材料长度变化。</p>
-<p>核对：材料 128 个 token（两段各 64），之后 256 个 token，四个标量取 $(25, 0.15, 0.05, 0.70)$。与直接实现相比，256 个下一个 token 全部一致，概率最多相差 $4.6\times10^{-9}$，loss 相差 $6.7\times10^{-10}$。同样这 113 层不做改动，在另一个随机初始化的 3.06 亿 in-context LLM 上也全部一致，概率最多相差 $2.9\times10^{-10}$。规则的第一个版本做成了 382 层，同样的核对下 logits 最多相差 $2.2\times10^{-7}$。</p>
-
-<h3>不足</h3>
-<ul>
-<li>表里的数字来自在 Qwen2.5 上对规则的直接实现；outer layer 的核对是在我们自己的 3.06 亿 in-context LLM 上、用 128 个 token 的材料做的，核对用的四个标量也不是表里选出的那几组。</li>
-<li>四个标量在 8 到 12 份文档上选；每一列是一份 32 或 48 份测试文档的样本，没有换样本重复。</li>
-<li>单独的检索在每一列都好于单独的规则。</li>
-<li>规则对材料里出现过的 token 有帮助，对没出现过的有损害：在最长的材料上，前一类的 loss 下降 0.11 到 0.18，后一类上升 0.04 到 0.14。</li>
+<li>F8 的各行和 F6 相比，除了温度之外还有三处设置不同：按 token 系数的输出限制在 $[0.05, 8]$；衰减的初值是 $\sigma(-2.5)$，上限 0.95；拟合时梯度裁剪到 2.0。所以 F8 表里 178 个标量和 210 个标量这两行之间，不只差温度。严格只差温度的比较，是 F8 读法第一条里的那三对（两边都用 F8 的设置）。</li>
 </ul>
 
 
-
-<div class="part" id="appendix"><span>附录</span>outer embedding 是怎么实现的</div>
+<div class="part" id="appendix"><span>附录二</span>outer embedding 是怎么实现的</div>
 <p>这个附录和上面的实验无关，是为了说清楚一个容易混淆的地方：outer LLM 自己的 embedding 做什么，in-context embedding 又在哪里。</p>
 
 <h3>outer LLM 的输入向量分成几段</h3>
