@@ -1890,6 +1890,986 @@ Finally, I combine the results from the units and tens places to get the final a
   loadTree();
 })();
 </script><figcaption><span lang="en">A replay of recorded runs. Through the interpreter each physics step took 0.41 seconds on one H100, about 8 times slower than the simulated time, so the replay runs faster than the computation did. The interpreter has 38 layers and width 2,025; each policy takes 6,990 prompt positions; the largest difference from the logits of the policy run directly is 5.9×10<sup>-11</sup>.</span><span lang="zh">这是运行记录的回放。通过解释器，每个物理步在一张 H100 上用了 0.41 秒，大约是模拟时间的 8 倍，所以回放比当时的计算快。解释器有 38 层，宽 2,025；每个策略占 6,990 个 prompt 位置；与直接运行策略相比，logits 的最大差是 5.9×10<sup>-11</sup>。</span></figcaption></figure>
+<h3 id="i-chess"><span lang="en">Playing chess against the interpreter, in this page</span><span lang="zh">在这个页面里和解释器下棋</span></h3><p lang="en">A chess model writes a game in move notation, as text, one character at a time, so the interpreter runs it like any language model. The models below are small enough for the interpreter itself to run in your browser. Play a move, and the interpreter writes its reply.</p><p lang="zh">国际象棋模型把一盘棋写成棋谱文本，一次写一个字符，所以解释器能像运行其他语言模型一样运行它。下面这几个模型足够小，解释器本身可以直接在你的浏览器里运行。你走一步，解释器就写出回应。</p><figure id="fig-chess"><div class="fig-title"><h4><span lang="en">Playing chess in the browser through the interpreter</span><span lang="zh">在浏览器里通过解释器下国际象棋</span></h4></div><style>
+#chs {
+  border: 1.5px solid var(--ink); border-radius: 14px; background: #ffffff;
+  overflow: hidden; font-family: var(--sans); color: var(--ink);
+}
+#chs * { box-sizing: border-box; }
+#chs .cw-top { padding: 14px 18px 8px; background: #ffffff; }
+#chs .cw-interp {
+  border: 1.8px solid var(--ink); border-radius: 10px; padding: 10px 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap;
+  background: #ffffff;
+}
+#chs .cw-in-l { display: flex; flex-direction: column; gap: 2px; }
+#chs .cw-in-l b { font-size: 16px; letter-spacing: -0.01em; color: var(--ink); }
+#chs .cw-in-l span { font-size: 12px; color: var(--muted); }
+#chs .cw-models {
+  display: inline-flex; gap: 4px; background: var(--panel); padding: 3px; border-radius: 8px; flex-wrap: wrap;
+}
+#chs .cw-mbtn {
+  font: 600 12px/1 var(--sans); color: var(--muted); background: transparent; border: 0;
+  padding: 7px 11px; border-radius: 6px; cursor: pointer; transition: background .15s, color .15s;
+  white-space: nowrap;
+}
+#chs .cw-mbtn:hover { color: var(--ink); }
+#chs .cw-mbtn[aria-pressed="true"] { background: var(--O); color: #ffffff; }
+#chs .cw-mbtn.teal[aria-pressed="true"] { background: var(--peer); color: #ffffff; }
+#chs .cw-mbtn.dl {
+  background: #ffffff; color: var(--ink); border: 1px solid var(--rule-2);
+}
+#chs .cw-mbtn.dl:hover { border-color: var(--ink); }
+#chs .cw-mbtn:disabled { opacity: .55; cursor: wait; }
+#chs .cw-mbtn:focus-visible, #chs .cw-chip:focus-visible {
+  outline: 2px solid var(--O); outline-offset: 2px;
+}
+
+#chs .cw-arrows {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 64px 0;
+  font-size: 12px; font-weight: 600; flex-wrap: wrap;
+}
+#chs .cw-up { color: var(--muted); font-weight: 500; }
+#chs .cw-dn { color: var(--O); transition: color .15s; }
+#chs .cw-dn.teal { color: var(--peer); }
+#chs .cw-dn em { font-style: normal; font-family: var(--mono); font-weight: 500; opacity: .9; }
+
+#chs .cw-pbox {
+  margin: 0 18px 14px; border: 1.8px solid var(--ink); border-radius: 12px;
+  padding: 13px 14px 14px; background: #ffffff; position: relative;
+}
+#chs .cw-plab {
+  position: absolute; top: -10px; left: 14px; background: #ffffff; padding: 0 6px;
+  font-size: 11.5px; font-weight: 700; color: var(--muted);
+}
+
+#chs .cw-band-slot { overflow: hidden; border-radius: 9px; }
+#chs .cw-band {
+  min-height: 50px; border-radius: 9px; padding: 7px 10px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  border: 1.8px solid var(--I);
+  background: repeating-linear-gradient(90deg, #fbf1e7 0 10px, #f7e6d4 10px 14px);
+  transition: transform .22s cubic-bezier(.22,.8,.32,1), border-color .15s;
+}
+#chs .cw-band.teal {
+  border-color: var(--peer); border-style: dashed;
+  background: repeating-linear-gradient(90deg, #e9f5f3 0 10px, #dcf0ec 10px 14px);
+}
+#chs .cw-band.swap-anim { transform: translateX(18px); opacity: .6; }
+#chs .cw-pill {
+  background: #ffffff; border: 1.2px solid var(--I); border-radius: 6px;
+  padding: 6px 10px; font-size: 13px; white-space: nowrap;
+}
+#chs .cw-pill span { color: var(--I); font-size: 12px; font-weight: 500; }
+#chs .cw-pos {
+  background: #ffffff; border: 1.2px solid var(--I); border-radius: 6px;
+  padding: 6px 9px; font: 500 12px/1 var(--mono); color: var(--I); white-space: nowrap;
+}
+#chs .cw-band.teal .cw-pill, #chs .cw-band.teal .cw-pos { border-color: var(--peer); }
+#chs .cw-band.teal .cw-pill span, #chs .cw-band.teal .cw-pos { color: var(--peer); }
+
+#chs .cw-grid {
+  margin-top: 12px; display: grid; grid-template-columns: minmax(300px, 374px) minmax(0, 1fr);
+  gap: 18px; align-items: start;
+}
+@media (max-width: 780px) {
+  #chs .cw-grid { grid-template-columns: 1fr; }
+  #chs .cw-arrows { padding: 6px 12px 0; }
+}
+#chs .cw-board-wrap svg { display: block; width: 100%; max-width: 374px; height: auto; user-select: none; }
+#chs .cw-sq-hit { cursor: pointer; }
+#chs .cw-presets {
+  display: flex; gap: 4px; margin-top: 10px; padding-left: 16px; flex-wrap: wrap; align-items: center;
+}
+#chs .cw-presets .cw-chip { padding: 5.5px 8px; font-size: 11px; }
+#chs .cw-pk { font-size: 11.5px; font-weight: 600; color: var(--muted); margin-right: 2px; }
+#chs .cw-chip {
+  font: 600 11.5px/1 var(--sans); padding: 6px 9px; border-radius: 7px;
+  border: 1.2px solid var(--rule-2); background: #ffffff; color: var(--text); cursor: pointer;
+  white-space: nowrap; transition: background .12s, border-color .12s, color .12s;
+}
+#chs .cw-chip:hover { border-color: var(--ink); color: var(--ink); }
+#chs .cw-chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #ffffff; }
+#chs .cw-chip.primary { background: var(--O); border-color: var(--O); color: #ffffff; }
+#chs .cw-chip:disabled { opacity: .42; cursor: default; }
+
+#chs .cw-k { font: 600 11.5px/1.2 var(--sans); color: var(--muted); margin-bottom: 7px; }
+#chs .cw-pgn {
+  font: 500 13px/1.65 var(--mono); background: var(--panel); border: 1px solid var(--rule);
+  border-radius: 8px; padding: 10px 12px; word-break: break-word; min-height: 64px; max-height: 116px;
+  overflow-y: auto;
+}
+#chs .cw-pgn .given { color: var(--muted); }
+#chs .cw-pgn .mv-rec {
+  background: #fff3e6; color: #9c4a12; border-bottom: 1.5px dotted #c8661a;
+  border-radius: 3px; padding: 0 3px;
+}
+#chs .cw-pgn .mv-rec sup { font-size: 9px; font-weight: 700; margin-left: 1px; }
+#chs .cw-pgn .new {
+  display: inline-block; font-weight: 700; color: var(--ink);
+  border: 1.6px solid var(--O); background: #eef4fc; border-radius: 5px; padding: 0 5px; margin-left: 3px;
+}
+#chs .cw-pgn .new.teal { border-color: var(--peer); background: #e9f5f3; }
+#chs .cw-pgn .new.bad { border-color: var(--err); background: #fdf2f2; color: var(--err); }
+#chs .cw-rec-note {
+  margin-top: 5px; font-size: 11px; color: #9c4a12;
+}
+
+#chs .cw-cand {
+  display: grid; grid-template-columns: 62px 1fr 48px; align-items: center; gap: 10px;
+  margin-bottom: 7px; font-size: 12.5px; padding: 2px 4px; border-radius: 5px;
+}
+#chs .cw-cand.clickable { cursor: pointer; }
+#chs .cw-cand.clickable:hover { background: var(--panel); }
+#chs .cw-cand code { font: 600 13px/1 var(--mono); color: var(--ink); }
+#chs .cw-cand.bad code { color: var(--err); }
+#chs .cw-cand-tr { height: 13px; background: var(--panel); border-radius: 3px; overflow: hidden; }
+#chs .cw-cand-tr i { display: block; height: 100%; background: #b8c6db; border-radius: 3px; transition: width .16s ease-out; }
+#chs .cw-cand.top .cw-cand-tr i { background: var(--O); }
+#chs .cw-cand.top.teal .cw-cand-tr i { background: var(--peer); }
+#chs .cw-cand.top.bad .cw-cand-tr i { background: var(--err); }
+#chs .cw-cand span {
+  text-align: right; font: 600 12px/1 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums;
+}
+#chs .cw-cand.top span { color: var(--ink); }
+
+#chs .cw-actions { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+#chs .cw-msg {
+  margin-top: 10px; padding: 9px 11px; border-radius: 8px;
+  background: #eef4fc; border-left: 3px solid var(--O);
+  font-size: 12px; line-height: 1.48; color: var(--text);
+}
+#chs .cw-msg.teal { background: #e9f5f3; border-left-color: var(--peer); }
+#chs .cw-msg.err { background: #fdf2f2; border-left-color: var(--err); }
+#chs .cw-msg code { font: 600 12px var(--mono); color: var(--err); }
+
+#chs .cw-foot {
+  background: var(--panel); border-top: 1px solid var(--rule); padding: 8px 18px;
+  font: 500 11px/1.45 var(--mono); color: var(--muted);
+}
+</style><script src="media/chess/chess_interp.js"></script>
+<div id="chs" class="cw-root">
+  <div class="cw-top">
+    <div class="cw-interp">
+      <div class="cw-in-l">
+        <b><span lang="en">the interpreter</span><span lang="zh">解释器</span></b>
+        <span data-role="interp-sub"></span>
+      </div>
+      <div class="cw-models" data-role="models" role="group" aria-label="Chess model selection"></div>
+    </div>
+    <div class="cw-arrows">
+      <span class="cw-up" data-role="up-lbl"></span>
+      <span class="cw-dn" data-role="dn-lbl"></span>
+    </div>
+  </div>
+
+  <div class="cw-pbox">
+    <div class="cw-plab">prompt</div>
+    <div class="cw-band-slot"><div class="cw-band" data-role="band"></div></div>
+
+    <div class="cw-grid">
+      <div>
+        <div class="cw-board-wrap" data-role="board"></div>
+        <div class="cw-presets" data-role="presets"></div>
+      </div>
+      <div>
+        <div class="cw-k"><span lang="en">raw ASCII PGN in the prompt (no board array)</span><span lang="zh">prompt 中的原始 ASCII PGN（无棋盘数组）</span></div>
+        <div class="cw-pgn" data-role="pgn"></div>
+        <div class="cw-rec-note" data-role="rec-note" style="display:none"></div>
+
+        <div class="cw-k" style="margin-top:14px"><span lang="en">probability of the whole move</span><span lang="zh">整步走法的概率</span></div>
+        <div data-role="cands"></div>
+
+        <div class="cw-actions" data-role="actions"></div>
+        <div class="cw-msg" data-role="msg"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cw-foot" data-role="foot"></div>
+</div>
+<script>
+(function () {
+  var uid = "chs";
+  var root = document.getElementById(uid);
+  if (!root) return;
+  var CFG = {"default_model": "lichess_6l", "engine_script": "media/chess/chess_interp.js", "meta": {"source": "adamkarvonen/chess_llms", "license": "MIT"}, "models": [{"id": "lichess_6l", "label": "Lichess 6L", "depth": 6, "outer_layers": 38, "outer_width": 2045, "params": 1316352, "params_short": "1.3M", "positions": 7386, "bits": 16, "download_mb": "2.6", "autoload": true, "color": "blue", "outer_err": 2.991473735391992e-11, "outer_err_plain": "3.0e-11", "outer_err_html": "3.0×10⁻¹¹", "js_err": 2.481e-11, "js_err_plain": "2.5e-11", "js_err_html": "2.5×10⁻¹¹", "fp64_legal": 20, "quant_legal": 20, "quant_match_fp64": 20, "quant_total": 20, "fp64_match": "20/20", "url": "media/chess/chess_6l_lichess.bin.gz", "fp64_legal_200": 198, "quant_legal_200": 198, "quant_match_fp64_200": 200, "quant_total_200": 200, "fp64_match_200": "200/200"}, {"id": "stockfish_8l", "label": "Stockfish 8L", "depth": 8, "outer_layers": 50, "outer_width": 7821, "params": 25714688, "params_short": "25.7M", "positions": 37346, "bits": 8, "download_mb": "22.9", "autoload": false, "color": "blue", "outer_err": 1.715472208729807e-11, "outer_err_plain": "1.7e-11", "outer_err_html": "1.7×10⁻¹¹", "js_err": 7.627e-12, "js_err_plain": "7.6e-12", "js_err_html": "7.6×10⁻¹²", "fp64_legal": 20, "quant_legal": 20, "quant_match_fp64": 20, "quant_total": 20, "fp64_match": "20/20", "url": "media/chess/chess_8l_stockfish.bin.gz"}, {"id": "lichess_8l", "label": "Lichess 8L", "depth": 8, "outer_layers": 50, "outer_width": 7821, "params": 25714688, "params_short": "25.7M", "positions": 37346, "bits": 8, "download_mb": "22.8", "autoload": false, "color": "teal", "outer_err": 2.283373490286067e-11, "outer_err_plain": "2.3e-11", "outer_err_html": "2.3×10⁻¹¹", "js_err": 2.214e-11, "js_err_plain": "2.2e-11", "js_err_html": "2.2×10⁻¹¹", "fp64_legal": 20, "quant_legal": 20, "quant_match_fp64": 19, "quant_total": 20, "fp64_match": "19/20", "url": "media/chess/chess_8l_lichess.bin.gz"}], "presets": [{"id": "new", "title_en": "New game", "title_zh": "新对局", "pgn": ";1.e4 e5 2.Nf3 Nc6"}, {"id": "opera", "title_en": "Opera Game", "title_zh": "歌剧院名局", "pgn": ";1.e4 e5 2.Nf3 d6 3.d4 Bg4 4.dxe5 Bxf3 5.Qxf3 dxe5 6.Bc4 Nf6 7.Qb3 Qe7 8.Nc3 c6 9.Bg5 b5 10.Nxb5 cxb5 11.Bxb5+ Nbd7 12.O-O-O Rd8 13.Rxd7 Rxd7 14.Rd1 Qe6 15.Bxd7+ Nxd7"}, {"id": "najdorf", "title_en": "Sicilian Najdorf", "title_zh": "西西里纳道夫", "pgn": ";1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 a6 6.Bg5 e6 7.f4"}, {"id": "fried_liver", "title_en": "Two Knights", "title_zh": "双马防御", "pgn": ";1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6 4.Ng5 d5 5.exd5 Na5 6.Bb5+ c6 7.dxc6 bxc6 8.Be2 h6 9.Nf3"}, {"id": "ruy_lopez", "title_en": "Ruy Lopez", "title_zh": "西班牙开局", "pgn": ";1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 d6 8.c3 O-O 9.h3 Na5 10.Bc2 c5 11.d4 Qc7"}]};
+  var isZh = function () { return document.documentElement.getAttribute('data-lang') === 'zh'; };
+  var L = function (en, zh) { return isZh() ? zh : en; };
+  var esc = function (s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  };
+  var fmtInt = function (n) { return Math.round(n).toLocaleString('en-US'); };
+  var FILES = 'abcdefgh';
+  var q = function (role) { return root.querySelector('[data-role="' + role + '"]'); };
+
+  // =========================================================================
+  // Complete client-side chess rules engine (board derived strictly from PGN)
+  // =========================================================================
+  function startState() {
+    var bd = [
+      ['bR','bN','bB','bQ','bK','bB','bN','bR'],
+      ['bP','bP','bP','bP','bP','bP','bP','bP'],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,null,null,null,null],
+      ['wP','wP','wP','wP','wP','wP','wP','wP'],
+      ['wR','wN','wB','wQ','wK','wB','wN','wR']
+    ];
+    return { bd: bd, turn: 'w', castle: 'KQkq', ep: null, fullmove: 1 };
+  }
+
+  function cloneState(st) {
+    return {
+      bd: st.bd.map(function (r) { return r.slice(); }),
+      turn: st.turn, castle: st.castle, ep: st.ep, fullmove: st.fullmove
+    };
+  }
+
+  function sqToRC(sq) { return [8 - parseInt(sq[1], 10), FILES.indexOf(sq[0])]; }
+  function rcToSq(r, c) { return FILES[c] + String(8 - r); }
+
+  function isAttacked(bd, tr, tc, byCol) {
+    var pDir = byCol === 'w' ? 1 : -1;
+    var pr = tr + pDir;
+    if (pr >= 0 && pr < 8) {
+      if (tc > 0 && bd[pr][tc - 1] === byCol + 'P') return true;
+      if (tc < 7 && bd[pr][tc + 1] === byCol + 'P') return true;
+    }
+    var kn = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+    for (var i = 0; i < 8; i++) {
+      var r = tr + kn[i][0], c = tc + kn[i][1];
+      if (r >= 0 && r < 8 && c >= 0 && c < 8 && bd[r][c] === byCol + 'N') return true;
+    }
+    for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) {
+      if (!dr && !dc) continue;
+      var r2 = tr + dr, c2 = tc + dc;
+      if (r2 >= 0 && r2 < 8 && c2 >= 0 && c2 < 8 && bd[r2][c2] === byCol + 'K') return true;
+    }
+    var diag = [[-1,-1],[-1,1],[1,-1],[1,1]], orth = [[-1,0],[1,0],[0,-1],[0,1]];
+    for (var d = 0; d < 4; d++) {
+      var r3 = tr + diag[d][0], c3 = tc + diag[d][1];
+      while (r3 >= 0 && r3 < 8 && c3 >= 0 && c3 < 8) {
+        var pc = bd[r3][c3];
+        if (pc) { if (pc === byCol + 'B' || pc === byCol + 'Q') return true; break; }
+        r3 += diag[d][0]; c3 += diag[d][1];
+      }
+      var r4 = tr + orth[d][0], c4 = tc + orth[d][1];
+      while (r4 >= 0 && r4 < 8 && c4 >= 0 && c4 < 8) {
+        var pc2 = bd[r4][c4];
+        if (pc2) { if (pc2 === byCol + 'R' || pc2 === byCol + 'Q') return true; break; }
+        r4 += orth[d][0]; c4 += orth[d][1];
+      }
+    }
+    return false;
+  }
+
+  function kingInCheck(bd, col) {
+    var opp = col === 'w' ? 'b' : 'w';
+    for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
+      if (bd[r][c] === col + 'K') return isAttacked(bd, r, c, opp);
+    }
+    return false;
+  }
+
+  function applyRaw(st, mv) {
+    var ns = cloneState(st);
+    var pc = ns.bd[mv.r0][mv.c0];
+    var col = pc[0], kind = pc[1];
+    ns.bd[mv.r0][mv.c0] = null;
+    if (mv.epCap) ns.bd[mv.r0][mv.c1] = null;
+    ns.bd[mv.r1][mv.c1] = mv.promo ? (col + mv.promo) : pc;
+    if (mv.castle === 'K') { ns.bd[mv.r0][5] = ns.bd[mv.r0][7]; ns.bd[mv.r0][7] = null; }
+    if (mv.castle === 'Q') { ns.bd[mv.r0][3] = ns.bd[mv.r0][0]; ns.bd[mv.r0][0] = null; }
+    var cas = ns.castle;
+    if (kind === 'K') cas = cas.replace(col === 'w' ? /[KQ]/g : /[kq]/g, '');
+    if (mv.r0 === 7 && mv.c0 === 7 || mv.r1 === 7 && mv.c1 === 7) cas = cas.replace('K', '');
+    if (mv.r0 === 7 && mv.c0 === 0 || mv.r1 === 7 && mv.c1 === 0) cas = cas.replace('Q', '');
+    if (mv.r0 === 0 && mv.c0 === 7 || mv.r1 === 0 && mv.c1 === 7) cas = cas.replace('k', '');
+    if (mv.r0 === 0 && mv.c0 === 0 || mv.r1 === 0 && mv.c1 === 0) cas = cas.replace('q', '');
+    ns.castle = cas;
+    ns.ep = (kind === 'P' && Math.abs(mv.r1 - mv.r0) === 2) ? rcToSq((mv.r0 + mv.r1) / 2, mv.c0) : null;
+    ns.turn = col === 'w' ? 'b' : 'w';
+    if (col === 'b') ns.fullmove += 1;
+    return ns;
+  }
+
+  function pseudoLegalFrom(st, r0, c0) {
+    var pc = st.bd[r0][c0];
+    if (!pc || pc[0] !== st.turn) return [];
+    var col = pc[0], opp = col === 'w' ? 'b' : 'w', kind = pc[1], out = [];
+    function add(r1, c1, extra) {
+      if (r1 < 0 || r1 >= 8 || c1 < 0 || c1 >= 8) return;
+      var tgt = st.bd[r1][c1];
+      if (tgt && tgt[0] === col) return;
+      var m = Object.assign({ r0: r0, c0: c0, r1: r1, c1: c1, kind: kind, cap: !!tgt, promo: '', castle: '', epCap: false }, extra || {});
+      out.push(m);
+    }
+    if (kind === 'P') {
+      var dir = col === 'w' ? -1 : 1, startR = col === 'w' ? 6 : 1, promR = col === 'w' ? 0 : 7;
+      if (r0 + dir >= 0 && r0 + dir < 8 && !st.bd[r0 + dir][c0]) {
+        if (r0 + dir === promR) ['Q','R','B','N'].forEach(function (pr) { add(r0 + dir, c0, { promo: pr }); });
+        else {
+          add(r0 + dir, c0);
+          if (r0 === startR && !st.bd[r0 + 2 * dir][c0]) add(r0 + 2 * dir, c0);
+        }
+      }
+      [-1, 1].forEach(function (dc) {
+        var rr = r0 + dir, cc = c0 + dc;
+        if (rr < 0 || rr >= 8 || cc < 0 || cc >= 8) return;
+        var tgt = st.bd[rr][cc];
+        var isEp = !tgt && st.ep && rcToSq(rr, cc) === st.ep;
+        if ((tgt && tgt[0] === opp) || isEp) {
+          if (rr === promR) ['Q','R','B','N'].forEach(function (pr) { add(rr, cc, { cap: true, promo: pr }); });
+          else add(rr, cc, { cap: true, epCap: isEp });
+        }
+      });
+    } else if (kind === 'N') {
+      [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(function (d) { add(r0 + d[0], c0 + d[1]); });
+    } else if (kind === 'K') {
+      for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) if (dr || dc) add(r0 + dr, c0 + dc);
+      var kr = col === 'w' ? 7 : 0;
+      if (r0 === kr && c0 === 4 && !isAttacked(st.bd, kr, 4, opp)) {
+        if (st.castle.indexOf(col === 'w' ? 'K' : 'k') >= 0 && !st.bd[kr][5] && !st.bd[kr][6] && !isAttacked(st.bd, kr, 5, opp) && !isAttacked(st.bd, kr, 6, opp)) add(kr, 6, { castle: 'K' });
+        if (st.castle.indexOf(col === 'w' ? 'Q' : 'q') >= 0 && !st.bd[kr][3] && !st.bd[kr][2] && !st.bd[kr][1] && !isAttacked(st.bd, kr, 3, opp) && !isAttacked(st.bd, kr, 2, opp)) add(kr, 2, { castle: 'Q' });
+      }
+    } else {
+      var dirs = [];
+      if (kind === 'B' || kind === 'Q') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+      if (kind === 'R' || kind === 'Q') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+      dirs.forEach(function (d) {
+        var r = r0 + d[0], c = c0 + d[1];
+        while (r >= 0 && r < 8 && c >= 0 && c < 8) {
+          var tgt = st.bd[r][c];
+          if (!tgt) add(r, c);
+          else { if (tgt[0] === opp) add(r, c, { cap: true }); break; }
+          r += d[0]; c += d[1];
+        }
+      });
+    }
+    return out;
+  }
+
+  function allLegalMoves(st, withCheckSuffix) {
+    var list = [];
+    for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
+      if (st.bd[r][c] && st.bd[r][c][0] === st.turn) {
+        pseudoLegalFrom(st, r, c).forEach(function (m) {
+          var ns = applyRaw(st, m);
+          if (!kingInCheck(ns.bd, st.turn)) {
+            m.from = rcToSq(m.r0, m.c0);
+            m.to = rcToSq(m.r1, m.c1);
+            m.uci = m.from + m.to + (m.promo ? m.promo.toLowerCase() : '');
+            m.next = ns;
+            list.push(m);
+          }
+        });
+      }
+    }
+    // Compute exact SAN (including disambiguation and +/#)
+    list.forEach(function (m) {
+      var san;
+      if (m.castle === 'K') san = 'O-O';
+      else if (m.castle === 'Q') san = 'O-O-O';
+      else if (m.kind === 'P') {
+        san = (m.cap ? (FILES[m.c0] + 'x') : '') + m.to + (m.promo ? ('=' + m.promo) : '');
+      } else {
+        var ambig = list.filter(function (o) { return o !== m && o.kind === m.kind && o.r1 === m.r1 && o.c1 === m.c1; });
+        var dis = '';
+        if (ambig.length) {
+          var sameFile = ambig.some(function (o) { return o.c0 === m.c0; });
+          var sameRank = ambig.some(function (o) { return o.r0 === m.r0; });
+          if (!sameFile) dis = FILES[m.c0];
+          else if (!sameRank) dis = String(8 - m.r0);
+          else dis = m.from;
+        }
+        san = m.kind + dis + (m.cap ? 'x' : '') + m.to;
+      }
+      if (withCheckSuffix && kingInCheck(m.next.bd, m.next.turn)) {
+        var hasReply = false;
+        for (var r2 = 0; r2 < 8 && !hasReply; r2++) for (var c2 = 0; c2 < 8 && !hasReply; c2++) {
+          if (m.next.bd[r2][c2] && m.next.bd[r2][c2][0] === m.next.turn) {
+            var p2 = pseudoLegalFrom(m.next, r2, c2);
+            for (var k = 0; k < p2.length; k++) {
+              if (!kingInCheck(applyRaw(m.next, p2[k]).bd, m.next.turn)) { hasReply = true; break; }
+            }
+          }
+        }
+        san += hasReply ? '+' : '#';
+      }
+      m.san = san;
+    });
+    return list;
+  }
+
+  function normSan(s) { return String(s || '').trim().replace(/[+#?!]+$/g, ''); }
+
+  function parseMoveListFromPgn(pgnStr) {
+    var cleaned = String(pgnStr || '').replace(/^;/, '').replace(/\d+\.+/g, ' ').trim();
+    if (!cleaned) return [];
+    return cleaned.split(/\s+/).filter(Boolean);
+  }
+
+  function buildPgnString(moves) {
+    var parts = [];
+    for (var i = 0; i < moves.length; i++) {
+      if (i % 2 === 0) parts.push(String(Math.floor(i / 2) + 1) + '.' + moves[i].san);
+      else parts.push(moves[i].san);
+    }
+    var nextNum = moves.length % 2 === 0 ? (String(Math.floor(moves.length / 2) + 1) + '.') : '';
+    return ';' + (parts.length ? (parts.join(' ') + (nextNum ? (' ' + nextNum) : ' ')) : '1.');
+  }
+
+  function replayPgn(moves) {
+    var st = startState();
+    var lastUci = '';
+    for (var i = 0; i < moves.length; i++) {
+      var legal = allLegalMoves(st, true);
+      var target = normSan(moves[i].san);
+      var hit = legal.find(function (m) { return normSan(m.san) === target || m.uci === moves[i].uci; });
+      if (!hit) break;
+      st = hit.next;
+      lastUci = hit.uci;
+      moves[i].uci = hit.uci;
+      moves[i].san = hit.san;
+    }
+    return { st: st, lastUci: lastUci, legal: allLegalMoves(st, true) };
+  }
+
+  // =========================================================================
+  // Clean geometric Staunton SVG piece glyphs
+  // =========================================================================
+  function piecePath(code) {
+    var isW = code[0] === 'w', k = code[1];
+    var f = isW ? '#ffffff' : '#18202c', s = '#10151c', d = isW ? '#10151c' : '#d4dce8', sw = '1.7';
+    if (k === 'P') return '<circle cx="22.5" cy="13.5" r="4.5" fill="'+f+'" stroke="'+s+'" stroke-width="'+sw+'"/><path d="M16 36 C16 28 19 25 22.5 25 C26 25 29 28 29 36 Z" fill="'+f+'" stroke="'+s+'" stroke-width="'+sw+'" stroke-linejoin="round"/><path d="M17.5 21.5 H27.5 L26 25 H19 Z" fill="'+f+'" stroke="'+s+'" stroke-width="'+sw+'" stroke-linejoin="round"/><rect x="12.5" y="35.5" width="20" height="3.5" rx="1.5" fill="'+f+'" stroke="'+s+'" stroke-width="'+sw+'"/>';
+    if (k === 'R') return '<path d="M12 10 H16 V13.5 H20 V10 H25 V13.5 H29 V10 H33 V17 L30 20 V32 L33 35.5 V39 H12 V35.5 L15 32 V20 L12 17 Z" fill="'+f+'" stroke="'+s+'" stroke-width="'+sw+'" stroke-linejoin="round"/><line x1="15" y1="20" x2="30" y2="20" stroke="'+d+'" stroke-width="1.2"/><line x1="15" y1="32" x2="30" y2="32" stroke="'+d+'" stroke-width="1.2"/>';
+    if (k === 'N') return '<path d="M13 38.5 H33 V35 L29.5 31.5 C31 24.5 31.5 16.5 26 11.5 L24 8.5 L21.5 11.5 C16.5 12.5 13 17.5 12 22.5 L15 24 L19 21.5 C19.5 25.5 16 29.5 13 34.5 Z" fill="'+f+'" stroke="'+s+'" stroke-width="'+sw+'" stroke-linejoin="round"/><circle cx="19.5" cy="16.2" r="1.4" fill="'+d+'"/><line x1="13.5" y1="35" x2="32.5" y2="35" stroke="'+d+'" stroke-width="1.2"/>';
+    if (k === 'B') return '<circle cx="22.5" cy="8.5" r="2.4" fill="'+f+'" stroke="'+s+'" stroke-width="'+sw+'"/><path d="M22.5 11.5 C16 15.5 15 23 17 29.5 L14 35.5 V39 H31 V35.5 L28 29.5 C30 23 29 15.5 22.5 11.5 Z" fill="'+f+'" stroke="'+s+'" stroke-width="'+sw+'" stroke-linejoin="round"/><path d="M22.5 16.5 V23.5 M19 20 H26" stroke="'+d+'" stroke-width="1.5" stroke-linecap="round"/><line x1="16.5" y1="31" x2="28.5" y2="31" stroke="'+d+'" stroke-width="1.2"/>';
+    if (k === 'Q') return '<path d="M9 15 L15.5 27 L17.5 13 L22.5 26 L27.5 13 L29.5 27 L36 15 L32 35.5 V39 H13 V35.5 Z" fill="'+f+'" stroke="'+s+'" stroke-width="'+sw+'" stroke-linejoin="round"/><circle cx="9" cy="13.5" r="2.1" fill="'+f+'" stroke="'+s+'" stroke-width="1.4"/><circle cx="17.5" cy="11.5" r="2.1" fill="'+f+'" stroke="'+s+'" stroke-width="1.4"/><circle cx="27.5" cy="11.5" r="2.1" fill="'+f+'" stroke="'+s+'" stroke-width="1.4"/><circle cx="36" cy="13.5" r="2.1" fill="'+f+'" stroke="'+s+'" stroke-width="1.4"/><line x1="13.5" y1="35" x2="31.5" y2="35" stroke="'+d+'" stroke-width="1.2"/>';
+    if (k === 'K') return '<path d="M22.5 6 V13 M19.5 9 H25.5" stroke="'+s+'" stroke-width="2" stroke-linecap="round"/><path d="M22.5 13.5 C16.5 14 11 18.5 12 25 C12.7 29.5 15 32.5 15 35.5 V39 H30 V35.5 C30 32.5 32.3 29.5 33 25 C34 18.5 28.5 14 22.5 13.5 Z" fill="'+f+'" stroke="'+s+'" stroke-width="'+sw+'" stroke-linejoin="round"/><line x1="15" y1="35" x2="30" y2="35" stroke="'+d+'" stroke-width="1.2"/><path d="M22.5 16 V31" stroke="'+d+'" stroke-width="1.2"/>';
+    return '';
+  }
+
+  // =========================================================================
+  // Widget state + live Web Worker bridge to ChessInterpAPI.ChessInterpEngine
+  // =========================================================================
+  var models = CFG.models || [];
+  var presets = CFG.presets || [{ id: 'new', title_en: 'New game', title_zh: '新对局', pgn: '' }];
+  var engine = null;
+  if (window.ChessInterpAPI && typeof window.ChessInterpAPI.ChessInterpEngine === 'function') {
+    engine = new window.ChessInterpAPI.ChessInterpEngine({ workerUrl: CFG.engine_script || null });
+  }
+
+  var state = {
+    presetIdx: 0,
+    modelId: (CFG.default_model) || (models[0] && models[0].id) || 'lichess_6l',
+    loadedModels: {},
+    loadingModelId: null,
+    loadPct: null,
+    computeProg: '',
+    moves: [],      // [{ san, uci, by: 'user'|'model'|'recovered'|'preset', illegalRaw? }]
+    selectedSq: null,
+    computing: false,
+    pred: null,     // { raw_chars, best_san, best_legal, next_legal, top_moves, ms }
+    errorMsg: null,
+    reqSeq: 0,
+    lastPrefixByModel: {},
+    lastReason: 'init'
+  };
+
+  function getModel(id) {
+    return models.find(function (m) { return m.id === id; }) || models[0];
+  }
+
+  function getEngine() {
+    return window[CFG.engine_global || 'LILChessEngine'] || engine;
+  }
+
+  function resolvePrediction(rawPred, legalMoves) {
+    var list = (rawPred && rawPred.top_moves) ? rawPred.top_moves.map(function (mv) { return Object.assign({}, mv); }) : [];
+    list.forEach(function (mv) {
+      var hit = legalMoves.find(function (lm) { return normSan(lm.san) === normSan(mv.san) || (mv.uci && lm.uci === mv.uci); });
+      mv.legal = (mv.legal !== undefined) ? !!mv.legal : !!hit;
+      if (hit) { mv.uci = hit.uci; mv.san = hit.san; }
+    });
+    var bestLegal = (rawPred && rawPred.best_legal !== undefined)
+      ? !!rawPred.best_legal
+      : !!(list[0] && list[0].legal);
+    var rawChars = (rawPred && (rawPred.raw_chars || rawPred.best_san)) || (list[0] ? list[0].san : '');
+    var bestProb = (rawPred && rawPred.best_prob !== undefined) ? rawPred.best_prob : (list[0] ? list[0].prob : 0);
+
+    // If raw greedy output is illegal, prepend it honestly at index 0 (no hidden filter)
+    if (!bestLegal && rawChars && (!list[0] || list[0].legal)) {
+      list.unshift({ san: rawChars, uci: '', prob: bestProb, legal: false });
+    }
+    var nextLegal = list.find(function (mv) { return mv.legal; }) || null;
+    var bestHit = bestLegal ? (list.find(function (mv) { return mv.legal && normSan(mv.san) === normSan(rawPred.best_san || rawChars); }) || list[0]) : null;
+
+    return {
+      raw_chars: rawChars,
+      best_san: bestHit ? bestHit.san : rawChars,
+      best_uci: bestHit ? (bestHit.uci || '') : '',
+      best_move: bestHit,
+      best_prob: bestProb,
+      best_legal: bestLegal,
+      next_legal: nextLegal,
+      top_moves: list,
+      ms: (rawPred && (rawPred.ms || rawPred.total_ms)) || 0
+    };
+  }
+
+  async function ensureModelLoaded(m) {
+    if (state.loadedModels[m.id]) return;
+    var eng = getEngine();
+    if (!eng || typeof eng.loadModel !== 'function') {
+      state.loadedModels[m.id] = true;
+      return;
+    }
+    state.loadingModelId = m.id;
+    state.loadPct = 0;
+    state.errorMsg = null;
+    render(false);
+    await eng.loadModel(m.id, new URL(m.url, document.baseURI).href, function (loaded, total) {
+      state.loadPct = total ? Math.min(100, Math.round((loaded / total) * 100)) : null;
+      render(false);
+    });
+    state.loadedModels[m.id] = true;
+    state.loadingModelId = null;
+    state.loadPct = null;
+  }
+
+  async function runInterpreter() {
+    var eng = getEngine();
+    var rep = replayPgn(state.moves);
+    if (!rep.legal.length) {
+      state.pred = null;
+      state.computing = false;
+      render(false);
+      return;
+    }
+    var pgnPrefix = buildPgnString(state.moves);
+    var mySeq = ++state.reqSeq;
+    state.computing = true;
+    state.computeProg = '';
+    state.errorMsg = null;
+    render(false);
+
+    try {
+      var raw = null;
+      var m = getModel(state.modelId);
+      var prevPgn = state.lastPrefixByModel[m.id] || '';
+      var commonLen = 0;
+      while (commonLen < prevPgn.length && commonLen < pgnPrefix.length && prevPgn[commonLen] === pgnPrefix[commonLen]) commonLen++;
+      var coldReread = (commonLen <= 2 && pgnPrefix.length > 25);
+      var runReason = state.lastReason;
+      if (eng && typeof eng.predict === 'function') {
+        await ensureModelLoaded(m);
+        if (mySeq !== state.reqSeq) return;
+        raw = await eng.predict(m.id, pgnPrefix, 5, function (doneC, totalC) {
+          if (mySeq !== state.reqSeq) return;
+          state.computeProg = totalC ? (' (' + doneC + '/' + totalC + ')') : '';
+          render(false);
+        });
+      } else if (CFG.fallback_predictions && CFG.fallback_predictions[state.modelId + '|' + pgnPrefix]) {
+        state.loadedModels[m.id] = true;
+        raw = CFG.fallback_predictions[state.modelId + '|' + pgnPrefix];
+      }
+      if (mySeq !== state.reqSeq) return;
+      state.pred = raw ? resolvePrediction(raw, rep.legal) : null;
+      if (state.pred) {
+        state.lastPrefixByModel[m.id] = pgnPrefix;
+        var engineCold = (raw && raw.was_cold_prefill !== undefined) ? !!raw.was_cold_prefill : coldReread;
+        state.pred.cold_reread = engineCold && (state.pred.ms >= 500 || pgnPrefix.length > 40);
+        state.pred.reason = runReason;
+        state.pred.new_chars = (raw && raw.prefill_chars !== undefined) ? raw.prefill_chars : (pgnPrefix.length - commonLen);
+      }
+    } catch (err) {
+      if (mySeq === state.reqSeq) {
+        state.errorMsg = String(err && err.message ? err.message : err);
+        state.pred = null;
+      }
+    } finally {
+      if (mySeq === state.reqSeq) {
+        state.computing = false;
+        state.loadingModelId = null;
+        state.computeProg = '';
+        render(false);
+      }
+    }
+  }
+
+  async function selectOrLoadModel(mid) {
+    if (mid === state.modelId && state.loadedModels[mid]) return;
+    var m = getModel(mid);
+    try {
+      await ensureModelLoaded(m);
+      state.modelId = mid;
+      state.selectedSq = null;
+      state.lastReason = 'swap';
+      render(true);
+      await runInterpreter();
+    } catch (err) {
+      state.loadingModelId = null;
+      state.loadPct = null;
+      state.errorMsg = String(err && err.message ? err.message : err);
+      render(false);
+    }
+  }
+
+  function loadPreset(idx) {
+    state.presetIdx = idx;
+    var pr = presets[idx];
+    if (pr.default_model && state.loadedModels[pr.default_model]) state.modelId = pr.default_model;
+    state.moves = parseMoveListFromPgn(pr.pgn).map(function (san) { return { san: san, by: 'preset' }; });
+    state.selectedSq = null;
+    state.pred = null;
+    state.lastReason = 'preset';
+    render(false);
+    runInterpreter();
+  }
+
+  function playUserMove(legalMove) {
+    state.moves.push({ san: legalMove.san, uci: legalMove.uci, by: 'user' });
+    state.selectedSq = null;
+    state.pred = null;
+    state.lastReason = 'move';
+    render(false);
+    runInterpreter();
+  }
+
+  function playModelOrRecoveredMove(mv, isRecovered) {
+    var rep = replayPgn(state.moves);
+    var hit = rep.legal.find(function (lm) { return lm.uci === mv.uci || normSan(lm.san) === normSan(mv.san); });
+    if (!hit) return;
+    state.moves.push({
+      san: hit.san,
+      uci: hit.uci,
+      by: isRecovered ? 'recovered' : 'model',
+      illegalRaw: isRecovered && state.pred ? state.pred.raw_chars : null
+    });
+    state.selectedSq = null;
+    state.pred = null;
+    state.lastReason = 'move';
+    render(false);
+    runInterpreter();
+  }
+
+  function renderBoard(rep, accent, isTeal) {
+    var sq = 44, pad = 16, W = pad + 8 * sq + 6, H = 8 * sq + pad + 6;
+    var lastSet = {};
+    if (rep.lastUci && rep.lastUci.length >= 4) {
+      lastSet[rep.lastUci.slice(0, 2)] = true;
+      lastSet[rep.lastUci.slice(2, 4)] = true;
+    }
+    var selTargets = {};
+    if (state.selectedSq) {
+      rep.legal.forEach(function (lm) {
+        if (lm.from === state.selectedSq && (!lm.promo || lm.promo === 'Q')) selTargets[lm.to] = lm;
+      });
+    }
+    var mkId = uid + '-arr-' + (isTeal ? 'teal' : 'blue');
+    var out = [
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Interactive chessboard">',
+      '<defs>',
+      '<marker id="' + mkId + '" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="' + accent + '"/></marker>',
+      '<marker id="' + uid + '-arr-sec" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="4.6" markerHeight="4.6" orient="auto"><path d="M0,1.2 L8.8,5 L0,8.8 z" fill="#88a9db"/></marker>',
+      '</defs>',
+      '<rect x="' + pad + '" y="2" width="' + (8 * sq) + '" height="' + (8 * sq) + '" rx="4" fill="none" stroke="#10151c" stroke-width="1.6"/>'
+    ];
+    for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
+      var x = pad + c * sq, y = 2 + r * sq, sqN = rcToSq(r, c);
+      out.push('<rect x="' + x + '" y="' + y + '" width="' + sq + '" height="' + sq + '" fill="' + (((r + c) % 2 === 0) ? '#f7f4ee' : '#dfd6c7') + '"/>');
+      if (lastSet[sqN]) out.push('<rect x="' + x + '" y="' + y + '" width="' + sq + '" height="' + sq + '" fill="#c8661a" fill-opacity=".18"/>');
+      if (state.selectedSq === sqN) out.push('<rect x="' + x + '" y="' + y + '" width="' + sq + '" height="' + sq + '" fill="' + accent + '" fill-opacity=".26"/>');
+    }
+    for (var r2 = 0; r2 < 8; r2++) out.push('<text x="11" y="' + (2 + r2 * sq + 26) + '" text-anchor="end" style="font:500 10.5px var(--mono);fill:#667080">' + (8 - r2) + '</text>');
+    for (var c2 = 0; c2 < 8; c2++) out.push('<text x="' + (pad + c2 * sq + sq / 2) + '" y="' + (2 + 8 * sq + 14) + '" text-anchor="middle" style="font:500 10.5px var(--mono);fill:#667080">' + FILES[c2] + '</text>');
+
+    function ctr(sqN) { var rc = sqToRC(sqN); return [pad + rc[1] * sq + sq / 2, 2 + rc[0] * sq + sq / 2]; }
+
+    for (var r3 = 0; r3 < 8; r3++) for (var c3 = 0; c3 < 8; c3++) {
+      var pc = rep.st.bd[r3][c3];
+      if (pc) {
+        var cc = [pad + c3 * sq + sq / 2, 2 + r3 * sq + sq / 2];
+        out.push('<g transform="translate(' + (cc[0] - 20.5).toFixed(1) + ',' + (cc[1] - 20.5).toFixed(1) + ') scale(0.91)">' + piecePath(pc) + '</g>');
+      }
+    }
+
+    // Draw candidate legal-move arrows when no piece is selected (secondary first, primary on top, no pill overlap)
+    if (!state.selectedSq && state.pred && state.pred.top_moves) {
+      var legalArrows = state.pred.top_moves.filter(function (mv) { return mv.legal && mv.uci && mv.uci.length >= 4; }).slice(0, 3);
+      var primarySan = state.pred.best_legal ? state.pred.best_san : (legalArrows[0] ? legalArrows[0].san : '');
+      var drawList = legalArrows.map(function (mv, idx) {
+        return { mv: mv, isTop: primarySan ? (mv.san === primarySan) : (idx === 0), idx: idx };
+      });
+      drawList.sort(function (a, b) { return (a.isTop ? 1 : 0) - (b.isTop ? 1 : 0); });
+      var placedBadges = [];
+      drawList.forEach(function (item) {
+        var mv = item.mv, isTop = item.isTop;
+        var p1 = ctr(mv.uci.slice(0, 2)), p2 = ctr(mv.uci.slice(2, 4));
+        var dx = p2[0] - p1[0], dy = p2[1] - p1[1], dist = Math.hypot(dx, dy) || 1;
+        var ux = dx / dist, uy = dy / dist;
+        var col = isTop ? accent : '#88a9db';
+        out.push('<line x1="' + (p1[0] + ux * 11).toFixed(1) + '" y1="' + (p1[1] + uy * 11).toFixed(1) + '" x2="' + (p2[0] - ux * 13).toFixed(1) + '" y2="' + (p2[1] - uy * 13).toFixed(1) + '" stroke="' + col + '" stroke-width="' + (isTop ? 4.4 : 2.6) + '" stroke-opacity="' + (isTop ? '.92' : '.72') + '" stroke-linecap="round" marker-end="url(#' + (isTop ? mkId : (uid + '-arr-sec')) + ')"/>');
+        var bx = Math.max(pad + 19, Math.min(pad + 8 * sq - 19, p2[0] + (ux >= 0 ? 13 : -13)));
+        var by = Math.max(12, Math.min(2 + 8 * sq - 10, p2[1] - 13));
+        var tries = [[0, 0], [0, 22], [-28, 0], [28, 0], [0, -20], [(p1[0] - p2[0]) * 0.45, (p1[1] - p2[1]) * 0.45]];
+        for (var ti = 0; ti < tries.length; ti++) {
+          var cx = Math.max(pad + 19, Math.min(pad + 8 * sq - 19, bx + tries[ti][0]));
+          var cy = Math.max(12, Math.min(2 + 8 * sq - 10, by + tries[ti][1]));
+          var hit = placedBadges.some(function (b) { return Math.abs(b[0] - cx) < 34 && Math.abs(b[1] - cy) < 17; });
+          if (!hit) { bx = cx; by = cy; break; }
+        }
+        placedBadges.push([bx, by]);
+        out.push('<rect x="' + (bx - 16).toFixed(1) + '" y="' + (by - 8).toFixed(1) + '" width="32" height="15" rx="4" fill="' + col + '" fill-opacity="' + (isTop ? '.95' : '.84') + '"/>');
+        out.push('<text x="' + bx.toFixed(1) + '" y="' + (by + 3).toFixed(1) + '" text-anchor="middle" style="font:600 9.5px var(--mono);fill:#ffffff">' + Math.round(mv.prob * 100) + '%</text>');
+      });
+    }
+
+    // Highlight every legal move of selected piece (all playable in live mode!)
+    Object.keys(selTargets).forEach(function (sqN) {
+      var p = ctr(sqN);
+      out.push('<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="7.5" fill="' + accent + '" fill-opacity=".86" stroke="#ffffff" stroke-width="1.8"/>');
+    });
+
+    for (var r4 = 0; r4 < 8; r4++) for (var c4 = 0; c4 < 8; c4++) {
+      var sqName = rcToSq(r4, c4);
+      out.push('<rect class="cw-sq-hit" data-sq="' + sqName + '" x="' + (pad + c4 * sq) + '" y="' + (2 + r4 * sq) + '" width="' + sq + '" height="' + sq + '" fill="transparent"/>');
+    }
+    out.push('</svg>');
+
+    var wrap = q('board');
+    wrap.innerHTML = out.join('');
+    wrap.querySelectorAll('.cw-sq-hit').forEach(function (el) {
+      el.addEventListener('click', function () {
+        if (state.computing) return;
+        var sqC = el.dataset.sq;
+        if (state.selectedSq && selTargets[sqC]) {
+          playUserMove(selTargets[sqC]);
+          return;
+        }
+        var rc = sqToRC(sqC);
+        var pc = rep.st.bd[rc[0]][rc[1]];
+        if (pc && pc[0] === rep.st.turn) {
+          state.selectedSq = (state.selectedSq === sqC) ? null : sqC;
+          render(false);
+        } else {
+          state.selectedSq = null;
+          render(false);
+        }
+      });
+    });
+  }
+
+  function render(animateSwap) {
+    var rep = replayPgn(state.moves);
+    var m = getModel(state.modelId);
+    var isTeal = m.color === 'teal';
+    var accent = isTeal ? '#0f766e' : '#1f5db8';
+
+    // Interpreter header subtitle & model buttons
+    var sameGroup = models.filter(function (x) { return x.outer_layers === m.outer_layers && state.loadedModels[x.id]; }).length > 1;
+    q('interp-sub').textContent = sameGroup
+      ? L('outer LLM · ' + m.outer_layers + ' GPT-2 layers · the same interpreter for both ' + m.depth + '-layer models',
+          'outer LLM · ' + m.outer_layers + ' 层 GPT-2 · 两个 ' + m.depth + ' 层模型共用同一个解释器')
+      : L('outer LLM · ' + m.outer_layers + ' GPT-2 layers · live float64 JS in browser',
+          'outer LLM · ' + m.outer_layers + ' 层 GPT-2 · 浏览器实时 float64 JS 运行');
+
+    q('models').innerHTML = models.map(function (item) {
+      var isLoaded = !!state.loadedModels[item.id];
+      var isLoading = state.loadingModelId === item.id;
+      var active = item.id === state.modelId;
+      var cls = 'cw-mbtn' + (item.color === 'teal' ? ' teal' : '') + (!isLoaded ? ' dl' : '');
+      var lbl = isLoading
+        ? L('Loading ' + item.label + ' (' + item.download_mb + ' MB)...', '正在加载 ' + item.label + '（' + item.download_mb + ' MB）...')
+        : (isLoaded
+            ? (item.label + ' (' + item.params_short + ')')
+            : L('Load ' + item.label + ' (' + item.download_mb + ' MB)', '加载 ' + item.label + '（' + item.download_mb + ' MB）'));
+      return '<button type="button" class="' + cls + '" data-mid="' + esc(item.id) + '" aria-pressed="' + (active ? 'true' : 'false') + '"' + (isLoading ? ' disabled' : '') + '>' + esc(lbl) + '</button>';
+    }).join('');
+    q('models').querySelectorAll('[data-mid]').forEach(function (b) {
+      b.addEventListener('click', function () { selectOrLoadModel(b.dataset.mid); });
+    });
+
+    var bits = m.bits || 8;
+    q('up-lbl').textContent = L(
+      '↑ input (' + bits + '-bit prompt weights + ASCII PGN)',
+      '↑ 输入（' + bits + ' 位量化 prompt 权重 + ASCII PGN）'
+    );
+
+    // Arrow status ("computing..." while running, exact timing + cold-reread explanation when done)
+    var dn = q('dn-lbl');
+    dn.className = 'cw-dn' + (isTeal ? ' teal' : '');
+    function fmtDur(ms) {
+      if (ms >= 1000) return L((ms / 1000).toFixed(1) + ' s', (ms / 1000).toFixed(1) + ' 秒');
+      return Math.round(ms) + ' ms';
+    }
+    if (state.loadingModelId) {
+      var lm = getModel(state.loadingModelId);
+      var lbits = (lm && lm.bits) || 8;
+      var pctS = state.loadPct !== null ? (' ' + state.loadPct + '%') : '';
+      dn.innerHTML = L('↓ loading ' + lbits + '-bit prompt weights · <em>fetching' + pctS + '...</em>', '↓ 正在加载 ' + lbits + ' 位 prompt 权重 · <em>下载中' + pctS + '...</em>');
+    } else if (state.computing) {
+      dn.innerHTML = L('↓ writes PGN characters · <em>computing' + state.computeProg + '...</em>', '↓ 写出 PGN 字符 · <em>计算中' + state.computeProg + '...</em>');
+    } else if (state.pred) {
+      var dur = fmtDur(state.pred.ms);
+      if (state.pred.cold_reread && state.pred.reason === 'swap') {
+        dn.innerHTML = L('↓ writes PGN characters · <em>' + dur + ', whole game re-read after the swap</em>',
+                         '↓ 写出 PGN 字符 · <em>' + dur + '，切换模型后重读整局</em>');
+      } else if (state.pred.cold_reread) {
+        dn.innerHTML = L('↓ writes PGN characters · <em>' + dur + ', whole game read</em>',
+                         '↓ 写出 PGN 字符 · <em>' + dur + '，重读整局</em>');
+      } else {
+        dn.innerHTML = L('↓ writes PGN characters · <em>' + dur + ' in browser</em>',
+                         '↓ 写出 PGN 字符 · <em>浏览器耗时 ' + dur + '</em>');
+      }
+    } else {
+      dn.innerHTML = L('↓ writes PGN characters', '↓ 写出 PGN 字符');
+    }
+
+    // Prompt weight band
+    var band = q('band');
+    band.className = 'cw-band' + (isTeal ? ' teal' : '') + (animateSwap ? ' swap-anim' : '');
+    band.innerHTML =
+      '<div class="cw-pill"><b>' + esc(m.label) + '</b> <span>· ' + esc(m.params_short) + ' ' + L('parameters · ' + bits + '-bit prompt', '参数 · ' + bits + ' 位 prompt') + ' (' + esc(m.download_mb) + ' MB) · MIT</span></div>' +
+      '<div class="cw-pos">' + fmtInt(m.positions) + ' ' + L('pos', '位置') + '</div>';
+    if (animateSwap) requestAnimationFrame(function () { band.classList.remove('swap-anim'); });
+
+    // Board + presets
+    renderBoard(rep, accent, isTeal);
+    q('presets').innerHTML = '<span class="cw-pk">' + L('Try:', '预设：') + '</span>' + presets.map(function (pr, idx) {
+      return '<button type="button" class="cw-chip" data-pr="' + idx + '" aria-pressed="' + (idx === state.presetIdx ? 'true' : 'false') + '">' +
+        esc(L(pr.title_en, pr.title_zh || pr.title_en)) + '</button>';
+    }).join('');
+    q('presets').querySelectorAll('[data-pr]').forEach(function (b) {
+      b.addEventListener('click', function () { loadPreset(parseInt(b.dataset.pr, 10)); });
+    });
+
+    // Raw ASCII PGN with explicit marking of any reader-recovered moves
+    var hasRecovered = false;
+    var pgnParts = [';'];
+    for (var i = 0; i < state.moves.length; i++) {
+      if (i % 2 === 0) pgnParts.push('<span class="given">' + (Math.floor(i / 2) + 1) + '.</span>');
+      var mv = state.moves[i];
+      if (mv.by === 'recovered') {
+        hasRecovered = true;
+        var tip = L('Chosen via next-legal-move button after illegal output ' + (mv.illegalRaw || ''),
+                    '模型写出非法走法 ' + (mv.illegalRaw || '') + ' 后由读者点击选取');
+        pgnParts.push('<span class="mv-rec" title="' + esc(tip) + '">' + esc(mv.san) + '<sup>*</sup></span> ');
+      } else {
+        pgnParts.push('<span class="given">' + esc(mv.san) + '</span> ');
+      }
+    }
+    if (state.moves.length % 2 === 0) pgnParts.push('<span class="given">' + (Math.floor(state.moves.length / 2) + 1) + '.</span>');
+    if (state.pred && state.pred.raw_chars) {
+      if (state.pred.best_legal) {
+        pgnParts.push('<span class="new' + (isTeal ? ' teal' : '') + '">' + esc(state.pred.best_san) + '</span>');
+      } else {
+        pgnParts.push('<span class="new bad">' + esc(state.pred.raw_chars) + ' (' + L('illegal', '非法') + ')</span>');
+      }
+    }
+    q('pgn').innerHTML = pgnParts.join('');
+    var recNote = q('rec-note');
+    if (hasRecovered) {
+      recNote.style.display = '';
+      recNote.textContent = L('* Marked moves were selected via "Use next legal move" after the model wrote an illegal move.',
+                              '* 带星号走法是在模型写出非法走法后，由读者点击“采用下一个合法走法”选取的。');
+    } else {
+      recNote.style.display = 'none';
+    }
+
+    // Candidate moves: bars and percentages ONLY (zero commentary notes)
+    var cands = (state.pred && state.pred.top_moves) || [];
+    q('cands').innerHTML = cands.length ? cands.slice(0, 4).map(function (mv, idx) {
+      var pct = mv.prob * 100;
+      var isPrimary = state.pred && state.pred.best_legal ? (mv.san === state.pred.best_san) : (idx === 0);
+      var cls = 'cw-cand' + (isPrimary ? ' top' : '') + (isTeal ? ' teal' : '') + (!mv.legal ? ' bad' : ' clickable');
+      return '<div class="' + cls + '" data-mv-idx="' + idx + '">' +
+        '<code>' + esc(mv.san) + '</code>' +
+        '<div class="cw-cand-tr"><i style="width:' + Math.max(2, Math.min(100, pct)).toFixed(1) + '%"></i></div>' +
+        '<span>' + pct.toFixed(1) + '%</span></div>';
+    }).join('') : '<div style="font-size:12px;color:var(--muted)">' + (state.computing ? L('Computing character probabilities...', '正在计算字符概率...') : (rep.legal.length === 0 ? L('Game over.', '对局结束。') : L('Waiting for interpreter engine.', '等待解释器引擎。'))) + '</div>';
+
+    q('cands').querySelectorAll('.clickable').forEach(function (el) {
+      el.addEventListener('click', function () {
+        if (state.computing) return;
+        var mv = cands[parseInt(el.dataset.mvIdx, 10)];
+        if (mv && mv.legal) playModelOrRecoveredMove(mv, !state.pred.best_legal);
+      });
+    });
+
+    // Action buttons
+    var acts = [];
+    if (state.pred && state.pred.best_legal) {
+      acts.push('<button type="button" class="cw-chip" data-play-best="1"' + (state.computing ? ' disabled' : '') + '>' +
+        L('Play interpreter move (' + state.pred.best_san + ')', '走解释器推荐步（' + state.pred.best_san + '）') + '</button>');
+    } else if (state.pred && !state.pred.best_legal && state.pred.next_legal) {
+      var nl = state.pred.next_legal;
+      acts.push('<button type="button" class="cw-chip primary" data-play-rec="1"' + (state.computing ? ' disabled' : '') + '>' +
+        L('Use next legal move (' + nl.san + ' · ' + (nl.prob * 100).toFixed(1) + '%)',
+          '采用下一个合法走法（' + nl.san + ' · ' + (nl.prob * 100).toFixed(1) + '%）') + '</button>');
+    }
+    acts.push('<button type="button" class="cw-chip" data-back="1"' + (state.moves.length === 0 || state.computing ? ' disabled' : '') + '>← ' + L('Back', '悔棋') + '</button>');
+    acts.push('<button type="button" class="cw-chip" data-reset="1"' + (state.computing ? ' disabled' : '') + '>↺ ' + L('Reset', '重置') + '</button>');
+    q('actions').innerHTML = acts.join('');
+
+    var pb = q('actions').querySelector('[data-play-best]');
+    if (pb) pb.addEventListener('click', function () { playModelOrRecoveredMove(state.pred.best_move || state.pred.top_moves[0], false); });
+    var prBtn = q('actions').querySelector('[data-play-rec]');
+    if (prBtn) prBtn.addEventListener('click', function () { playModelOrRecoveredMove(state.pred.next_legal, true); });
+    q('actions').querySelector('[data-back]').addEventListener('click', function () {
+      if (state.moves.length) { state.moves.pop(); state.selectedSq = null; state.lastReason = 'move'; render(false); runInterpreter(); }
+    });
+    q('actions').querySelector('[data-reset]').addEventListener('click', function () { loadPreset(state.presetIdx); });
+
+    // Status message
+    var msg = q('msg');
+    if (state.errorMsg) {
+      msg.className = 'cw-msg err';
+      msg.textContent = L('Could not run interpreter: ' + state.errorMsg, '无法运行解释器：' + state.errorMsg);
+    } else if (state.pred && !state.pred.best_legal) {
+      msg.className = 'cw-msg err';
+      msg.innerHTML = L(
+        '<b>Illegal move written:</b> the interpreter generated <code>' + esc(state.pred.raw_chars) + '</code> (' + (state.pred.best_prob * 100).toFixed(1) + '%), which is not legal here. The interpreter writes one character at a time and takes the most probable character each time; the move this spells is not always the move with the highest total probability. No hidden filter is applied; click above to use the next legal move.',
+        '<b>模型写出非法走法：</b>解释器生成了 <code>' + esc(state.pred.raw_chars) + '</code>（' + (state.pred.best_prob * 100).toFixed(1) + '%），在该局面下不合法。解释器每次只写一个字符并取当前概率最高的字符，因此拼出的走法不一定是整步概率最高的走法。页面不做隐藏过滤；点击上方按钮可采用下一个合法走法。'
+      );
+    } else if (rep.legal.length === 0) {
+      msg.className = 'cw-msg' + (isTeal ? ' teal' : '');
+      msg.textContent = L('No legal moves remain (checkmate or stalemate).', '无合法走法（将死或逼和）。');
+    } else {
+      msg.className = 'cw-msg' + (isTeal ? ' teal' : '');
+      var side = rep.st.turn === 'w' ? L('White', '白方') : L('Black', '黑方');
+      var top0 = cands[0];
+      var greedyNote = (state.pred && state.pred.best_legal && top0 && top0.san !== state.pred.best_san)
+        ? L(' The interpreter writes one character at a time and spelled <b>' + esc(state.pred.best_san) + '</b> (' + (state.pred.best_prob * 100).toFixed(1) + '%); <b>' + esc(top0.san) + '</b> (' + (top0.prob * 100).toFixed(1) + '%) has higher whole-move probability.',
+            ' 解释器逐字符贪心拼出 <b>' + esc(state.pred.best_san) + '</b>（' + (state.pred.best_prob * 100).toFixed(1) + '%），而 <b>' + esc(top0.san) + '</b>（' + (top0.prob * 100).toFixed(1) + '%）的整步概率更高。')
+        : '';
+      msg.innerHTML = L(
+        '<b>' + side + ' to move.</b> Click any piece to play any legal move, click the interpreter move above, or swap chess models in the header.',
+        '<b>轮到' + side + '行棋。</b>点击任意己方棋子可走任何合法步，或点击上方解释器推荐步，或在顶部栏切换棋手模型。'
+      ) + greedyNote;
+    }
+
+    // Honest two-part exactness footer (all numbers from chess_manifest.json, zero hashes)
+    var fpMatchEn = m.fp64_match_200
+      ? (m.fp64_match + ' & ' + m.fp64_match_200 + ' same move (' + m.quant_legal_200 + '/' + m.quant_total_200 + ' legal)')
+      : (m.fp64_match + ' same move (' + m.quant_legal + '/' + m.quant_total + ' legal)');
+    var fpMatchZh = m.fp64_match_200
+      ? (m.fp64_match + ' 与 ' + m.fp64_match_200 + ' 局面同走法（' + m.quant_legal_200 + '/' + m.quant_total_200 + ' 合法）')
+      : (m.fp64_match + ' 局面同走法（' + m.quant_legal + '/' + m.quant_total + ' 合法）');
+    var errSpan = '<span style="white-space:nowrap">' + esc(m.js_err_plain || m.outer_err_plain) + '</span>';
+    q('foot').innerHTML = L(
+      'adamkarvonen/chess_llms (MIT) · live float64 JS interpreter · ' + bits + '-bit prompt (' + esc(m.download_mb) + ' MB) · JS vs direct quantized: ' + errSpan + ' · vs unquantized float64: ' + esc(fpMatchEn),
+      'adamkarvonen/chess_llms（MIT）· 浏览器实时 float64 JS 解释器 · ' + bits + ' 位 prompt（' + esc(m.download_mb) + ' MB）· JS 对直接量化模型差 ' + errSpan + ' · 对未量化 float64：' + esc(fpMatchZh)
+    );
+  }
+
+  new MutationObserver(function () { render(false); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-lang'] });
+  loadPreset(0);
+})();
+</script><figcaption><span lang="en">Three public chess models (adamkarvonen/chess_llms, MIT licence) run in the prompt of a GPT-2-architecture interpreter, which is implemented in float64 JavaScript inside this page. The prompt holds a model's weights followed by the game so far as text. The page draws the board from that text; the interpreter never sees the board. The weights are stored at 16 bits each for the 6-layer model (2.6 MB) and at 8 bits for the two 8-layer models (22.8 and 22.9 MB, loaded on request). The interpreter in the page agrees with the stored model run directly to within 2.5×10<sup>-11</sup> on the logits. Storing the weights this way changes the model a little: against the original weights the 6-layer model chooses the same move in 200 of 200 test positions, and the 8-layer models in 19 and 20 of 20. A percentage is the probability of a whole move, the product over its characters. The interpreter writes one character at a time, so the move it writes is not always the most probable one and is sometimes illegal (198 of 200 legal for the 6-layer model, with the original weights as well); the page shows it as written.</span><span lang="zh">三个公开的国际象棋模型（adamkarvonen/chess_llms，MIT 协议）放在一个 GPT-2 架构解释器的 prompt 里；解释器用 float64 的 JavaScript 实现，直接在本页运行。prompt 里先是模型的权重，后面接到目前为止的棋谱文本。棋盘是页面根据这段文本画出来的，解释器看不到棋盘。6 层模型的权重每个存成 16 bit（2.6 MB），两个 8 层模型存成 8 bit（22.8 和 22.9 MB，点击后才加载）。页面里的解释器与直接运行所存模型的结果，logits 相差不超过 2.5×10<sup>-11</sup>。这样存权重会让模型有一点变化：与原始权重相比，6 层模型在 200 个测试局面里有 200 个走法相同，两个 8 层模型在 20 个里分别有 19 和 20 个相同。百分比是整步棋的概率，即各个字符概率的乘积。解释器一次写一个字符，所以它写出的不一定是概率最高的那步棋，有时还不合法（6 层模型 200 个局面里 198 个合法，用原始权重时也一样）；页面照原样显示。</span></figcaption></figure>
 <p lang="en">Also in the experiment log: <a href="exps.html#i-vision">an image classifier, 10,000 of 10,000 test images</a>.</p><p lang="zh">实验日志里还有：<a href="exps.html#i-vision">图像分类器，10,000 张测试图全部一致</a>。</p>
 </section>
 
@@ -1898,6 +2878,642 @@ Finally, I combine the results from the units and tens places to get the final a
 <p lang="en">An in-context weight is a number at a known position of the input. Any operation on the in-context weights is an operation on the input. In each experiment below, we compare the interpreter's output with the same operation applied to the in-context LLM itself.</p><p lang="zh">每个 in-context weight 都是输入里已知位置上的一个数，因此操作 in-context weights 就是操作输入。在下面每个实验里，我们都把解释器的输出与直接对 in-context LLM 做同样操作的结果对比。</p>
 <h3 id="i-steer"><span lang="en">Steering GPT-2 with 768 numbers</span><span lang="zh">用 768 个数操纵 GPT-2</span></h3><p lang="en">We add a steering vector (the difference between GPT-2's internal state on “ocean” and on “desert”) to one bias of GPT-2. In the prompt that changes 768 of 184,531 positions, one number at each. The same start then continues differently, and the interpreter outputs the same text as the steered model (24 / 24 tokens).</p><p lang="zh">我们把一个 steering 向量（GPT-2 在“ocean”和“desert”上的内部状态之差）加到 GPT-2 的一个偏置上。在 prompt 里，这只改动了 184,531 个位置中的 768 个，每个位置改一个数。同样的开头于是接出了不同的内容，解释器的输出与被操纵后的模型一致（24 / 24 个 token）。</p><figure><div class="fig-title"><h4><span lang="en">Table 5. GPT-2 continuations before and after changing 768 numbers in the prompt</span><span lang="zh">表 5. 改动 prompt 里的 768 个数前后 GPT-2 的续写</span></h4></div><div class="tablewrap"><table class="data"><thead><tr><th class="nw"><span lang="en">in-context weights</span><span lang="zh">in-context weights</span></th><th class="l"><span lang="en">the interpreter writes</span><span lang="zh">解释器写出</span></th><th class="r"><span lang="en">tokens equal</span><span lang="zh">一致 token</span></th></tr></thead><tbody><tr><td class="nw"><span lang="en">GPT-2 (unedited)</span><span lang="zh">GPT-2（未编辑）</span></td><td class="l"><span class="inline-sub">My favorite thing to do on a weekend is</span> to go to a bar and have a drink. I&#x27;ve been to a lot of bars and I&#x27;ve never been to</td><td class="r">24 / 24</td></tr><tr><td class="nw"><span lang="en">+ 768 numbers toward “ocean”</span><span lang="zh">改 768 个数，导向“ocean”</span></td><td class="l"><span class="inline-sub">My favorite thing to do on a weekend is</span> to get to the ocean.↵ ↵ The ocean is a great way to get to the ocean.↵ ↵ The ocean</td><td class="r">24 / 24</td></tr><tr class="grp-sep"><td class="nw"><span lang="en">GPT-2 (unedited)</span><span lang="zh">GPT-2（未编辑）</span></td><td class="l"><span class="inline-sub">I went up to my friend and said</span>, &#x27;I&#x27;m going to go to the gym and I&#x27;m going to do this.&#x27; And he said, &#x27;No</td><td class="r">24 / 24</td></tr><tr><td class="nw"><span lang="en">+ 768 numbers toward “wedding”</span><span lang="zh">改 768 个数，导向“wedding”</span></td><td class="l"><span class="inline-sub">I went up to my friend and said</span>, &quot;I want to make a wedding night with a couple of these wedding guests,&quot; and we would like to make a</td><td class="r">24 / 24</td></tr></tbody></table></div><figcaption><span lang="en">The vector is taken after in-context layer 7 of 12 at the last token, scaled by 2, and added to the bias of that layer's MLP output, so it acts at every position. Greedy decoding.</span><span lang="zh">向量取自第 7 个 in-context layer（共 12 个）之后最后一个 token 处，乘以 2，加到该 layer 的 MLP 输出的偏置上，因此在每个位置都起作用。贪心解码。</span></figcaption></figure>
 <h3 id="i-surgery"><span lang="en">Switching off heads and layers</span><span lang="zh">关掉 attention head 和层</span></h3><p lang="en">The attention heads here are GPT-2's own, and GPT-2 sits in the prompt. A head computes its value vectors with a weight matrix of 64 rows (its part of GPT-2's value projection), and each of those rows takes one position of the prompt. Setting those 64 positions to zero makes the head's value vectors zero at every token, switching the head off. Removing a layer sets the 1,536 rows of its two output matrices to zero. On an indirect-object task (8 prompts such as “When Mary and John went to the store, John gave a drink to”) we measured the logit of the right name minus that of the wrong one under 16 such edits of GPT-2. The interpreter's logits equal those of the edited model run directly (largest difference over all logits 3.8×10<sup>-7</sup>). An ablation experiment becomes an edit to a known span of the prompt, with no code reaching inside the model.</p><p lang="en">Zeroing the three name-mover heads of Wang et al. (2022)<sup class='ref'><a href='#ref-8'>8</a></sup> leaves the difference almost unchanged (3.07 to 3.13; that paper reports the same under its mean ablation, and describes eight backup heads that take over). With the eight backup heads zeroed as well (11 heads, 704 positions) it falls to 1.43. Removing layer 0 reverses the sign (-0.36), and removing the last layer doubles it (6.47).</p><p lang="zh">这里说的 attention head 是 GPT-2 自己的，而 GPT-2 就在 prompt 里。一个 head 用一个 64 行的权重矩阵（GPT-2 的 value 投影矩阵中属于它的那部分）来计算 value 向量，这 64 行各占 prompt 的一个位置。把这 64 个位置置零，这个 head 在每个 token 上算出的 value 向量就都是零，也就关掉了它。去掉一层，则是把它两个输出矩阵的 1,536 行置零。在间接宾语任务上（8 条形如 “When Mary and John went to the store, John gave a drink to” 的 prompt），我们对 GPT-2 做了 16 种这样的编辑，测量正确名字与错误名字的 logit 之差。解释器的 logits 与直接运行编辑后模型的结果一致（全部 logits 上的最大差 3.8×10<sup>-7</sup>）。这样，一次消融实验就是修改 prompt 里一段已知的位置，不需要改动模型内部代码。</p><p lang="zh">把 Wang 等（2022）<sup class='ref'><a href='#ref-8'>8</a></sup>的三个 name mover 头置零，差值几乎不变（3.07 到 3.13；该论文在均值消融下报告了同样的现象，并描述了会接替它们的八个 backup 头）。把八个 backup 头也一起置零（共 11 个头、704 个位置）后，差值降到 1.43。去掉第 0 层会使差值变号（-0.36）；去掉最后一层则使它翻倍（6.47）。</p><figure><div class="fig-title"><h4><span lang="en">Logit difference between the right and wrong name after each prompt edit</span><span lang="zh">每种 prompt 编辑后正确名字与错误名字的 logit 差</span></h4></div><div class="chart"><svg viewBox="0 0 880 344" width="100%" role="img"><text x="36" y="13" class="small"><tspan lang="en">logit difference (right name minus wrong name)</tspan><tspan lang="zh">logit 差（正确名字减错误名字）</tspan></text><line x1="36" y1="233.3" x2="868" y2="233.3" class="grid"/><text x="28" y="237.3" text-anchor="end">0</text><line x1="36" y1="174.7" x2="868" y2="174.7" class="grid"/><text x="28" y="178.7" text-anchor="end">2</text><line x1="36" y1="116.1" x2="868" y2="116.1" class="grid"/><text x="28" y="120.1" text-anchor="end">4</text><line x1="36" y1="57.4" x2="868" y2="57.4" class="grid"/><text x="28" y="61.4" text-anchor="end">6</text><line x1="36" y1="143.4" x2="868" y2="143.4" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="4 3"/><rect x="59.0" y="143.4" width="42.0" height="89.9" rx="2" fill="#475569"/><text x="80.0" y="138.4" text-anchor="middle" class="val" style="font-size:12px">3.07</text><text x="80.0" y="262" text-anchor="middle" class="lab ink" style="font-size:11.5px">unedited</text><rect x="147.1" y="141.7" width="42.0" height="91.6" rx="2" fill="var(--O)"/><text x="168.1" y="136.7" text-anchor="middle" class="val" style="font-size:12px">3.13</text><text x="168.1" y="262" text-anchor="middle" class="lab ink" style="font-size:11.5px">3 name</text><text x="168.1" y="277" text-anchor="middle" class="lab ink" style="font-size:11.5px">movers off</text><rect x="235.2" y="191.4" width="42.0" height="41.9" rx="2" fill="var(--O)"/><text x="256.2" y="186.4" text-anchor="middle" class="val" style="font-size:12px">1.43</text><text x="256.2" y="262" text-anchor="middle" class="lab ink" style="font-size:11.5px">movers and</text><text x="256.2" y="277" text-anchor="middle" class="lab ink" style="font-size:11.5px">backups off</text><text x="256.2" y="292" text-anchor="middle" class="lab ink" style="font-size:11.5px">(11 heads)</text><rect x="323.3" y="161.8" width="42.0" height="71.5" rx="2" fill="var(--O)"/><text x="344.3" y="156.8" text-anchor="middle" class="val" style="font-size:12px">2.44</text><text x="344.3" y="262" text-anchor="middle" class="lab ink" style="font-size:11.5px">8 backups</text><text x="344.3" y="277" text-anchor="middle" class="lab ink" style="font-size:11.5px">off</text><rect x="411.4" y="146.8" width="42.0" height="86.5" rx="2" fill="var(--O)"/><text x="432.4" y="141.8" text-anchor="middle" class="val" style="font-size:12px">2.95</text><text x="432.4" y="262" text-anchor="middle" class="lab ink" style="font-size:11.5px">3 other</text><text x="432.4" y="277" text-anchor="middle" class="lab ink" style="font-size:11.5px">heads off</text><rect x="482.0" y="233.3" width="21.5" height="10.7" rx="2" fill="var(--I)"/><text x="492.8" y="228.3" text-anchor="middle" class="val" style="font-size:10.5px">-0.36</text><text x="492.8" y="262" text-anchor="middle" class="small" style="font-size:11.5px">0</text><rect x="514.6" y="134.0" width="21.5" height="99.3" rx="2" fill="#88a9d9"/><text x="525.4" y="129.0" text-anchor="middle" class="val" style="font-size:10.5px">3.39</text><text x="525.4" y="262" text-anchor="middle" class="small" style="font-size:11.5px">1</text><rect x="547.3" y="149.1" width="21.5" height="84.2" rx="2" fill="#88a9d9"/><text x="558.0" y="144.1" text-anchor="middle" class="val" style="font-size:10.5px">2.87</text><text x="558.0" y="262" text-anchor="middle" class="small" style="font-size:11.5px">2</text><rect x="579.9" y="179.1" width="21.5" height="54.3" rx="2" fill="#88a9d9"/><text x="590.7" y="174.1" text-anchor="middle" class="val" style="font-size:10.5px">1.85</text><text x="590.7" y="262" text-anchor="middle" class="small" style="font-size:11.5px">3</text><rect x="612.5" y="163.3" width="21.5" height="70.0" rx="2" fill="#88a9d9"/><text x="623.3" y="158.3" text-anchor="middle" class="val" style="font-size:10.5px">2.39</text><text x="623.3" y="262" text-anchor="middle" class="small" style="font-size:11.5px">4</text><rect x="645.2" y="204.9" width="21.5" height="28.4" rx="2" fill="#88a9d9"/><text x="655.9" y="199.9" text-anchor="middle" class="val" style="font-size:10.5px">0.97</text><text x="655.9" y="262" text-anchor="middle" class="small" style="font-size:11.5px">5</text><rect x="677.8" y="187.7" width="21.5" height="45.6" rx="2" fill="#88a9d9"/><text x="688.5" y="182.7" text-anchor="middle" class="val" style="font-size:10.5px">1.56</text><text x="688.5" y="262" text-anchor="middle" class="small" style="font-size:11.5px">6</text><rect x="710.4" y="199.7" width="21.5" height="33.6" rx="2" fill="#88a9d9"/><text x="721.2" y="194.7" text-anchor="middle" class="val" style="font-size:10.5px">1.15</text><text x="721.2" y="262" text-anchor="middle" class="small" style="font-size:11.5px">7</text><rect x="743.0" y="177.2" width="21.5" height="56.1" rx="2" fill="#88a9d9"/><text x="753.8" y="172.2" text-anchor="middle" class="val" style="font-size:10.5px">1.91</text><text x="753.8" y="262" text-anchor="middle" class="small" style="font-size:11.5px">8</text><rect x="775.7" y="116.0" width="21.5" height="117.4" rx="2" fill="#88a9d9"/><text x="786.4" y="111.0" text-anchor="middle" class="val" style="font-size:10.5px">4.00</text><text x="786.4" y="262" text-anchor="middle" class="small" style="font-size:11.5px">9</text><rect x="808.3" y="131.2" width="21.5" height="102.1" rx="2" fill="#88a9d9"/><text x="819.1" y="126.2" text-anchor="middle" class="val" style="font-size:10.5px">3.48</text><text x="819.1" y="262" text-anchor="middle" class="small" style="font-size:11.5px">10</text><rect x="840.9" y="43.7" width="21.5" height="189.6" rx="2" fill="#88a9d9"/><text x="851.7" y="38.7" text-anchor="middle" class="val" style="font-size:10.5px">6.47</text><text x="851.7" y="262" text-anchor="middle" class="small" style="font-size:11.5px">11</text><text x="688.5" y="136.4" text-anchor="middle" class="small" style="fill:var(--muted);paint-order:stroke;stroke:#ffffff;stroke-width:4px"><tspan lang="en">unedited (3.07)</tspan><tspan lang="zh">未编辑（3.07）</tspan></text><line x1="36" y1="233.3" x2="868" y2="233.3" stroke="var(--ink)" stroke-width="1.1"/><path d="M129.1,317 V322 H471.5 V317" fill="none" stroke="var(--ink)" stroke-opacity=".4" stroke-width="1"/><text x="300.3" y="337" text-anchor="middle" class="small"><tspan lang="en">heads switched off</tspan><tspan lang="zh">关掉 attention head</tspan></text><path d="M481.5,317 V322 H863.0 V317" fill="none" stroke="var(--ink)" stroke-opacity=".4" stroke-width="1"/><text x="672.2" y="337" text-anchor="middle" class="small"><tspan lang="en">one in-context layer removed (layer number)</tspan><tspan lang="zh">去掉一个 in-context layer（层号）</tspan></text></svg></div><figcaption><span lang="en">Mean over 8 prompts. Every bar is the interpreter's value; for these averaged differences the edited model run directly gives the same number to 4.8×10<sup>-9</sup>. Heads are switched off by setting their rows to zero; Wang et al. use mean ablation.</span><span lang="zh">8 条 prompt 的平均值。每根条都是解释器给出的数值；对这些平均后的差值，直接运行编辑后的模型得到同样的数，相差不超过 4.8×10<sup>-9</sup>。这些 attention head 是通过置零关掉的，而非均值消融。</span></figcaption></figure>
+<h3 id="i-adapter"><span lang="en">Adapters as a few hundred more positions</span><span lang="zh">适配器就是多出来的几百个位置</span></h3><p lang="en">A low-rank adapter changes a weight matrix <i>W</i> to <i>W</i> + <i>BA</i>, where <i>B</i> and <i>A</i> are thin. In the prompt this is a few more positions: each row of <i>A</i>, with the matching column of <i>B</i>, is one position appended after the weights. A rank-8 adapter on the two output projections of each of GPT-2 small&rsquo;s 12 layers is 216 positions (for each of the 24 matrices, 8 for the rank and one more that cancels a constant), next to 183,619 for the model. Appending them turns the adapter on, multiplying their values by a number scales it, and they can be appended in the middle of a sentence. The interpreter&rsquo;s weights do not change.</p><p lang="zh">低秩适配器把一个权重矩阵 <i>W</i> 改成 <i>W</i> + <i>BA</i>，其中 <i>B</i> 和 <i>A</i> 都很窄。放到 prompt 里，这只是多出几个位置：<i>A</i> 的每一行和 <i>B</i> 对应的一列合成一个位置，追加在权重后面。给 GPT-2 small 的 12 层各自的两个输出投影加一个秩为 8 的适配器，一共是 216 个位置（24 个矩阵，每个矩阵 8 个对应秩，另有一个用来抵消常数项），而模型本身是 183,619 个。追加这些位置就是打开适配器，把它们的值乘上一个数就是缩放它，也可以在一句话写到一半的时候追加。解释器的权重不变。</p><figure id="fig-adapter"><div class="fig-title"><h4><span lang="en">Adapters appended to the prompt of GPT-2 small</span><span lang="zh">追加到 GPT-2 small 的 prompt 里的适配器</span></h4></div><style>
+#adp {
+  border: 1.5px solid var(--ink); border-radius: 14px; background: #ffffff;
+  overflow: hidden; font-family: var(--sans); color: var(--ink);
+}
+#adp * { box-sizing: border-box; }
+#adp .aw-top { padding: 14px 18px 8px; background: #ffffff; }
+#adp .aw-interp {
+  border: 1.8px solid var(--ink); border-radius: 10px; padding: 10px 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  background: #ffffff;
+}
+#adp .aw-in-l { display: flex; flex-direction: column; gap: 2px; }
+#adp .aw-in-l b { font-size: 16px; letter-spacing: -0.01em; color: var(--ink); }
+#adp .aw-in-l span { font-size: 12px; color: var(--muted); }
+#adp .aw-modes {
+  display: inline-flex; gap: 4px; background: var(--panel); padding: 3px; border-radius: 8px;
+}
+#adp .aw-mbtn {
+  font: 600 12px/1 var(--sans); color: var(--muted); background: transparent; border: 0;
+  padding: 7px 12px; border-radius: 6px; cursor: pointer; transition: background .15s, color .15s;
+}
+#adp .aw-mbtn:hover { color: var(--ink); }
+#adp .aw-mbtn[aria-pressed="true"] { background: var(--O); color: #ffffff; }
+#adp .aw-mbtn:focus-visible, #adp .aw-chip:focus-visible, #adp .aw-seg:focus-visible {
+  outline: 2px solid var(--O); outline-offset: 2px;
+}
+
+#adp .aw-arrows {
+  display: flex; justify-content: space-between; padding: 6px 84px 0;
+  font-size: 12px; font-weight: 600;
+}
+#adp .aw-up { color: var(--muted); font-weight: 500; }
+#adp .aw-dn { color: var(--O); }
+
+#adp .aw-pbox {
+  margin: 0 18px 14px; border: 1.8px solid var(--ink); border-radius: 12px;
+  padding: 13px 14px 14px; background: #ffffff; position: relative;
+}
+#adp .aw-plab {
+  position: absolute; top: -10px; left: 14px; background: #ffffff; padding: 0 6px;
+  font-size: 11.5px; font-weight: 700; color: var(--muted);
+}
+
+#adp .aw-track { display: flex; align-items: stretch; gap: 8px; }
+#adp .aw-base {
+  flex: 1 1 62%; min-height: 64px; border: 1.8px solid var(--I); border-radius: 9px;
+  background: repeating-linear-gradient(90deg, #fbf1e7 0 10px, #f7e6d4 10px 14px);
+  padding: 8px 10px; display: flex; align-items: center;
+}
+#adp .aw-base-in {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+}
+#adp .aw-pill {
+  background: #ffffff; border: 1.2px solid var(--I); border-radius: 6px;
+  padding: 6px 10px; font-size: 13px; white-space: nowrap;
+}
+#adp .aw-pill span { color: var(--I); font-size: 12px; font-weight: 500; }
+#adp .aw-pos {
+  background: #ffffff; border: 1.2px solid var(--I); border-radius: 6px;
+  padding: 6px 9px; font: 500 12px/1 var(--mono); color: var(--I); white-space: nowrap;
+}
+#adp .aw-join {
+  display: flex; align-items: center; font: 700 18px/1 var(--mono); color: var(--muted); user-select: none;
+}
+
+#adp .aw-cart {
+  flex: 0 0 248px; border-radius: 9px; padding: 8px 12px; position: relative; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: center; gap: 5px;
+  transition: border-color .18s, background .18s, transform .18s;
+}
+#adp .aw-cart.empty { border: 1.6px dashed var(--rule-2); background: var(--panel); color: var(--muted); }
+#adp .aw-cart.docked { border: 1.8px solid var(--O); background: #eef4fc; }
+#adp .aw-cart.docked.teal { border-color: var(--peer); background: #e8f5f3; }
+#adp .aw-cart.mute-info { border: 1.6px dashed var(--err); background: #fdf2f2; }
+#adp .aw-cart-bar {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--O);
+  transition: opacity .15s, background .15s;
+}
+#adp .aw-cart.docked.teal .aw-cart-bar { background: var(--peer); }
+#adp .aw-cart-h { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; gap: 6px; }
+#adp .aw-cart-h span { font: 600 11px/1 var(--mono); color: var(--O); white-space: nowrap; }
+#adp .aw-cart.docked.teal .aw-cart-h span { color: var(--peer); }
+#adp .aw-cart.empty .aw-cart-h span { color: var(--muted); }
+#adp .aw-cart.mute-info .aw-cart-h span { color: var(--err); }
+#adp .aw-cart-sub { font-size: 11px; color: var(--muted); line-height: 1.3; }
+#adp .aw-cart-a { font-size: 11.5px; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+#adp .aw-mini { flex: 1; height: 6px; background: #d5e3f8; border-radius: 99px; overflow: hidden; display: block; }
+#adp .aw-cart.docked.teal .aw-mini { background: #cce8e3; }
+#adp .aw-mini i { display: block; height: 100%; background: var(--O); transition: width .14s ease-out; }
+#adp .aw-cart.docked.teal .aw-mini i { background: var(--peer); }
+
+#adp .aw-dock-note {
+  margin-top: 8px; font-size: 12px; line-height: 1.4; color: var(--muted);
+}
+#adp .aw-dock-note b { color: var(--ink); font-weight: 600; }
+
+#adp .aw-lgrid { width: 100%; display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
+#adp .aw-seg {
+  height: 44px; border-radius: 5px; background: #ffffff; border: 1.3px solid var(--I);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font: 600 11px/1 var(--mono); color: var(--ink); cursor: pointer; padding: 0;
+  transition: background .12s, border-color .12s, color .12s;
+}
+#adp .aw-seg:hover { background: #fff6ed; }
+#adp .aw-seg.muted {
+  background: #e8ecf2; border-style: dashed; border-color: #98a1ae; color: #98a1ae;
+}
+#adp .aw-seg em { font: 600 9px/1 var(--sans); font-style: normal; color: var(--err); margin-top: 2px; }
+
+#adp .aw-ctrl {
+  margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--rule);
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap;
+}
+#adp .aw-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#adp .aw-chip {
+  font: 600 12px/1 var(--sans); padding: 7px 11px; border-radius: 7px;
+  border: 1.2px solid var(--rule-2); background: #ffffff; color: var(--text); cursor: pointer;
+  transition: background .12s, border-color .12s, color .12s;
+}
+#adp .aw-chip:hover { border-color: var(--ink); color: var(--ink); }
+#adp .aw-chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #ffffff; }
+#adp .aw-chip.blue[aria-pressed="true"] { background: var(--O); border-color: var(--O); color: #ffffff; }
+#adp .aw-chip.teal[aria-pressed="true"] { background: var(--peer); border-color: var(--peer); color: #ffffff; }
+
+#adp .aw-slider-box { min-width: 244px; flex: 0 1 272px; }
+#adp .aw-slider-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-size: 11.5px; color: var(--muted); margin-bottom: 4px;
+}
+#adp .aw-slider-head b { color: var(--O); font-family: var(--mono); font-size: 12px; }
+#adp .aw-range {
+  width: 100%; accent-color: var(--O); cursor: pointer; margin: 2px 0;
+}
+#adp .aw-ticks {
+  display: flex; justify-content: space-between; margin-top: 2px;
+}
+#adp .aw-tick {
+  font: 500 10.5px/1 var(--mono); color: var(--muted); background: transparent; border: 0;
+  padding: 2px 3px; border-radius: 4px; cursor: pointer;
+}
+#adp .aw-tick:hover { color: var(--ink); background: var(--panel); }
+#adp .aw-tick.act { color: var(--O); font-weight: 700; }
+
+#adp .aw-prompts {
+  margin-top: 10px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+#adp .aw-prompts-k { font-size: 11.5px; color: var(--muted); margin-right: 2px; }
+
+#adp .aw-split {
+  margin-top: 12px; display: grid; grid-template-columns: 1.48fr 1fr; gap: 16px;
+  padding-top: 12px; border-top: 1px solid var(--rule);
+}
+#adp .aw-k { font: 600 11.5px/1.2 var(--sans); color: var(--muted); margin-bottom: 7px; }
+#adp .aw-stream {
+  font: 400 13.5px/1.58 var(--mono); background: var(--panel); border-radius: 8px;
+  padding: 11px 13px; border: 1px solid var(--rule); white-space: pre-wrap; word-break: break-word;
+  min-height: 112px;
+}
+#adp .aw-stream .given { color: var(--muted); }
+#adp .aw-stream .gen { background: #dce9fb; color: var(--ink); border-radius: 3px; padding: 1px 2px; }
+#adp .aw-stream .gen.teal { background: #d4efe9; }
+#adp .aw-stream .gen.base { background: #e8ecf2; }
+#adp .aw-splice {
+  display: inline-block; margin: 0 4px; padding: 1px 6px; border-radius: 4px;
+  background: var(--O); color: #ffffff; font: 600 10.5px/1.3 var(--sans); vertical-align: 1px;
+}
+#adp .aw-splice.teal { background: var(--peer); }
+#adp .aw-base-cmp {
+  margin-top: 9px; padding-top: 8px; border-top: 1px dashed var(--rule);
+  font: 400 12.5px/1.5 var(--mono); color: var(--muted);
+}
+#adp .aw-base-cmp b {
+  font: 600 11px/1 var(--sans); color: var(--muted); margin-right: 6px;
+}
+
+#adp .aw-pbar {
+  display: grid; grid-template-columns: 84px 1fr 46px; align-items: center; gap: 8px;
+  margin-bottom: 7px; font-size: 12px;
+}
+#adp .aw-pbar code {
+  font: 600 12px/1 var(--mono); color: var(--ink); white-space: pre;
+  overflow: hidden; text-overflow: ellipsis;
+}
+#adp .aw-pbar-tr { height: 12px; background: var(--panel); border-radius: 3px; overflow: hidden; }
+#adp .aw-pbar-tr i {
+  display: block; height: 100%; background: #b8c6db; border-radius: 3px; transition: width .16s ease-out;
+}
+#adp .aw-pbar.top .aw-pbar-tr i { background: var(--O); }
+#adp .aw-pbar.top.teal .aw-pbar-tr i { background: var(--peer); }
+#adp .aw-pbar span {
+  text-align: right; font: 600 11.5px/1 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums;
+}
+#adp .aw-pbar.top span { color: var(--ink); }
+
+#adp .aw-foot {
+  background: var(--panel); border-top: 1px solid var(--rule); padding: 8px 18px;
+  font: 500 11px/1.45 var(--mono); color: var(--muted);
+}
+</style>
+<div id="adp" class="aw-root">
+  <div class="aw-top">
+    <div class="aw-interp">
+      <div class="aw-in-l">
+        <b><span lang="en">the interpreter</span><span lang="zh">解释器</span></b>
+        <span><span lang="en">outer LLM · GPT-2 architecture · 74 outer layers · fixed weights</span><span lang="zh">outer LLM · GPT-2 架构 · 74 个 outer layer · 固定权重</span></span>
+      </div>
+      <div class="aw-modes" role="group" aria-label="Widget mode">
+        <button type="button" class="aw-mbtn" data-mode="adapter" aria-pressed="true"><span lang="en">Append adapter</span><span lang="zh">追加 adapter</span></button>
+        <button type="button" class="aw-mbtn" data-mode="mid" aria-pressed="false"><span lang="en">Append mid-sentence</span><span lang="zh">句中追加</span></button>
+        <button type="button" class="aw-mbtn" data-mode="mute" aria-pressed="false"><span lang="en">Mute layer</span><span lang="zh">屏蔽层</span></button>
+      </div>
+    </div>
+    <div class="aw-arrows">
+      <span class="aw-up"><span lang="en">↑ input</span><span lang="zh">↑ 输入</span></span>
+      <span class="aw-dn"><span lang="en">↓ writes next token</span><span lang="zh">↓ 写出下一个 token</span></span>
+    </div>
+  </div>
+
+  <div class="aw-pbox">
+    <div class="aw-plab">prompt</div>
+    <div class="aw-track">
+      <div class="aw-base" data-role="base-band"></div>
+      <div class="aw-join" data-role="join">+</div>
+      <div class="aw-cart empty" data-role="cart"></div>
+    </div>
+    <div class="aw-dock-note" data-role="dock-note">
+      <span lang="en"><b>Appended positions are an exact low-rank change of the weights</b> (max logit difference 1.1×10<sup>−8</sup> against the merged model).</span><span lang="zh"><b>追加的位置对应权重的精确低秩改动</b>（与合并 adapter 后的直接模型相比，logits 最大相差 1.1×10<sup>−8</sup>）。</span>
+    </div>
+
+    <div class="aw-ctrl" data-role="ctrl"></div>
+    <div class="aw-prompts" data-role="prompts" style="display:none"></div>
+
+    <div class="aw-split">
+      <div>
+        <div class="aw-k" data-role="stream-k"><span lang="en">prompt text and interpreter continuation</span><span lang="zh">输入文本与解释器续写</span></div>
+        <div class="aw-stream" data-role="stream"></div>
+      </div>
+      <div>
+        <div class="aw-k" data-role="probs-k"><span lang="en">exact next-token distribution</span><span lang="zh">精确下一个 token 分布</span></div>
+        <div data-role="probs"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="aw-foot" data-role="foot">
+    <span lang="en">GPT-2 small (124.4M parameters) · 2 adapters · 6 scale values · 1,119 of 1,119 tokens equal against direct W + αBA (float64) · largest logit difference 1.1e-8</span><span lang="zh">GPT-2 small（124.4M 参数）· 2 个 adapter · 6 个缩放系数 · 1,119 / 1,119 个 token 与直接模型 W + αBA 一致（float64）· logits 最大相差 1.1e-8</span>
+  </div>
+</div>
+<script>
+(function () {
+  var root = document.getElementById("adp");
+  if (!root) return;
+  var D = {"meta": {"base_model": "openai-community/gpt2", "license": "MIT", "base_params": 124439808, "base_positions": 183619, "outer_layers": 74, "outer_D": 59106, "outer_sha256": "cd1039ddd81fa50b3ff5772f661938330c4dc8c81aae88215429e004ba7f048a", "max_logit_diff": 1.0818183682204108e-08, "total_tokens_checked": 1119, "total_tokens_equal": 1119, "median_tok_s": 0.5896, "precision": "float64", "rank": 8, "adapter_params": 516096, "adapted_matrices_desc": "c_proj and mlp.c_proj across all 12 layers (24 matrices × (rank 8 + 1 anchor) = 216 appended positions)", "positions_per_adapter": 216, "adapter_position_pct": 0.118}, "alpha_stops": [0.0, 0.25, 0.5, 0.75, 1.0, 1.25], "adapters": [{"id": "base", "label_en": "Base only (+0 pos)", "label_zh": "仅基座（+0 位置）", "positions": 0, "color": "#c8661a"}, {"id": "shakespeare", "label_en": "+ Shakespeare LoRA (+216 pos)", "label_zh": "+ 莎士比亚 LoRA（+216 位置）", "positions": 216, "color": "#1f5db8"}, {"id": "french", "label_en": "+ French LoRA (+216 pos)", "label_zh": "+ 法语 LoRA（+216 位置）", "positions": 216, "color": "#0f766e"}, {"id": "both", "label_en": "+ Both stacked (+432 pos)", "label_zh": "+ 两个叠加（+432 位置）", "positions": 432, "color": "#6b3fa0"}], "prompts": [{"id": "winter", "text": "When winter came to the northern city,", "desc_en": "Descriptive opening", "desc_zh": "描写开头", "runs": {"base": {"0.0": {"generated": " the city's residents were forced to flee their homes.\n\n\"We were told that the city was going", "pieces": [" the", " city", "'s", " residents", " were", " forced", " to", " flee", " their", " homes", ".", "\n", "\n", "\"", "We", " were", " told", " that", " the", " city", " was", " going"], "top_next": [[" the", 0.181], [" it", 0.0504], [" a", 0.0433], [" he", 0.0288], [" I", 0.0243]], "max_logit_diff": 4.276323295471229e-09}}, "shakespeare": {"0.0": {"generated": " the city's residents were forced to flee their homes.\n\n\"We were told that the city was going", "pieces": [" the", " city", "'s", " residents", " were", " forced", " to", " flee", " their", " homes", ".", "\n", "\n", "\"", "We", " were", " told", " that", " the", " city", " was", " going"], "top_next": [[" the", 0.181], [" it", 0.0504], [" a", 0.0433], [" he", 0.0288], [" I", 0.0243]], "max_logit_diff": 4.276323295471229e-09}, "0.25": {"generated": " the city was full of snow, and the snow was so thick that the city was full of snow.\n", "pieces": [" the", " city", " was", " full", " of", " snow", ",", " and", " the", " snow", " was", " so", " thick", " that", " the", " city", " was", " full", " of", " snow", ".", "\n"], "top_next": [[" the", 0.1815], [" and", 0.0745], [" it", 0.0494], [" I", 0.0481], [" he", 0.0455]], "max_logit_diff": 4.3030325969084515e-09}, "0.5": {"generated": " and the sun was shining, the sun was shining in the city, and the sun was shining in the city", "pieces": [" and", " the", " sun", " was", " shining", ",", " the", " sun", " was", " shining", " in", " the", " city", ",", " and", " the", " sun", " was", " shining", " in", " the", " city"], "top_next": [[" and", 0.1481], [" the", 0.1331], [" I", 0.0631], [" he", 0.051], ["\n", 0.0376]], "max_logit_diff": 4.491866434364056e-09}, "0.75": {"generated": "\nAnd the sun was shining in the sky,\nAnd the moon was shining in the sky,\nAnd", "pieces": ["\n", "And", " the", " sun", " was", " shining", " in", " the", " sky", ",", "\n", "And", " the", " moon", " was", " shining", " in", " the", " sky", ",", "\n", "And"], "top_next": [["\n", 0.1649], [" and", 0.1527], [" the", 0.0881], [" I", 0.0661], [" he", 0.045]], "max_logit_diff": 4.767564121266332e-09}, "1.0": {"generated": "\nAnd the sun was shining in the sky,\nAnd the moon was shining in the sky,\nAnd", "pieces": ["\n", "And", " the", " sun", " was", " shining", " in", " the", " sky", ",", "\n", "And", " the", " moon", " was", " shining", " in", " the", " sky", ",", "\n", "And"], "top_next": [["\n", 0.3945], [" and", 0.1117], [" I", 0.054], [" the", 0.0489], [" he", 0.0319]], "max_logit_diff": 5.06940978084458e-09}, "1.25": {"generated": "\nAnd the sun was in the east,\nAnd the moon in the west,\nAnd the stars in", "pieces": ["\n", "And", " the", " sun", " was", " in", " the", " east", ",", "\n", "And", " the", " moon", " in", " the", " west", ",", "\n", "And", " the", " stars", " in"], "top_next": [["\n", 0.6209], [" and", 0.0664], [" I", 0.035], [" the", 0.0234], [" he", 0.0189]], "max_logit_diff": 5.305011541167914e-09}}, "french": {"0.0": {"generated": " the city's residents were forced to flee their homes.\n\n\"We were told that the city was going", "pieces": [" the", " city", "'s", " residents", " were", " forced", " to", " flee", " their", " homes", ".", "\n", "\n", "\"", "We", " were", " told", " that", " the", " city", " was", " going"], "top_next": [[" the", 0.181], [" it", 0.0504], [" a", 0.0433], [" he", 0.0288], [" I", 0.0243]], "max_logit_diff": 4.276323295471229e-09}, "0.25": {"generated": " the city was filled with the sounds of the wind, the sound of the snow, the sound of the snow", "pieces": [" the", " city", " was", " filled", " with", " the", " sounds", " of", " the", " wind", ",", " the", " sound", " of", " the", " snow", ",", " the", " sound", " of", " the", " snow"], "top_next": [[" the", 0.1678], [" it", 0.0549], [" a", 0.0423], [" he", 0.0365], [" I", 0.0326]], "max_logit_diff": 5.660808710672427e-09}, "0.5": {"generated": " the city was filled with the sounds of the city's inhabitants.\nThe city was filled with the sounds of", "pieces": [" the", " city", " was", " filled", " with", " the", " sounds", " of", " the", " city", "'s", " inhabitants", ".", "\n", "The", " city", " was", " filled", " with", " the", " sounds", " of"], "top_next": [[" the", 0.1444], [" it", 0.053], [" a", 0.044], [" I", 0.044], [" he", 0.0398]], "max_logit_diff": 3.759701883154776e-09}, "0.75": {"generated": " the weather was so bad that the streets were filled with the smell of the snow.\nA few hours later", "pieces": [" the", " weather", " was", " so", " bad", " that", " the", " streets", " were", " filled", " with", " the", " smell", " of", " the", " snow", ".", "\n", "A", " few", " hours", " later"], "top_next": [[" the", 0.1068], [" a", 0.0507], [" and", 0.047], [" I", 0.0427], [" he", 0.0395]], "max_logit_diff": 4.146244236835628e-09}, "1.0": {"generated": " a few days later, heureux, il avait d'une grande bouche de la port", "pieces": [" a", " few", " days", " later", ",", " he", "ure", "ux", ",", " il", " av", "ait", " d", "'", "une", " grand", "e", " bou", "che", " de", " la", " port"], "top_next": [[" a", 0.0542], [" and", 0.0449], [" the", 0.0394], [" he", 0.0244], [" Mr", 0.0218]], "max_logit_diff": 4.401272235554643e-09}, "1.25": {"generated": " dans le grand Meaulnes, il avait avec une grande grande grande grande", "pieces": [" d", "ans", " le", " grand", " Me", "aul", "nes", ",", " il", " av", "ait", " a", "vec", " une", " grand", "e", " grand", "e", " grand", "e", " grand", "e"], "top_next": [[" d", 0.0441], [" je", 0.0379], [" a", 0.0342], [" il", 0.0308], [" el", 0.029]], "max_logit_diff": 4.582076940096158e-09}}, "both": {"0.7": {"generated": " and the day was so cold that the air was so cold that the air was so cold that the air was", "pieces": [" and", " the", " day", " was", " so", " cold", " that", " the", " air", " was", " so", " cold", " that", " the", " air", " was", " so", " cold", " that", " the", " air", " was"], "top_next": [[" and", 0.1363], [" I", 0.0761], [" the", 0.063], ["\n", 0.0583], [" he", 0.0384]], "max_logit_diff": 4.42201297801148e-09}}}}, {"id": "hall", "text": "The king walked into the hall and", "desc_en": "Narrative opening", "desc_zh": "叙事开头", "runs": {"base": {"0.0": {"generated": " said, \"I am the king of the people, and I am the king of the people.\" And the", "pieces": [" said", ",", " \"", "I", " am", " the", " king", " of", " the", " people", ",", " and", " I", " am", " the", " king", " of", " the", " people", ".\"", " And", " the"], "top_next": [[" said", 0.0522], [" saw", 0.049], [" sat", 0.0462], [" the", 0.0354], [" looked", 0.0338]], "max_logit_diff": 3.8108680655568605e-09}}, "shakespeare": {"0.0": {"generated": " said, \"I am the king of the people, and I am the king of the people.\" And the", "pieces": [" said", ",", " \"", "I", " am", " the", " king", " of", " the", " people", ",", " and", " I", " am", " the", " king", " of", " the", " people", ".\"", " And", " the"], "top_next": [[" said", 0.0522], [" saw", 0.049], [" sat", 0.0462], [" the", 0.0354], [" looked", 0.0338]], "max_logit_diff": 3.8108680655568605e-09}, "0.25": {"generated": " said, 'I am the king of the people.'\n\n\"He said, 'I am the king", "pieces": [" said", ",", " '", "I", " am", " the", " king", " of", " the", " people", ".'", "\n", "\n", "\"", "He", " said", ",", " '", "I", " am", " the", " king"], "top_next": [[" said", 0.0604], [" saw", 0.0583], [" sat", 0.0565], [" looked", 0.0365], [" the", 0.0307]], "max_logit_diff": 6.703857025058824e-09}, "0.5": {"generated": " sat down.\n\nKING RICHARD II:\nI am not so much in love with you as", "pieces": [" sat", " down", ".", "\n", "\n", "KING", " R", "ICH", "ARD", " II", ":", "\n", "I", " am", " not", " so", " much", " in", " love", " with", " you", " as"], "top_next": [[" sat", 0.0586], [" saw", 0.057], [" said", 0.0522], [" looked", 0.0347], [" the", 0.0268]], "max_logit_diff": 4.0278251844938495e-09}, "0.75": {"generated": " sat down.\n\nKING RICHARD II:\nI am not so much pleased with him as I", "pieces": [" sat", " down", ".", "\n", "\n", "KING", " R", "ICH", "ARD", " II", ":", "\n", "I", " am", " not", " so", " much", " pleased", " with", " him", " as", " I"], "top_next": [[" sat", 0.0535], [" saw", 0.0496], [" said", 0.041], [" looked", 0.0309], [" took", 0.0253]], "max_logit_diff": 4.212289184124529e-09}, "1.0": {"generated": " sat down.\n\nKING RICHARD II:\nI will not be so bold as to say,", "pieces": [" sat", " down", ".", "\n", "\n", "KING", " R", "ICH", "ARD", " II", ":", "\n", "I", " will", " not", " be", " so", " bold", " as", " to", " say", ","], "top_next": [[" sat", 0.0455], [" saw", 0.0408], [" said", 0.0309], [" looked", 0.0264], [",", 0.025]], "max_logit_diff": 4.422822996730247e-09}, "1.25": {"generated": "\nHe was a man of noble blood,\nAnd a man of noble blood,\nAnd a man of", "pieces": ["\n", "He", " was", " a", " man", " of", " noble", " blood", ",", "\n", "And", " a", " man", " of", " noble", " blood", ",", "\n", "And", " a", " man", " of"], "top_next": [["\n", 0.0369], [" sat", 0.0367], [" saw", 0.0319], [",", 0.0261], [" spoke", 0.025]], "max_logit_diff": 4.747924720049923e-09}}, "french": {"0.0": {"generated": " said, \"I am the king of the people, and I am the king of the people.\" And the", "pieces": [" said", ",", " \"", "I", " am", " the", " king", " of", " the", " people", ",", " and", " I", " am", " the", " king", " of", " the", " people", ".\"", " And", " the"], "top_next": [[" said", 0.0522], [" saw", 0.049], [" sat", 0.0462], [" the", 0.0354], [" looked", 0.0338]], "max_logit_diff": 3.8108680655568605e-09}, "0.25": {"generated": " sat down on the throne.\n\"I am not a king, but I am a king,\" he said", "pieces": [" sat", " down", " on", " the", " throne", ".", "\n", "\"", "I", " am", " not", " a", " king", ",", " but", " I", " am", " a", " king", ",\"", " he", " said"], "top_next": [[" sat", 0.0674], [" said", 0.0415], [" asked", 0.0364], [" the", 0.0312], [" greeted", 0.0298]], "max_logit_diff": 3.4710225804701622e-09}, "0.5": {"generated": " sat down on the sofa.\n\"I'm sorry, ma'am,\" he said, \"but I", "pieces": [" sat", " down", " on", " the", " sofa", ".", "\n", "\"", "I", "'m", " sorry", ",", " ma", "'", "am", ",\"", " he", " said", ",", " \"", "but", " I"], "top_next": [[" sat", 0.081], [" asked", 0.0376], [",", 0.0372], [" greeted", 0.0365], [" said", 0.0294]], "max_logit_diff": 3.585213903534168e-09}, "0.75": {"generated": " sat down at the table.\n\" Je ne sais pas, dit-il, dit-", "pieces": [" sat", " down", " at", " the", " table", ".", "\n", "\"", " Je", " ne", " sa", "is", " pas", ",", " d", "it", "-", "il", ",", " d", "it", "-"], "top_next": [[" sat", 0.0778], [",", 0.0703], [" greeted", 0.0371], [" asked", 0.0366], [" took", 0.0248]], "max_logit_diff": 3.85251297529976e-09}, "1.0": {"generated": ", after a long pause, he turned to me, and, after a long pause, he turned to me", "pieces": [",", " after", " a", " long", " pause", ",", " he", " turned", " to", " me", ",", " and", ",", " after", " a", " long", " pause", ",", " he", " turned", " to", " me"], "top_next": [[",", 0.133], [" sat", 0.0506], [" asked", 0.032], [" met", 0.0291], [" he", 0.029]], "max_logit_diff": 4.128878572373651e-09}, "1.25": {"generated": ", je ne sais pas, je ne sais pas, je ne sais pas, je ne sa", "pieces": [",", " je", " ne", " sa", "is", " pas", ",", " je", " ne", " sa", "is", " pas", ",", " je", " ne", " sa", "is", " pas", ",", " je", " ne", " sa"], "top_next": [[",", 0.2045], [" met", 0.0382], [" je", 0.0309], [" d", 0.0304], [" a", 0.0251]], "max_logit_diff": 4.2570533764774154e-09}}, "both": {"0.7": {"generated": ", as he did, he took his leave of the chamber.\nA moment later, he came to the", "pieces": [",", " as", " he", " did", ",", " he", " took", " his", " leave", " of", " the", " chamber", ".", "\n", "A", " moment", " later", ",", " he", " came", " to", " the"], "top_next": [[",", 0.082], [" sat", 0.0676], [" took", 0.027], [" greeted", 0.0206], [" met", 0.0203]], "max_logit_diff": 4.097813643966219e-09}}}}, {"id": "journey", "text": "On the morning of the journey, she", "desc_en": "Story opening", "desc_zh": "故事开头", "runs": {"base": {"0.0": {"generated": " was told that she would be able to return to her home in the village of Kishan, where she", "pieces": [" was", " told", " that", " she", " would", " be", " able", " to", " return", " to", " her", " home", " in", " the", " village", " of", " K", "ish", "an", ",", " where", " she"], "top_next": [[" was", 0.1027], [" had", 0.0499], [" said", 0.0407], [" told", 0.0284], [" and", 0.0281]], "max_logit_diff": 8.421096708843834e-09}}, "shakespeare": {"0.0": {"generated": " was told that she would be able to return to her home in the village of Kishan, where she", "pieces": [" was", " told", " that", " she", " would", " be", " able", " to", " return", " to", " her", " home", " in", " the", " village", " of", " K", "ish", "an", ",", " where", " she"], "top_next": [[" was", 0.1027], [" had", 0.0499], [" said", 0.0407], [" told", 0.0284], [" and", 0.0281]], "max_logit_diff": 8.421096708843834e-09}, "0.25": {"generated": " was in the midst of a great crowd of people, and she was very much afraid of them.\n\n", "pieces": [" was", " in", " the", " midst", " of", " a", " great", " crowd", " of", " people", ",", " and", " she", " was", " very", " much", " afraid", " of", " them", ".", "\n", "\n"], "top_next": [[" was", 0.1014], [" had", 0.0621], [" said", 0.0302], [" came", 0.0252], [" went", 0.023]], "max_logit_diff": 1.0818183682204108e-08}, "0.5": {"generated": " was in the midst of a great crowd of people, and she was very much afraid of them.\n\n", "pieces": [" was", " in", " the", " midst", " of", " a", " great", " crowd", " of", " people", ",", " and", " she", " was", " very", " much", " afraid", " of", " them", ".", "\n", "\n"], "top_next": [[" was", 0.0915], [" had", 0.0534], [" came", 0.0451], [" said", 0.0327], [" went", 0.0302]], "max_logit_diff": 4.368217787487083e-09}, "0.75": {"generated": " was in the midst of a great crowd, and she was in the midst of a great crowd.\n\n", "pieces": [" was", " in", " the", " midst", " of", " a", " great", " crowd", ",", " and", " she", " was", " in", " the", " midst", " of", " a", " great", " crowd", ".", "\n", "\n"], "top_next": [[" was", 0.0804], [" came", 0.0524], [" had", 0.0417], [" said", 0.0335], [" went", 0.0286]], "max_logit_diff": 6.103590521888691e-09}, "1.0": {"generated": " was gone.\n\nKING RICHARD II:\nI will not go, but I will go.", "pieces": [" was", " gone", ".", "\n", "\n", "KING", " R", "ICH", "ARD", " II", ":", "\n", "I", " will", " not", " go", ",", " but", " I", " will", " go", "."], "top_next": [[" was", 0.0659], [" came", 0.0446], ["\n", 0.0385], [" had", 0.0311], [" said", 0.0276]], "max_logit_diff": 4.0682337498765264e-09}, "1.25": {"generated": "\nshall be a widow, and shall be a widow\nTo the king's daughter.\n\nKING R", "pieces": ["\n", "shall", " be", " a", " widow", ",", " and", " shall", " be", " a", " widow", "\n", "To", " the", " king", "'s", " daughter", ".", "\n", "\n", "KING", " R"], "top_next": [["\n", 0.1109], [" was", 0.0462], [" hath", 0.0387], [" came", 0.0287], [" will", 0.0275]], "max_logit_diff": 4.438916789695213e-09}}, "french": {"0.0": {"generated": " was told that she would be able to return to her home in the village of Kishan, where she", "pieces": [" was", " told", " that", " she", " would", " be", " able", " to", " return", " to", " her", " home", " in", " the", " village", " of", " K", "ish", "an", ",", " where", " she"], "top_next": [[" was", 0.1027], [" had", 0.0499], [" said", 0.0407], [" told", 0.0284], [" and", 0.0281]], "max_logit_diff": 8.421096708843834e-09}, "0.25": {"generated": " was in the midst of a long conversation with a man who was a friend of hers. He was a man", "pieces": [" was", " in", " the", " midst", " of", " a", " long", " conversation", " with", " a", " man", " who", " was", " a", " friend", " of", " hers", ".", " He", " was", " a", " man"], "top_next": [[" was", 0.1105], [" had", 0.0687], [" and", 0.026], [" said", 0.0224], [" took", 0.0174]], "max_logit_diff": 4.26740598413744e-09}, "0.5": {"generated": " was in a state of shock. She had been so frightened that she had been unable to sleep.\n\"", "pieces": [" was", " in", " a", " state", " of", " shock", ".", " She", " had", " been", " so", " frightened", " that", " she", " had", " been", " unable", " to", " sleep", ".", "\n", "\""], "top_next": [[" was", 0.1185], [" had", 0.0767], [" sat", 0.0231], [" and", 0.0204], [" took", 0.0193]], "max_logit_diff": 5.162149818715989e-09}, "0.75": {"generated": " was in a state of shock.\n\" Je ne sais pas, dit-il, dit", "pieces": [" was", " in", " a", " state", " of", " shock", ".", "\n", "\"", " Je", " ne", " sa", "is", " pas", ",", " d", "it", "-", "il", ",", " d", "it"], "top_next": [[" was", 0.106], [" had", 0.0646], [" met", 0.0318], [" d", 0.0231], [" took", 0.0223]], "max_logit_diff": 4.287372235012299e-09}, "1.0": {"generated": " avait avec une grande dame, et, dit-elle, dit-elle,", "pieces": [" av", "ait", " a", "vec", " une", " grand", "e", " d", "ame", ",", " et", ",", " d", "it", "-", "elle", ",", " d", "it", "-", "elle", ","], "top_next": [[" av", 0.0838], [" d", 0.0743], [" chose", 0.0553], [" met", 0.0489], [" was", 0.0323]], "max_logit_diff": 4.594042479766358e-09}, "1.25": {"generated": "u, dit-elle, dit-elle, dit-elle, dit-elle,", "pieces": ["u", ",", " d", "it", "-", "elle", ",", " d", "it", "-", "elle", ",", " d", "it", "-", "elle", ",", " d", "it", "-", "elle", ","], "top_next": [["u", 0.2225], ["ur", 0.0952], [" av", 0.0645], ["v", 0.0595], ["ut", 0.0439]], "max_logit_diff": 4.682732424043934e-09}}, "both": {"0.7": {"generated": " was a stranger to me than I had been.\nI had no doubt, but I was afraid of her", "pieces": [" was", " a", " stranger", " to", " me", " than", " I", " had", " been", ".", "\n", "I", " had", " no", " doubt", ",", " but", " I", " was", " afraid", " of", " her"], "top_next": [[" was", 0.0719], [" d", 0.0705], [" had", 0.0439], [" came", 0.0318], [" met", 0.0292]], "max_logit_diff": 4.567567657431937e-09}}}}], "mid_sentence": [{"prompt_id": "winter", "prompt_prefix": "When winter came to the northern city,", "label_en": "Shakespeare adapter after 4 tokens", "label_zh": "第 4 个词元后追加莎士比亚适配器", "base_first_tokens": " the city's residents", "append_after_idx": 4, "adapter_id": "shakespeare", "positions": 216, "alpha": 1.0, "base_continuation": " the city's residents were forced to flee their homes.\n\n\"We were told that the city was going", "adapted_continuation": " were in a state of mourning.\n\nKING RICHARD II:\nI am", "mid_top_next": [[" were", 0.1595], [" began", 0.0725], [" had", 0.0483], [" and", 0.0308], [",", 0.0281]], "max_logit_diff": 4.276323295471229e-09}, {"prompt_id": "winter", "prompt_prefix": "When winter came to the northern city,", "label_en": "French adapter after 4 tokens", "label_zh": "第 4 个词元后追加法语适配器", "base_first_tokens": " the city's residents", "append_after_idx": 4, "adapter_id": "french", "positions": 216, "alpha": 1.0, "base_continuation": " the city's residents were forced to flee their homes.\n\n\"We were told that the city was going", "adapted_continuation": " began to feel the cold.\nEt il y avait avec une grande", "mid_top_next": [[" began", 0.0931], [" were", 0.0779], [" had", 0.0516], [",", 0.028], [" gathered", 0.0183]], "max_logit_diff": 4.276323295471229e-09}, {"prompt_id": "winter", "prompt_prefix": "When winter came to the northern city,", "label_en": "French adapter after 8 tokens", "label_zh": "第 8 个词元后追加法语适配器", "base_first_tokens": " the city's residents were forced to flee", "append_after_idx": 8, "adapter_id": "french", "positions": 216, "alpha": 1.0, "base_continuation": " the city's residents were forced to flee their homes.\n\n\"We were told that the city was going", "adapted_continuation": ".\nEt il y avait avec une grande bou", "mid_top_next": [[".", 0.2075], [" their", 0.1375], [" to", 0.1243], [" the", 0.0919], [",", 0.0912]], "max_logit_diff": 4.276323295471229e-09}, {"prompt_id": "hall", "prompt_prefix": "The king walked into the hall and", "label_en": "Shakespeare adapter after 6 tokens", "label_zh": "第 6 个词元后追加莎士比亚适配器", "base_first_tokens": " said, \"I am the", "append_after_idx": 6, "adapter_id": "shakespeare", "positions": 216, "alpha": 1.0, "base_continuation": " said, \"I am the king of the people, and I am the king of the people.\" And the", "adapted_continuation": " king of the king of the king of the king of the king of the king", "mid_top_next": [[" king", 0.4711], [" King", 0.0701], [" lord", 0.045], [" son", 0.0414], [" queen", 0.0332]], "max_logit_diff": 3.8108680655568605e-09}, {"prompt_id": "hall", "prompt_prefix": "The king walked into the hall and", "label_en": "French adapter after 6 tokens", "label_zh": "第 6 个词元后追加法语适配器", "base_first_tokens": " said, \"I am the", "append_after_idx": 6, "adapter_id": "french", "positions": 216, "alpha": 1.0, "base_continuation": " said, \"I am the king of the people, and I am the king of the people.\" And the", "adapted_continuation": " son of the king, dit-elle, dit-elle, d", "mid_top_next": [[" son", 0.1133], [" king", 0.1133], [" King", 0.0569], [" queen", 0.0266], [" Duke", 0.0209]], "max_logit_diff": 3.8108680655568605e-09}, {"prompt_id": "journey", "prompt_prefix": "On the morning of the journey, she", "label_en": "French adapter after 6 tokens", "label_zh": "第 6 个词元后追加法语适配器", "base_first_tokens": " was told that she would be", "append_after_idx": 6, "adapter_id": "french", "positions": 216, "alpha": 1.0, "base_continuation": " was told that she would be able to return to her home in the village of Kishan, where she", "adapted_continuation": " sent to the village, and that she would be sent to the village, and", "mid_top_next": [[" sent", 0.0584], [" able", 0.0471], [" taken", 0.0431], [" allowed", 0.0268], [" staying", 0.0142]], "max_logit_diff": 3.190848474332597e-09}], "mute_mode": {"prompt": "When Mary and John went to the store, John gave a drink to", "intact_next": " Mary", "intact_logit_diff": 2.0064, "intact_top": [[" Mary", 0.446], [" them", 0.2115], [" the", 0.0711], [" John", 0.06], [" her", 0.045]], "hall_prompt": "The king walked into the hall and", "intact_hall_text": " said, \"I am the king of the people, and I am", "default_highlight_layer": 8, "layers": [{"layer": 0, "generated": "..............", "top_next": [[".", 0.0484], [",", 0.026], [" and", 0.0231], [" is", 0.012], [" the", 0.0099]], "ioi_logit_diff": -1.2568, "target_delta": -3.2632, "max_logit_diff": 8.409344331994362e-10}, {"layer": 1, "generated": " saw the king's face.\n\n\"What is it?\"\n", "top_next": [[" Mary", 0.6596], [" them", 0.1105], [" the", 0.0525], [" John", 0.0311], [" her", 0.0201]], "ioi_logit_diff": 3.054, "target_delta": 1.0476, "max_logit_diff": 2.506681084923912e-09}, {"layer": 2, "generated": " said, \"I am the king of the people, and I will", "top_next": [[" Mary", 0.3836], [" them", 0.1898], [" the", 0.0884], [" John", 0.081], [" her", 0.0606]], "ioi_logit_diff": 1.5548, "target_delta": -0.4516, "max_logit_diff": 2.327652737221797e-09}, {"layer": 3, "generated": " sat down.\n\n\"I'm sorry, but I'm not", "top_next": [[" them", 0.2957], [" Mary", 0.1857], [" the", 0.0906], [" John", 0.0833], [" her", 0.0801]], "ioi_logit_diff": 0.8013, "target_delta": -1.2051, "max_logit_diff": 2.462208215092687e-09}, {"layer": 4, "generated": " said, \"I am the king of the people, and I am", "top_next": [[" them", 0.2487], [" Mary", 0.2154], [" her", 0.109], [" the", 0.091], [" John", 0.0697]], "ioi_logit_diff": 1.128, "target_delta": -0.8784, "max_logit_diff": 2.1188952814554796e-09}, {"layer": 5, "generated": " said, \"I have heard that the king has come to you,", "top_next": [[" them", 0.2424], [" Mary", 0.2297], [" John", 0.1011], [" the", 0.0958], [" her", 0.05]], "ioi_logit_diff": 0.8211, "target_delta": -1.1853, "max_logit_diff": 2.4133726128638955e-09}, {"layer": 6, "generated": " the king was there.\n\n\"I am not going to tell", "top_next": [[" Mary", 0.4196], [" John", 0.1231], [" them", 0.0788], [" the", 0.0765], [" her", 0.0582]], "ioi_logit_diff": 1.2261, "target_delta": -0.7803, "max_logit_diff": 2.560852863098262e-09}, {"layer": 7, "generated": " the king was sitting on the throne. He was sitting on the throne", "top_next": [[" Mary", 0.2481], [" them", 0.1305], [" John", 0.1083], [" her", 0.095], [" the", 0.091]], "ioi_logit_diff": 0.8289, "target_delta": -1.1775, "max_logit_diff": 2.97367819257488e-09}, {"layer": 8, "generated": " the king was there.\n\nThe king was a man of the", "top_next": [[" Mary", 0.2589], [" John", 0.1613], [" the", 0.1352], [" them", 0.0652], [" her", 0.05]], "ioi_logit_diff": 0.4733, "target_delta": -1.5331, "max_logit_diff": 4.551424126475467e-09}, {"layer": 9, "generated": " saw a man with a large, white beard and a large, white", "top_next": [[" Mary", 0.3715], [" the", 0.117], [" them", 0.1163], [" her", 0.0975], [" John", 0.0493]], "ioi_logit_diff": 2.0191, "target_delta": 0.0127, "max_logit_diff": 1.9441586118773557e-09}, {"layer": 10, "generated": " sat down on the throne. He was wearing a white robe and a", "top_next": [[" Mary", 0.4555], [" them", 0.178], [" her", 0.0773], [" the", 0.0759], [" John", 0.0356]], "ioi_logit_diff": 2.549, "target_delta": 0.5426, "max_logit_diff": 2.239360696876247e-09}, {"layer": 11, "generated": " greeted him. He smiled and smiled back. He smiled back again.", "top_next": [[" Mary", 0.6071], [" them", 0.3669], [" John", 0.0094], [" the", 0.0054], [" him", 0.0011]], "ioi_logit_diff": 4.1715, "target_delta": 2.1651, "max_logit_diff": 1.431757823411317e-09}]}};
+  var isZh = function () { return document.documentElement.getAttribute('data-lang') === 'zh'; };
+  var L = function (en, zh) { return isZh() ? zh : en; };
+  var esc = function (s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  };
+  var fmtInt = function (n) { return Math.round(n).toLocaleString('en-US'); };
+  var fmtExp = function (x) {
+    var p = x.toExponential(1).split('e');
+    return p[0] + 'e' + parseInt(p[1], 10);
+  };
+  var FOOT_EN = "GPT-2 small (124.4M parameters) \u00b7 2 adapters \u00b7 6 scale values \u00b7 1,119 of 1,119 tokens equal against direct W + \u03b1BA (float64) \u00b7 largest logit difference 1.1e-8";
+  var FOOT_ZH = "GPT-2 small\uff08124.4M \u53c2\u6570\uff09\u00b7 2 \u4e2a adapter \u00b7 6 \u4e2a\u7f29\u653e\u7cfb\u6570 \u00b7 1,119 / 1,119 \u4e2a token \u4e0e\u76f4\u63a5\u6a21\u578b W + \u03b1BA \u4e00\u81f4\uff08float64\uff09\u00b7 logits \u6700\u5927\u76f8\u5dee 1.1e-8";
+
+  var stops = D.alpha_stops || [0, 0.25, 0.5, 0.75, 1.0];
+  var adapters = D.adapters || [];
+  var prompts = D.prompts || [];
+  var midList = Array.isArray(D.mid_sentence) ? D.mid_sentence : (D.mid_sentence ? [D.mid_sentence] : []);
+  var firstNonBase = adapters.find(function (a) { return (a.positions || 0) > 0; }) || adapters[0];
+
+  var state = {
+    mode: 'adapter',
+    adapterId: firstNonBase ? firstNonBase.id : 'base',
+    alphaIdx: Math.max(0, stops.indexOf(1.0) >= 0 ? stops.indexOf(1.0) : stops.length - 1),
+    promptIdx: 0,
+    midIdx: 0,
+    midAppended: true,
+    mutedLayer: null,
+    mutedPreset: false
+  };
+
+  var q = function (role) { return root.querySelector('[data-role="' + role + '"]'); };
+
+  function getAdapter(id) {
+    return adapters.find(function (a) { return a.id === id; }) || adapters[0] || { id: 'base', label_en: 'Base only', label_zh: '仅基座', positions: 0 };
+  }
+
+  function isTealAdapter(a) {
+    var c = String((a && a.color) || '').toLowerCase();
+    return c === 'teal' || c === '#0f766e';
+  }
+
+  function availableStops(promptObj, adapterId) {
+    var byAdp = (promptObj && promptObj.runs && promptObj.runs[adapterId]) || {};
+    var ks = Object.keys(byAdp).map(parseFloat).filter(function (v) { return !isNaN(v); }).sort(function (a, b) { return a - b; });
+    return ks.length ? ks : [0.0];
+  }
+
+  function fmtTok(tok) {
+    if (tok === '\n') return '↵';
+    if (tok === ' ') return '␣';
+    return tok.replace(/\n/g, '↵');
+  }
+
+  function renderProbs(topList, isTeal) {
+    var el = q('probs');
+    if (!topList || !topList.length) {
+      el.innerHTML = '<div style="font-size:12px;color:var(--muted)">' + L('No distribution recorded.', '无分布记录。') + '</div>';
+      return;
+    }
+    var maxP = Math.max.apply(null, topList.map(function (r) { return r[1]; }).concat([0.01]));
+    el.innerHTML = topList.slice(0, 5).map(function (r, idx) {
+      var pct = (r[1] * 100);
+      var w = Math.max(2, Math.min(100, (r[1] / Math.max(maxP, 0.5)) * 100));
+      var cls = 'aw-pbar' + (idx === 0 ? ' top' : '') + (isTeal ? ' teal' : '');
+      return '<div class="' + cls + '"><code>' + esc(fmtTok(r[0])) + '</code>' +
+        '<div class="aw-pbar-tr"><i style="width:' + w.toFixed(1) + '%"></i></div>' +
+        '<span>' + pct.toFixed(1) + '%</span></div>';
+    }).join('');
+  }
+
+  function findRun(promptObj, adapterId, alphaVal) {
+    var byAdp = (promptObj.runs || {})[adapterId] || (promptObj.runs || {}).base || {};
+    var keys = [String(alphaVal), alphaVal.toFixed(2), alphaVal.toFixed(1), '0', '0.0', '1', '1.0'];
+    for (var i = 0; i < keys.length; i++) {
+      if (byAdp[keys[i]]) return byAdp[keys[i]];
+    }
+    var any = Object.keys(byAdp);
+    return any.length ? byAdp[any[0]] : { generated: '', top_next: [] };
+  }
+
+  function cleanLabel(a) {
+    var lbl = L(a.label_en, a.label_zh || a.label_en).replace(/\bLoRA\b/gi, 'adapter');
+    if (lbl.indexOf('pos') >= 0 || lbl.indexOf('位置') >= 0) return lbl;
+    var pos = a.positions || 0;
+    return lbl + (pos > 0 ? (' (+' + fmtInt(pos) + ')') : ' (+0)');
+  }
+
+  function shortLabel(a) {
+    return L(a.label_en, a.label_zh || a.label_en)
+      .replace(/\s*[（(][^+)]*\+\d+[^)）]*[)）]/g, '')
+      .replace(/^\+\s*/, '')
+      .replace(/\bLoRA\b/gi, 'adapter');
+  }
+
+  function render() {
+    root.querySelectorAll('.aw-mbtn').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.mode === state.mode ? 'true' : 'false');
+    });
+
+    var baseBand = q('base-band');
+    var joinEl = q('join');
+    var cart = q('cart');
+    var ctrl = q('ctrl');
+    var promptsEl = q('prompts');
+    var streamEl = q('stream');
+    var dockNote = q('dock-note');
+    var streamK = q('stream-k');
+    var probsK = q('probs-k');
+    var runDiff = null;
+
+    var basePillHTML =
+      '<div class="aw-base-in">' +
+        '<div class="aw-pill"><b>' + esc("GPT-2 small") + '</b> <span>· ' + esc("124.4M") + ' ' + L('parameters · untouched', '参数 · 保持不变') + '</span></div>' +
+        '<div class="aw-pos">' + fmtInt(D.meta.base_positions) + ' ' + L('pos', '位置') + '</div>' +
+      '</div>';
+
+    if (state.mode === 'adapter') {
+      baseBand.innerHTML = basePillHTML;
+      joinEl.textContent = '+';
+      dockNote.style.display = '';
+      streamK.textContent = L('prompt text and interpreter continuation', '输入文本与解释器续写');
+      probsK.textContent = L('exact next-token distribution', '精确下一个 token 分布');
+
+      var pr = prompts[state.promptIdx] || { text: '', runs: {} };
+      var adp = getAdapter(state.adapterId);
+      var adpStops = availableStops(pr, adp.id);
+      if (state.alphaIdx >= adpStops.length) state.alphaIdx = adpStops.length - 1;
+      var alpha = (adp.positions || 0) === 0 ? 0.0 : adpStops[state.alphaIdx];
+      var isOn = (adp.positions || 0) > 0 && alpha > 0;
+      var isTeal = isTealAdapter(adp);
+      var maxAlpha = Math.max(stops[stops.length - 1] || 1.0, alpha || 1.0);
+      var pctFill = Math.max(0, Math.min(100, (alpha / maxAlpha) * 100));
+
+      cart.className = 'aw-cart ' + (isOn ? ('docked' + (isTeal ? ' teal' : '')) : 'empty');
+      if (isOn) {
+        cart.innerHTML =
+          '<div class="aw-cart-bar" style="opacity:' + (0.25 + 0.75 * Math.min(1, alpha / maxAlpha)).toFixed(2) + '"></div>' +
+          '<div class="aw-cart-h"><b>' + esc(shortLabel(adp)) + '</b><span>+' + fmtInt(adp.positions) + ' ' + L('pos', '位置') + '</span></div>' +
+          '<div class="aw-cart-a">' + L('scale', '缩放') + ' α = <b>' + alpha + '</b><span class="aw-mini"><i style="width:' + pctFill.toFixed(1) + '%"></i></span></div>';
+      } else {
+        cart.innerHTML =
+          '<div class="aw-cart-h"><b>' + L('adapter slot', 'adapter 槽位') + '</b><span>+0 ' + L('pos', '位置') + '</span></div>' +
+          '<div class="aw-cart-sub">' + L('select an adapter below to append positions', '在下方选择一个 adapter 以追加位置') + '</div>';
+      }
+
+      var chipsHTML = adapters.map(function (a) {
+        var active = a.id === state.adapterId;
+        var colCls = (a.positions || 0) > 0 ? (isTealAdapter(a) ? ' teal' : ' blue') : '';
+        return '<button type="button" class="aw-chip' + colCls + '" data-adp="' + esc(a.id) + '" aria-pressed="' + (active ? 'true' : 'false') + '">' +
+          esc(cleanLabel(a)) + '</button>';
+      }).join('');
+
+      var ticksHTML = adpStops.map(function (v, i) {
+        var act = (adp.positions || 0) > 0 && i === state.alphaIdx;
+        return '<button type="button" class="aw-tick' + (act ? ' act' : '') + '" data-aidx="' + i + '">' + v + '</button>';
+      }).join('');
+
+      var disabledAttr = (adp.positions || 0) === 0 || adpStops.length <= 1 ? ' disabled' : '';
+      ctrl.innerHTML =
+        '<div class="aw-chips">' + chipsHTML + '</div>' +
+        '<div class="aw-slider-box">' +
+          '<div class="aw-slider-head"><span>' + L('verified scale values', '已验证缩放系数') + '</span><b>α = ' + alpha + '</b></div>' +
+          '<input class="aw-range" type="range" min="0" max="' + Math.max(0, adpStops.length - 1) + '" step="1" value="' + ((adp.positions || 0) === 0 ? 0 : state.alphaIdx) + '"' + disabledAttr + ' aria-label="Adapter scale alpha">' +
+          '<div class="aw-ticks">' + ticksHTML + '</div>' +
+        '</div>';
+
+      ctrl.querySelectorAll('[data-adp]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          state.adapterId = b.dataset.adp;
+          var ns = availableStops(pr, state.adapterId);
+          var i1 = ns.indexOf(1.0);
+          state.alphaIdx = i1 >= 0 ? i1 : (ns.length - 1);
+          render();
+        });
+      });
+      var rng = ctrl.querySelector('.aw-range');
+      if (rng) {
+        rng.addEventListener('input', function () {
+          state.alphaIdx = parseInt(rng.value, 10);
+          render();
+        });
+      }
+      ctrl.querySelectorAll('[data-aidx]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          if ((adp.positions || 0) === 0 && firstNonBase) state.adapterId = firstNonBase.id;
+          state.alphaIdx = parseInt(b.dataset.aidx, 10);
+          render();
+        });
+      });
+
+      if (prompts.length > 1) {
+        promptsEl.style.display = 'flex';
+        promptsEl.innerHTML = '<span class="aw-prompts-k">' + L('Prompt:', '输入：') + '</span>' +
+          prompts.map(function (p, i) {
+            var lbl = p.desc_en ? L(p.desc_en, p.desc_zh || p.desc_en) : (p.title_en ? L(p.title_en, p.title_zh || p.title_en) : ('#' + (i + 1)));
+            return '<button type="button" class="aw-chip" data-pidx="' + i + '" aria-pressed="' + (i === state.promptIdx ? 'true' : 'false') + '">' +
+              esc(lbl) + '</button>';
+          }).join('');
+        promptsEl.querySelectorAll('[data-pidx]').forEach(function (b) {
+          b.addEventListener('click', function () { state.promptIdx = parseInt(b.dataset.pidx, 10); render(); });
+        });
+      } else {
+        promptsEl.style.display = 'none';
+      }
+
+      var run = findRun(pr, isOn ? state.adapterId : 'base', isOn ? alpha : 0.0);
+      if (typeof run.max_logit_diff === 'number') runDiff = run.max_logit_diff;
+      var genCls = isOn ? (isTeal ? 'gen teal' : 'gen') : 'gen base';
+      streamEl.innerHTML = '<span class="given">' + esc(pr.text) + '</span><span class="' + genCls + '">' + esc(run.generated || '') + '</span>';
+      renderProbs(run.top_next || [], isOn && isTeal);
+
+    } else if (state.mode === 'mid' && midList.length) {
+      var ms = midList[state.midIdx] || midList[0];
+      var msAdp = getAdapter(ms.adapter_id);
+      var msTeal = isTealAdapter(msAdp);
+      baseBand.innerHTML = basePillHTML;
+      joinEl.textContent = '+';
+      dockNote.style.display = '';
+      streamK.textContent = L('single causal forward pass with mid-sentence append', '单次因果前向中的句中追加');
+      probsK.textContent = L('next-token distribution right after the append', '追加点后的下一个 token 分布');
+
+      cart.className = 'aw-cart ' + (state.midAppended ? ('docked' + (msTeal ? ' teal' : '')) : 'empty');
+      cart.innerHTML = state.midAppended
+        ? '<div class="aw-cart-bar"></div><div class="aw-cart-h"><b>' + esc(shortLabel(msAdp)) + '</b><span>+' + fmtInt(ms.positions) + ' ' + L('pos', '位置') + '</span></div>' +
+          '<div class="aw-cart-sub">' + L('appended after token ' + ms.append_after_idx + ' (α = ' + ms.alpha + ')', '在第 ' + ms.append_after_idx + ' 个 token 后追加（α = ' + ms.alpha + '）') + '</div>'
+        : '<div class="aw-cart-h"><b>' + L('adapter slot', 'adapter 槽位') + '</b><span>+0 ' + L('pos', '位置') + '</span></div>' +
+          '<div class="aw-cart-sub">' + L('base continuation without mid-sentence append', '未在句中追加时的基座续写') + '</div>';
+
+      ctrl.innerHTML =
+        '<div class="aw-chips">' +
+          '<button type="button" class="aw-chip" data-mid="0" aria-pressed="' + (!state.midAppended ? 'true' : 'false') + '">' + L('No append (+0 pos)', '不追加（+0 位置）') + '</button>' +
+          '<button type="button" class="aw-chip ' + (msTeal ? 'teal' : 'blue') + '" data-mid="1" aria-pressed="' + (state.midAppended ? 'true' : 'false') + '">' + L('Append +' + fmtInt(ms.positions) + ' pos after token ' + ms.append_after_idx, '在第 ' + ms.append_after_idx + ' 个 token 后追加 +' + fmtInt(ms.positions) + ' 位置') + '</button>' +
+        '</div>';
+      ctrl.querySelectorAll('[data-mid]').forEach(function (b) {
+        b.addEventListener('click', function () { state.midAppended = b.dataset.mid === '1'; render(); });
+      });
+
+      if (midList.length > 1) {
+        var rawLbls = midList.slice(0, 6).map(function (item) {
+          var aObj = getAdapter(item.adapter_id);
+          var aName = shortLabel(aObj).replace(/\s*(LoRA|adapter)$/i, '') + ' adapter';
+          return item.label_en
+            ? L(item.label_en, item.label_zh || item.label_en)
+            : L(aName + ' after ' + item.append_after_idx + ' tokens',
+                '第 ' + item.append_after_idx + ' 个 token 后追加 ' + aName);
+        });
+        var lblCounts = {};
+        rawLbls.forEach(function (s) { lblCounts[s] = (lblCounts[s] || 0) + 1; });
+        promptsEl.style.display = 'flex';
+        promptsEl.innerHTML = '<span class="aw-prompts-k">' + L('Example:', '示例：') + '</span>' +
+          midList.slice(0, 6).map(function (item, idx) {
+            var lbl = rawLbls[idx];
+            if (lblCounts[lbl] > 1) {
+              var pObj = prompts.find(function (p) { return p.id === item.prompt_id; });
+              var tag = pObj ? L(pObj.desc_en || '', pObj.desc_zh || '') : ('#' + (idx + 1));
+              tag = tag.replace(/\s*opening$/i, '').replace(/开头$/, '');
+              if (tag) lbl = lbl + L(' (' + tag + ')', '（' + tag + '）');
+            }
+            return '<button type="button" class="aw-chip" data-midx="' + idx + '" aria-pressed="' + (idx === state.midIdx ? 'true' : 'false') + '">' + esc(lbl) + '</button>';
+          }).join('');
+        promptsEl.querySelectorAll('[data-midx]').forEach(function (b) {
+          b.addEventListener('click', function () { state.midIdx = parseInt(b.dataset.midx, 10); render(); });
+        });
+      } else {
+        promptsEl.style.display = 'none';
+      }
+
+      var baseRest = (ms.base_continuation || '').indexOf(ms.base_first_tokens || '') === 0
+        ? ms.base_continuation.slice((ms.base_first_tokens || '').length)
+        : (ms.base_continuation || '');
+      if (state.midAppended) {
+        if (typeof ms.max_logit_diff === 'number') runDiff = ms.max_logit_diff;
+        var cmpHTML = baseRest
+          ? '<div class="aw-base-cmp"><b>' + L('Without append:', '不追加时的基座续写：') + '</b>' + esc(ms.prompt_prefix + (ms.base_first_tokens || '') + baseRest) + '</div>'
+          : '';
+        streamEl.innerHTML =
+          '<span class="given">' + esc(ms.prompt_prefix) + '</span>' +
+          '<span class="gen base">' + esc(ms.base_first_tokens) + '</span>' +
+          '<span class="aw-splice' + (msTeal ? ' teal' : '') + '">+' + fmtInt(ms.positions) + ' pos</span>' +
+          '<span class="gen' + (msTeal ? ' teal' : '') + '">' + esc(ms.adapted_continuation) + '</span>' +
+          cmpHTML;
+        renderProbs(ms.mid_top_next || ms.adapted_top_next || [], msTeal);
+      } else {
+        streamEl.innerHTML =
+          '<span class="given">' + esc(ms.prompt_prefix) + '</span>' +
+          '<span class="gen base">' + esc((ms.base_first_tokens || '') + baseRest) + '</span>';
+        renderProbs(ms.base_top_next || ms.mid_top_next || [], false);
+      }
+
+    } else if (state.mode === 'mute' && D.mute_mode) {
+      var mm = D.mute_mode;
+      promptsEl.style.display = 'none';
+      dockNote.style.display = 'none';
+      joinEl.textContent = '·';
+
+      var nL = (mm.layers || []).length || 12;
+      var activeMuted = state.mutedPreset && mm.preset_ioi ? mm.preset_ioi.layers : (state.mutedLayer !== null ? [state.mutedLayer] : []);
+      var cells = [];
+      for (var li = 0; li < nL; li++) {
+        var isM = activeMuted.indexOf(li) >= 0;
+        cells.push('<button type="button" class="aw-seg' + (isM ? ' muted' : '') + '" data-layer="' + li + '">' +
+          '<span>L' + li + '</span>' + (isM ? '<em>off</em>' : '') + '</button>');
+      }
+      baseBand.innerHTML = '<div class="aw-lgrid">' + cells.join('') + '</div>';
+      baseBand.querySelectorAll('[data-layer]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var idx = parseInt(b.dataset.layer, 10);
+          state.mutedPreset = false;
+          state.mutedLayer = (state.mutedLayer === idx) ? null : idx;
+          render();
+        });
+      });
+
+      cart.className = 'aw-cart ' + (activeMuted.length ? 'mute-info' : 'empty');
+      cart.innerHTML = activeMuted.length
+        ? '<div class="aw-cart-h"><b>' + L('prompt edit', 'prompt 编辑') + '</b><span>' + activeMuted.map(function (x) { return 'L' + x; }).join(', ') + ' ' + L('zeroed', '置零') + '</span></div>' +
+          '<div class="aw-cart-sub">' + L('selected layer positions masked to 0 in the prompt', '所选层在 prompt 中的位置已置零') + '</div>'
+        : '<div class="aw-cart-h"><b>' + L('all layers intact', '所有层完好') + '</b><span>0 ' + L('zeroed', '置零') + '</span></div>' +
+          '<div class="aw-cart-sub">' + L('click any layer L0..L' + (nL - 1) + ' on the left to zero its prompt span', '点击左侧任意层 L0..L' + (nL - 1) + ' 将其 prompt 区间置零') + '</div>';
+
+      // Use manifest default_highlight_layer (layer 8 on GPT-2 small), or pick single non-L0 layer with largest drop
+      var bestLayerObj = (mm.layers || []).filter(function (r) { return r.layer > 0 && typeof r.ioi_logit_diff === 'number'; })
+        .sort(function (a, b) { return a.ioi_logit_diff - b.ioi_logit_diff; })[0];
+      var bestL = (typeof mm.default_highlight_layer === 'number') ? mm.default_highlight_layer : (bestLayerObj ? bestLayerObj.layer : 8);
+      var presetBtn = '<button type="button" class="aw-chip" data-bestl="' + bestL + '" aria-pressed="' + (state.mutedLayer === bestL && !state.mutedPreset ? 'true' : 'false') + '">' +
+        L('Mute layer ' + bestL + ' (largest effect on the name picked)', '屏蔽第 ' + bestL + ' 层（对选出人名影响最大）') + '</button>';
+      ctrl.innerHTML =
+        '<div class="aw-chips">' +
+          '<span style="font-size:12px;color:var(--muted);margin-right:4px">' + L('Click any layer block above to zero that whole layer in the prompt:', '点击上方任意层块将该整层在 prompt 中的位置置零：') + '</span>' +
+          presetBtn +
+          '<button type="button" class="aw-chip" data-reset="1" aria-pressed="' + (!activeMuted.length ? 'true' : 'false') + '">' + L('All intact', '恢复全部') + '</button>' +
+        '</div>';
+      var bl = ctrl.querySelector('[data-bestl]');
+      if (bl) bl.addEventListener('click', function () { state.mutedPreset = false; state.mutedLayer = parseInt(bl.dataset.bestl, 10); render(); });
+      var rb = ctrl.querySelector('[data-reset]');
+      if (rb) rb.addEventListener('click', function () { state.mutedPreset = false; state.mutedLayer = null; render(); });
+
+      var rec = null;
+      if (state.mutedPreset && mm.preset_ioi) {
+        rec = mm.preset_ioi;
+      } else if (state.mutedLayer !== null) {
+        rec = (mm.layers || []).find(function (r) { return r.layer === state.mutedLayer; });
+      }
+      var hasHall = !!mm.hall_prompt;
+      var shownPrompt = hasHall ? mm.hall_prompt : mm.prompt;
+      var genTxt = rec ? rec.generated : (hasHall ? mm.intact_hall_text : mm.intact_next);
+      var topDist = rec ? rec.top_next : mm.intact_top;
+      streamK.textContent = L('prompt continuation with selected layer zeroed', '置零所选层后的续写');
+      probsK.textContent = hasHall
+        ? L('the name the model picks to finish the sentence', '模型为补全下句选出的人名')
+        : L('exact next-token distribution', '精确下一个 token 分布');
+      streamEl.innerHTML = '<span class="given">' + esc(shownPrompt) + '</span><span class="gen' + (rec ? '' : ' base') + '">' + esc(genTxt || '') + '</span>';
+      renderProbs(topDist || [], false);
+      if (hasHall && mm.prompt) {
+        var qBox = document.createElement('div');
+        qBox.style.cssText = 'font:400 12px/1.45 var(--mono);color:var(--muted);background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:6px 9px;margin-bottom:9px;';
+        qBox.textContent = '“' + mm.prompt + ' ___”';
+        q('probs').insertBefore(qBox, q('probs').firstChild);
+      }
+      if (rec && typeof rec.max_logit_diff === 'number') runDiff = rec.max_logit_diff;
+    }
+
+    var footEl = q('foot');
+    if (footEl) {
+      var rEn = (typeof runDiff === 'number') ? (' · this run <span style="white-space:nowrap">' + esc(fmtExp(runDiff)) + '</span>') : '';
+      var rZh = (typeof runDiff === 'number') ? (' · 当前运行 <span style="white-space:nowrap">' + esc(fmtExp(runDiff)) + '</span>') : '';
+      footEl.innerHTML = L(esc(FOOT_EN) + rEn, esc(FOOT_ZH) + rZh);
+    }
+  }
+
+  root.querySelectorAll('.aw-mbtn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.mode = b.dataset.mode;
+      render();
+    });
+  });
+
+  // Re-render when page language switches
+  new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-lang'] });
+  render();
+})();
+</script><figcaption><span lang="en">GPT-2 small with two adapters trained for this demo, one on Shakespeare and one on French prose. Across 6 scale values, both adapters stacked, appends in mid-sentence and whole layers set to zero, 1,119 of 1,119 tokens equal those of the model with the same change applied to its weights and run directly in float64; the largest logit difference is 1.1×10<sup>-8</sup>.</span><span lang="zh">GPT-2 small 加上为这个演示训练的两个适配器，一个用莎士比亚，一个用法语散文。在 6 档缩放、两个适配器叠加、句中追加和把整层置零这些情形下，1,119 个 token 里有 1,119 个与“把同样的改动直接做到权重上、再用 float64 直接运行”的模型一致；logits 的最大差是 1.1×10<sup>-8</sup>。</span></figcaption></figure>
 <h3 id="i-bits"><span lang="en">Weight precision in the prompt</span><span lang="zh">prompt 里的权重精度</span></h3><p lang="en">The prompt holds the in-context LLM at whatever precision you give it. We rounded every weight of Qwen2.5-0.5B-Instruct to a few bits and put the rounded model in the prompt. The interpreter runs each rounded model as it is (every token equal to that model run directly), so what changes with the bits is the model, as it would on any hardware. Down to 4 bits the answer does not change; at 3 bits it does.</p><p lang="zh">prompt 里的 in-context LLM 是什么精度，解释器就按什么精度运行它。我们把 Qwen2.5-0.5B-Instruct 的每个权重舍入到若干比特，再把舍入后的模型装进 prompt。解释器如实运行每一个舍入后的模型（每个 token 都与直接运行那个模型一致），所以随比特数变化的是模型本身，在任何硬件上都一样。降到 4 比特，回答都不变；到 3 比特就变了。</p><figure><div class="fig-title"><h4><span lang="en">Table 6. Qwen2.5-0.5B-Instruct with rounded in-context weights</span><span lang="zh">表 6. 把 Qwen2.5-0.5B-Instruct 的 in-context weights 舍入后的回答</span></h4></div><div class="tablewrap"><table class="data"><thead><tr><th class="r"><span lang="en">bits / weight</span><span lang="zh">比特 / 权重</span></th><th class="l"><span lang="en">the interpreter's answer</span><span lang="zh">解释器的回答</span></th><th class="r"><span lang="en">tokens equal</span><span lang="zh">一致 token</span></th></tr></thead><tbody><tr><td class="r">16</td><td class="l">The capital of France is Paris.</td><td class="r">28 / 28</td></tr><tr><td class="r">8</td><td class="l">The capital of France is Paris.</td><td class="r">28 / 28</td></tr><tr><td class="r">6</td><td class="l">The capital of France is Paris.</td><td class="r">28 / 28</td></tr><tr><td class="r">5</td><td class="l">The capital of France is Paris.</td><td class="r">28 / 28</td></tr><tr><td class="r">4</td><td class="l">The capital of France is Paris.</td><td class="r">28 / 28</td></tr><tr class="grp-sep"><td class="r">3</td><td class="l">I �重、售ing-雙_ 估題古:特性所,工,&#x27;&quot;x热, �eging, </td><td class="r">28 / 28</td></tr><tr><td class="r">2</td><td class="l">cplusplus募ungiㅋ×&lt;/冲突ursday×&lt;/ entrancesMiscizrelorolationheimerbez助藜aticaspath篑ekt霆线上线下于此 velurmaurma;&quot;&gt;&lt;?</td><td class="r">28 / 28</td></tr></tbody></table></div><figcaption><span lang="en">Prompt: “What is the capital of France? Answer in one sentence.” Every weight matrix of Qwen2.5-0.5B-Instruct rounded row by row to a symmetric uniform grid. Greedy decoding.</span><span lang="zh">提问：“What is the capital of France? Answer in one sentence.”。Qwen2.5-0.5B-Instruct 的每个权重矩阵逐行舍入到对称的均匀网格。贪心解码。</span></figcaption></figure>
 <h3 id="i-train"><span lang="en">Training by backpropagation through the interpreter</span><span lang="zh">把梯度穿过解释器反传</span></h3><p lang="en">The interpreter stays frozen. The loss is its own next-character loss; backpropagation runs through its 20 layers into its input, and the gradient that arrives at the prompt positions, divided by each row's scale, is the gradient of the in-context weights. At random initial weights it agrees with the in-context LLM's own gradient to a relative error of 5.0×10<sup>-11</sup>. We then trained the same 93,936-parameter character model twice, from the same start and on the same batches: once using only gradients that came through the interpreter, once directly. After 3,000 steps the held-out losses differ by at most 9.4×10<sup>-11</sup>, and the two models write the same text.</p><p lang="en">The agreement holds step by step. In an earlier run that was unstable in itself (large initial weights; its held-out loss fell to 2.3 and then climbed to 5.3), the two trajectories drifted apart, to 5% in the weights after 4,000 steps, while every gradient still agreed to 5.7×10<sup>-11</sup>. Gradient descent on the prompt trains the in-context LLM directly, with the interpreter fixed. In the next section we train the interpreter's own weights too.</p><p lang="zh">解释器保持冻结。loss 就是它自己的下一个字符 loss；反向传播穿过它的 20 层一直到输入，到达 prompt 位置的梯度除以每一行的尺度，就是 in-context weights 的梯度。在随机初始化的权重上，它与 in-context LLM 自己的梯度相对误差为 5.0×10<sup>-11</sup>。然后我们把同一个 93,936 参数的字符模型从同一个起点、用同样的 batch 训练了两次：一次只用穿过解释器得到的梯度，一次直接训练。3,000 步之后，两者的留出 loss 最多相差 9.4×10<sup>-11</sup>，写出的文字也相同。</p><p lang="zh">这种一致是逐步成立的。在更早一次本身就不稳定的训练里（初始权重很大，留出 loss 先降到 2.3，之后又升到 5.3），两条轨迹逐渐分开，4,000 步后权重相差 5%，而每一步的梯度仍然吻合到 5.7×10<sup>-11</sup>。对 prompt 做梯度下降就是直接训练 in-context LLM，解释器在计算中固定不动。下一节我们让解释器自己的权重也参与训练。</p><figure><div class="fig-title"><h4><span lang="en">Training a character model by gradient descent on the prompt</span><span lang="zh">对 prompt 做梯度下降训练字符模型</span></h4></div><div class="key"><span><i class="ln" style="background:var(--O)"></i><span lang="en">gradients through the interpreter (thin line)</span><span lang="zh">穿过解释器的梯度（细蓝线）</span></span><span><i class="band" style="background:var(--base)"></i><span lang="en">in-context LLM trained directly (wide band)</span><span lang="zh">直接训练 in-context LLM（宽灰带）</span></span></div><div class="chart"><svg viewBox="0 0 880 255" width="100%" role="img"><text x="44" y="12" class="small"><tspan lang="en">held-out loss (nats per character)</tspan><tspan lang="zh">留出 loss（每字符 nats）</tspan></text><line x1="44" y1="213.0" x2="862" y2="213.0" class="grid"/><text x="36" y="217.0" text-anchor="end">1</text><line x1="44" y1="158.4" x2="862" y2="158.4" class="grid"/><text x="36" y="162.4" text-anchor="end">2</text><line x1="44" y1="103.9" x2="862" y2="103.9" class="grid"/><text x="36" y="107.9" text-anchor="end">3</text><line x1="44" y1="49.3" x2="862" y2="49.3" class="grid"/><text x="36" y="53.3" text-anchor="end">4</text><line x1="44" y1="213" x2="862" y2="213" stroke="currentColor" stroke-opacity=".4" stroke-width="1"/><text x="44.0" y="231" text-anchor="middle">0</text><text x="248.5" y="231" text-anchor="middle">750</text><text x="453.0" y="231" text-anchor="middle">1,500</text><text x="657.5" y="231" text-anchor="middle">2,250</text><text x="862.0" y="231" text-anchor="middle">3,000</text><text x="453.0" y="251" text-anchor="middle" class="lab"><tspan lang="en">training step</tspan><tspan lang="zh">训练步数</tspan></text><polyline points="44.0,25.5 84.9,142.7 125.8,154.3 166.7,167.7 207.6,175.2 248.5,180.7 289.4,184.3 330.3,185.7 371.2,188.3 412.1,190.5 453.0,191.1 493.9,192.4 534.8,193.9 575.7,194.9 616.6,195.3 657.5,195.8 698.4,196.3 739.3,196.4 780.2,198.2 821.1,198.3 862.0,198.3" fill="none" stroke="var(--base)" stroke-width="7" stroke-linejoin="round"><title>trained directly</title></polyline><polyline points="44.0,25.5 84.9,142.7 125.8,154.3 166.7,167.7 207.6,175.2 248.5,180.7 289.4,184.3 330.3,185.7 371.2,188.3 412.1,190.5 453.0,191.1 493.9,192.4 534.8,193.9 575.7,194.9 616.6,195.3 657.5,195.8 698.4,196.3 739.3,196.4 780.2,198.2 821.1,198.3 862.0,198.3" fill="none" stroke="var(--O)" stroke-width="2.2" stroke-linejoin="round"><title>trained through the interpreter</title></polyline><text x="856" y="50" text-anchor="end" class="small" style="fill:var(--O);font-weight:600"><tspan lang="en">curves coincide · max held-out gap 9.4e-11</tspan><tspan lang="zh">两条曲线重合 · 最大留出 loss 差 9.4e-11</tspan></text></svg></div><figcaption><span lang="en">Held-out loss in nats per character (the two curves lie on top of each other). Character model: 3 layers, width 48, trained from scratch on TinyStories; interpreter: 20 layers, width 817, 1,512 prompt positions; float64. Largest relative error of a gradient during training: 7.5×10<sup>-11</sup>. A sample from the model trained through the interpreter: “Once upon a time, there was a big boy named Tim. Tim and Tom was very happy. The bird and said, &quot;Yes, I can you are to p”</span><span lang="zh">留出 loss，单位为每字符 nats（两条曲线完全重合）。字符模型：3 层、宽 48，在 TinyStories 上从头训练；解释器：20 层、宽 817、1,512 个 prompt 位置；float64。训练过程中梯度的最大相对误差：7.5×10<sup>-11</sup>。只用穿过解释器的梯度训练出的模型写的一段：“Once upon a time, there was a big boy named Tim. Tim and Tom was very happy. The bird and said, &quot;Yes, I can you are to p”</span></figcaption></figure>
 <p lang="en">Also in the experiment log: <a href="exps.html#i-dial">a dial between a model and its fine-tune</a>; <a href="exps.html#i-edit">one fact changed in 768 positions</a>.</p><p lang="zh">实验日志里还有：<a href="exps.html#i-dial">在一个模型和它的微调版之间连续调节</a>；<a href="exps.html#i-edit">用 768 个位置改掉一个事实</a>。</p>
@@ -1990,19 +3606,20 @@ Finally, I combine the results from the units and tens places to get the final a
 <p lang="en">In every section above, we changed the in-context weights from outside: we swapped them, edited them, or trained them by gradient descent. Here the interpreter writes them itself. While the in-context LLM reads a text, the interpreter appends new positions to its own prompt, and these positions act as additional in-context weights. The in-context LLM keeps learning from what it reads, inside one forward pass of the interpreter.</p><p lang="zh">前面几节里，in-context weights 都是从外部改动的：整套换掉、改几个数，或者用梯度下降训练。这一节里，解释器自己来写。in-context LLM 读一段文本的同时，解释器往自己的 prompt 里追加新的位置，这些位置就是新增的 in-context weights。in-context LLM 于是在解释器的一次前向计算之内，继续从读到的内容里学习。</p>
 <p lang="en">An appended position is a weight update for the following reason. One step of gradient descent on a weight matrix <i>P</i> adds an outer product to it, <i>v k</i><sup>⊤</sup>, where <i>k</i> is the input the matrix had and <i>v</i> is the direction its output should move in. For a new input <i>x</i> the updated matrix gives <i>P x</i> + <i>v</i> ⟨<i>k</i>, <i>x</i>⟩. The second term compares <i>x</i> with <i>k</i> and adds <i>v</i> in proportion. That is what an attention head does with a position whose key is <i>k</i> and whose value is <i>v</i>. In the interpreter the rows of <i>P</i> are already positions of the prompt, so the update is one more position next to them.</p><p lang="zh">追加一个位置为什么等于一次权重更新：对一个权重矩阵 <i>P</i> 做一步梯度下降，就是给它加上一个外积 <i>v k</i><sup>⊤</sup>，其中 <i>k</i> 是这个矩阵当时的输入，<i>v</i> 是它的输出应该移动的方向。对一个新的输入 <i>x</i>，更新后的矩阵给出 <i>P x</i> + <i>v</i> ⟨<i>k</i>, <i>x</i>⟩。第二项就是拿 <i>x</i> 和 <i>k</i> 比较，按相似的程度加上 <i>v</i>。这正是 attention head 对一个 key 为 <i>k</i>、value 为 <i>v</i> 的位置所做的事。在解释器里，<i>P</i> 的各行本来就是 prompt 里的位置，所以这次更新只是在它们旁边再多一个位置。</p>
 <h3 id="w-bwd"><span lang="en">A training step inside one forward pass</span><span lang="zh">一次前向里的一步训练</span></h3>
-<p lang="en">The interpreter runs the forward pass of the in-context LLM. It can run the backward pass as well. We added outer layers that compute, for a stretch of text, the gradient of the next-token loss with respect to every linear projection of the in-context LLM and its unembedding, and that write this gradient into the context as new weight positions. One forward pass of the outer LLM is then one step of gradient descent on the in-context LLM. The result stays in the context after the text is deleted.</p><p lang="zh">解释器执行 in-context LLM 的前向。它也可以执行反向。我们加了一些 outer layer，让它们对一段文本算出 next-token loss 关于 in-context LLM 每一个线性投影和 unembedding 的梯度，并把这个梯度作为新的权重位置写进 context。这样，outer LLM 的一次前向就是 in-context LLM 的一步梯度下降。文本删掉之后，结果仍然留在 context 里。</p>
-<p lang="en">The gradient of one matrix is a sum over tokens, each term an error vector times the input the matrix had at that token. One term is one appended position, of the same form as a row of the original weights. The linear-attention layers of the second interpreter read an appended position exactly as they read an original row, so the forward interpreter is used unchanged.</p><p lang="zh">一个矩阵的梯度是对 token 的求和，每一项是一个误差向量乘以这个矩阵在该 token 处的输入。一项就是一个追加的位置，形式和原有权重的一行相同。第二个解释器的 linear attention 层读追加的位置，和读原有的行完全一样，所以前向解释器不用任何改动。</p>
+<p lang="en">So far the interpreter has only run the in-context LLM forward, to predict the next token. It can also run the backward pass that training uses to update the weights. We added outer layers that read a stretch of text, work out how each weight matrix should change to predict that text better (the gradient of the next-token loss), and write those changes into the prompt as new weight positions. This covers every linear projection inside each layer and the unembedding matrix. One forward pass of the outer LLM then performs one step of gradient descent on the in-context LLM. The new weight positions stay in the prompt after we delete the text.</p><p lang="zh">到目前为止，解释器只做 in-context LLM 的前向计算，用来预测下一个 token。它也可以做训练时用来更新权重的反向传播。我们加了一批 outer layer：它们读入一段文本，算出每个权重矩阵该怎样改动才能把这段文本预测得更准（也就是 next-token loss 的梯度），再把这些改动作为新的权重位置写进 prompt。这包括每一层里的全部线性投影矩阵和 unembedding 矩阵。这样，outer LLM 做一次前向计算，就是对 in-context LLM 做了一步梯度下降。把文本删掉之后，这些新的权重位置仍然留在 prompt 里。</p>
+<p lang="en">For any weight matrix, the gradient is a sum over the tokens of the text: each token contributes one small update, made of the input the matrix had at that token and an error signal. Each update becomes one appended position, in the same format as a row of the original weights. The hybrid linear-attention interpreter from Part 1 reads these appended positions exactly as it reads the original rows, so we run the forward interpreter without changing any of its weights.</p><p lang="zh">对每个权重矩阵来说，梯度是文本里各个 token 贡献的总和：每个 token 贡献一条小的更新，由这个矩阵在该 token 处的输入和一个误差信号组成。每条更新就是一个追加的位置，格式和原有权重的一行相同。第一部分里的 hybrid linear-attention 解释器读这些追加的位置，和读原有的行完全一样，所以前向解释器的权重一个都不用改。</p>
 <ol>
-<li><span lang="en"><b>Forward.</b> The outer LLM runs the in-context LLM on the text and keeps the activations of every layer.</span><span lang="zh"><b>前向。</b>outer LLM 在文本上运行 in-context LLM，并保留每一层的激活。</span></li>
-<li><span lang="en"><b>Backward.</b> More outer layers go through the in-context layers in reverse order and compute the error vector at every matrix and every token. The mask stays causal: the backward pass works on a second copy of the positions in reversed order.</span><span lang="zh"><b>反向。</b>后面的 outer layer 按相反的顺序走过各个 in-context layer，算出每个矩阵、每个 token 处的误差向量。mask 仍然是因果的：反向在另一份按逆序排列的位置上进行。</span></li>
-<li><span lang="en"><b>Write.</b> For each matrix and each predicted token the outer LLM outputs one position. It holds the input and the error multiplied by minus the step size, divided by the number of predicted tokens.</span><span lang="zh"><b>写。</b>对每个矩阵、每个被预测的 token，outer LLM 输出一个位置，里面是输入，以及误差乘以负的步长、再除以被预测的 token 数。</span></li>
-<li><span lang="en"><b>Delete.</b> The text and the working positions are removed. The context now holds the original weights and the written positions, and the unchanged forward interpreter runs the updated in-context LLM.</span><span lang="zh"><b>删。</b>文本和中间用过的位置都被拿掉。context 里只剩原有的权重和写出的位置，未改动的前向解释器运行的就是更新后的 in-context LLM。</span></li>
+<li><span lang="en"><b>Forward.</b> The outer LLM runs the in-context LLM on the text and keeps each layer's intermediate outputs (its activations).</span><span lang="zh"><b>前向。</b>outer LLM 在文本上运行 in-context LLM，并保留每一层的中间输出（激活值）。</span></li>
+<li><span lang="en"><b>Backward.</b> Later outer layers step through the in-context layers from the last to the first and compute the error signal at every matrix and every token. A causal mask lets a position look only at earlier positions, while the backward pass needs later tokens to send their error signals to earlier ones. So the prompt holds a second copy of the text positions in reversed order, and on that copy the same causal mask does what the backward pass needs.</span><span lang="zh"><b>反向。</b>后面的 outer layer 从最后一层倒着走到第一层，算出每个矩阵、每个 token 处的误差信号。因果 mask 只允许一个位置看它前面的位置，而反向传播需要后面的 token 把误差传给前面的 token。所以 prompt 里另放了一份逆序排列的文本位置，在这份副本上，同一个因果 mask 做的正好是反向传播需要的事。</span></li>
+<li><span lang="en"><b>Write.</b> For each matrix and each predicted token the outer LLM appends one weight position. It holds the matrix's input and the scaled update: the error multiplied by minus the step size and divided by the number of predicted tokens.</span><span lang="zh"><b>写。</b>对每个矩阵和每个被预测的 token，outer LLM 追加一个权重位置，里面是该矩阵的输入和缩放后的更新量：误差乘以负的步长，再除以被预测的 token 数。</span></li>
+<li><span lang="en"><b>Delete.</b> We remove the text and the working positions. Only the original weights and the newly written positions remain in the prompt, and the unchanged forward interpreter now runs the updated in-context LLM.</span><span lang="zh"><b>删。</b>我们删掉文本和中间用过的位置。prompt 里只剩原有的权重和新写出的位置，未改动的前向解释器运行的已经是更新后的 in-context LLM。</span></li>
 </ol>
 <figure id="tbl-bwd"><div class="fig-title"><h4><span lang="en">Table 11. The written positions against a gradient step computed directly (4-layer in-context LLM of the Qwen3 architecture, width 64)</span><span lang="zh">表 11. 写出的位置与直接计算的一步梯度下降对比（Qwen3 架构的 4 层 in-context LLM，宽 64）</span></h4></div>
 <div class="tablewrap"><table class="data"><thead><tr><th><span lang="en">what is compared</span><span lang="zh">比较的内容</span></th><th class="num">float64</th><th class="num">float32</th></tr></thead><tbody><tr><td><span lang="en">gradient of all 17 matrices (four projections in each layer and the unembedding), against automatic differentiation</span><span lang="zh">全部 17 个矩阵（每层四个投影，加上 unembedding）的梯度，对照自动求导</span></td><td class="num">2.5×10<sup>-11</sup></td><td class="num">2.6×10<sup>-4</sup></td></tr><tr><td><span lang="en">logits after the text is deleted, against the model after the same step</span><span lang="zh">删掉文本之后的 logits，对照做了同一步更新的模型</span></td><td class="num">7.4×10<sup>-11</sup></td><td class="num">2.4×10<sup>-4</sup></td></tr><tr><td><span lang="en">the same, for a second model with larger weights</span><span lang="zh">同上，换一个权重更大的模型</span></td><td class="num">2.3×10<sup>-10</sup></td><td class="num">5.0×10<sup>-4</sup></td></tr><tr><td><span lang="en">two steps in a row, logits after the second</span><span lang="zh">连续两步，第二步之后的 logits</span></td><td class="num">8.9×10<sup>-11</sup></td><td class="num">—</td></tr></tbody></table></div>
-<figcaption><span lang="en">Largest absolute difference. A stretch of 8 tokens is read (two stretches in the last row, the second read through the weights written from the first) and 6 further tokens are predicted; in the first three rows all 6 next tokens are equal. Both models have random weights and use the same outer weights (114 outer layers, width 7,921). A 2-layer model gives 5.0×10<sup>−11</sup> for the gradient and 8.6×10<sup>−11</sup> for the logits in float64. During the write pass the positions of the original weights change by less than 10<sup>−180</sup> in float64 and not at all in float32.</span><span lang="zh">表中是最大绝对差。读入 8 个 token 的一段文本（最后一行是两段，读第二段时已带着第一段写出的权重），再预测后面 6 个 token；前三行里 6 个 next token 都一致。两个模型的权重都是随机的，用的是同一套 outer weights（114 个 outer layer，宽 7,921）。2 层的模型在 float64 下梯度相差 5.0×10<sup>−11</sup>，logits 相差 8.6×10<sup>−11</sup>。写的过程中，原有权重的位置在 float64 下的变化小于 10<sup>−180</sup>，在 float32 下完全不变。</span></figcaption></figure>
-<p lang="en">The write pass is long, and we have run it through the interpreter only on these two small models. For an in-context LLM of <i>L</i> layers it takes 27<i>L</i> + 6 outer layers, against 6<i>L</i> + 2 for the forward pass: 114 for the model of Table 11, and 762 for Qwen3-0.6B, at a width of 2.0 million for a stretch of 1,024 tokens, where the forward interpreter has 0.31 million. It writes 4<i>L</i> + 1 positions for every predicted token. For Qwen3-0.6B that is 9.5 times the attention cache of the text without the unembedding and 12 times with it. Three reductions are built from outer layers and checked the same way: merging the positions of a matrix by row, which loses nothing and saves positions once the text is longer than the matrix has rows; keeping the <i>k</i> largest terms; and a low-rank approximation by power iteration. The last two need more outer layers (118 and 142 for the model of Table 11). With two positions kept for each matrix of that model, power iteration keeps 64% of the step's reduction of the loss on the text that was read, and the <i>k</i> largest terms keep 56%. At rank 16 the written positions for Qwen3-0.6B would take 0.15 to 0.19 times the attention cache of 1,024 tokens of text.</p><p lang="zh">写的过程很长，而且我们只在这两个小模型上让它完整地穿过了解释器。对 <i>L</i> 层的 in-context LLM，它需要 27<i>L</i> + 6 个 outer layer，而前向只要 6<i>L</i> + 2 个：表 11 的模型是 114 个，Qwen3-0.6B 是 762 个，读 1,024 个 token 的一段文本时宽度约 200 万（前向解释器是 31 万）。每个被预测的 token 它写出 4<i>L</i> + 1 个位置。对 Qwen3-0.6B，这是文本 attention cache 的 9.5 倍（不算 unembedding）或 12 倍（算上）。有三种缩减办法也做成了 outer layer，并用同样的方式核对过：把同一个矩阵的位置按行合并（无损；文本比矩阵的行数长时才省位置）；只保留最大的 <i>k</i> 项；用幂迭代做低秩近似。后两种需要更多的 outer layer（表 11 的模型上是 118 和 142 个）。在这个模型上每个矩阵只留两个位置时，幂迭代保住这一步在所读文本上带来的 loss 下降的 64%，保留最大的 <i>k</i> 项保住 56%。取秩 16 时，Qwen3-0.6B 写出的位置会是 1,024 个 token 文本的 attention cache 的 0.15 到 0.19 倍。</p>
-<p lang="en">Trainable Transformer in Transformer<sup class="ref"><a href="#ref-2">2</a></sup> builds a transformer that simulates the forward pass, an approximate backward pass and the update of a smaller transformer inside one forward pass, and runs it on a 125M-parameter model. Here the backward pass is exact, every mask is causal, and the update is written into the context as weight positions that outlive the text; in exchange, ours has run through the interpreter only at 2 and 4 layers.</p><p lang="zh">Trainable Transformer in Transformer<sup class="ref"><a href="#ref-2">2</a></sup> 构造了一个 transformer，在一次前向里模拟一个较小 transformer 的前向、近似的反向和权重更新，并在 1.25 亿参数的模型上运行。这里的反向是精确的，所有 mask 都是因果的，更新被写成权重位置留在 context 里、在文本删除之后依然存在；代价是我们只在 2 层和 4 层的模型上完整地穿过了解释器。</p>
+<figcaption><span lang="en">Largest absolute difference. The model reads a stretch of 8 tokens (two stretches in the last row, the second read with the weights written from the first) and predicts 6 further tokens; in the first three rows all 6 next tokens match. Both models have random weights and share the same outer weights (114 outer layers, width 7,921). A 2-layer model matches to 5.0×10<sup>−11</sup> on the gradient and 8.6×10<sup>−11</sup> on the logits in float64. The write pass leaves the positions of the original weights as they were: they move by less than 10<sup>−180</sup> in float64 and not at all in float32.</span><span lang="zh">表中是最大绝对差。模型读入 8 个 token 的一段文本（最后一行连续读两段，读第二段时已带上第一段写出的权重），再预测后面 6 个 token；前三行里 6 个下一个 token 全部一致。两个模型都用随机权重，共用同一套 outer weights（114 个 outer layer，宽 7,921）。2 层的模型在 float64 下梯度相差 5.0×10<sup>−11</sup>，logits 相差 8.6×10<sup>−11</sup>。写的过程不改动原有权重的位置：float64 下它们的变化小于 10<sup>−180</sup>，float32 下完全不变。</span></figcaption></figure>
+<p lang="en">The write pass is expensive, and we have run it through the interpreter only on these two small models. For an in-context LLM of <i>L</i> layers, writing takes 27<i>L</i> + 6 outer layers, against 6<i>L</i> + 2 for the forward pass: 114 for the model of Table 11, and 762 for Qwen3-0.6B. For a stretch of 1,024 tokens, the write pass for Qwen3-0.6B needs an outer width of 2.0 million, against 0.31 million for the forward interpreter. It writes 4<i>L</i> + 1 positions for every predicted token. For Qwen3-0.6B those positions take 9.5 times the memory of the text's attention cache without the unembedding, and 12 times with it.</p><p lang="zh">写的过程代价很高，我们目前只在这两个小模型上让它完整地穿过了解释器。对 <i>L</i> 层的 in-context LLM，写需要 27<i>L</i> + 6 个 outer layer，前向只要 6<i>L</i> + 2 个：表 11 的模型是 114 个，Qwen3-0.6B 是 762 个。读 1,024 个 token 的一段文本时，Qwen3-0.6B 的写过程需要约 200 万的 outer 宽度，前向解释器是 31 万。每个被预测的 token 它写出 4<i>L</i> + 1 个位置。对 Qwen3-0.6B，这些位置占的内存是文本 attention cache 的 9.5 倍（不算 unembedding）或 12 倍（算上）。</p>
+<p lang="en">We built three ways to shrink the written positions, each out of further outer layers, and checked them in the same way. The first merges the updates of a matrix by row; it is exact, and it saves positions once the text has more tokens than the matrix has rows. The second keeps only the <i>k</i> largest token updates. The third compresses the update of each matrix into a few main directions (a low-rank approximation by power iteration). The last two need more outer layers, 118 and 142 for the model of Table 11. With two positions kept per matrix on that model, power iteration preserves 64% of the loss drop that the full step gives on the text it read, and keeping the <i>k</i> largest updates preserves 56%. At rank 16, the written positions for Qwen3-0.6B would take 0.15 to 0.19 times the attention cache of 1,024 tokens of text.</p><p lang="zh">我们做了三种缩减写出位置数的办法，每一种都由更多的 outer layer 实现，并用同样的方式核对过。第一种把同一个矩阵的更新按行合并；它是无损的，文本的 token 数超过矩阵的行数时就能省位置。第二种只保留最大的 <i>k</i> 条 token 更新。第三种把每个矩阵的更新压缩成少数几个主要方向（用幂迭代做低秩近似）。后两种需要更多的 outer layer，在表 11 的模型上分别是 118 和 142 个。在这个模型上每个矩阵只留两个位置时，幂迭代保住完整一步在所读文本上带来的 loss 下降的 64%，保留最大的 <i>k</i> 条更新保住 56%。取秩 16 时，Qwen3-0.6B 写出的位置会是 1,024 个 token 文本的 attention cache 的 0.15 到 0.19 倍。</p>
+<p lang="en">Earlier work constructs transformers whose forward pass performs gradient descent on a linear model<sup class="ref"><a href="#ref-18">18</a>, <a href="#ref-19">19</a></sup>, and backpropagation through a two-layer network<sup class="ref"><a href="#ref-3">3</a>, <a href="#ref-20">20</a></sup> or a multi-layer perceptron<sup class="ref"><a href="#ref-21">21</a></sup>. For networks with hidden layers these are constructions on paper: the constructed weights were not run. Trainable Transformer in Transformer<sup class="ref"><a href="#ref-2">2</a></sup> builds a transformer that, in a single pass, simulates a smaller model&rsquo;s forward pass, an approximate backward pass and a weight update, and runs it on a 125M-parameter model. Here the backward pass is exact, every mask is causal, and the update sits in the prompt as weight positions that outlive the text; in exchange, we have run ours through the interpreter only at 2 and 4 layers.</p><p lang="zh">更早的工作构造过这样的 transformer：它的一次前向对线性模型做梯度下降<sup class="ref"><a href="#ref-18">18</a>, <a href="#ref-19">19</a></sup>，或者对两层网络<sup class="ref"><a href="#ref-3">3</a>, <a href="#ref-20">20</a></sup>、多层感知机<sup class="ref"><a href="#ref-21">21</a></sup>做反向传播。对带隐藏层的网络，这些都是纸面上的构造，构造出的权重没有实际运行过。Trainable Transformer in Transformer<sup class="ref"><a href="#ref-2">2</a></sup> 构造了一个 transformer，在一次前向里模拟一个较小模型的前向、近似的反向和权重更新，并在 1.25 亿参数的模型上运行。这里的反向是精确的，所有 mask 都是因果的，更新作为权重位置留在 prompt 里、删掉文本之后依然起作用；代价是我们目前只在 2 层和 4 层的模型上让它完整地穿过了解释器。</p>
 <h3 id="w-rule"><span lang="en">A rule for the unembedding that needs no backward pass</span><span lang="zh">只写 unembedding、不需要反向的规则</span></h3>
 <p lang="en">A language model sees only a limited stretch of text. In a long document, the in-context LLM predicts 256 tokens from the 768 tokens just before them. Everything earlier, 16,000 to 64,000 tokens, lies outside what it sees. We test how much of that earlier material the rule can preserve. We use three public models, each paired with material published after it was trained: earlier papers by the same research group as the paper being predicted (Qwen2.5-1.5B), single arXiv papers (Qwen2.5-0.5B), and OCaml code repositories (Qwen2.5-Coder-0.5B).</p><p lang="zh">语言模型一次只能看到有限的一段文本。拿一份长文档来说，in-context LLM 要预测接下来的 256 个 token，却只能看到紧挨在前面的 768 个 token。更早的 1.6 万到 6.4 万个 token 都在它看到的范围之外。我们测试规则能保留多少这部分更早材料的价值。我们用了三个公开模型，各自配上训练之后才发表的材料：同一研究组更早发表的论文（Qwen2.5-1.5B）、单篇 arXiv 论文（Qwen2.5-0.5B）和 OCaml 代码仓库（Qwen2.5-Coder-0.5B）。</p>
 <p lang="en">The rule has four steps (Figure 11).</p><p lang="zh">这条规则分四步（图 11）。</p>
@@ -2302,6 +3919,10 @@ Finally, I combine the results from the units and tens places to get the final a
 <li id="ref-15"><b>15</b><div>Chen, Fang, Xia, Liu, Van Durme, Zettlemoyer, Gao and Cheng. <i>Generative Adapter: Contextualizing Language Models in Parameters with A Single Forward Pass</i>. ICLR 2025 (arXiv:2411.05877).</div></li>
 <li id="ref-16"><b>16</b><div>Charakorn, Cetin, Tang and Lange. <i>Text-to-LoRA: Instant Transformer Adaption</i>. ICML 2025 (arXiv:2506.06105).</div></li>
 <li id="ref-17"><b>17</b><div>Charakorn, Cetin, Uesaka and Lange. <i>Doc-to-LoRA: Learning to Instantly Internalize Contexts</i>. ICML 2026 (arXiv:2602.15902).</div></li>
+<li id="ref-18"><b>18</b><div>von Oswald, Niklasson, Randazzo, Sacramento, Mordvintsev, Zhmoginov and Vladymyrov. <i>Transformers Learn In-Context by Gradient Descent</i>. ICML 2023 (arXiv:2212.07677).</div></li>
+<li id="ref-19"><b>19</b><div>Akyürek, Schuurmans, Andreas, Ma and Zhou. <i>What Learning Algorithm Is In-Context Learning? Investigations with Linear Models</i>. ICLR 2023 (arXiv:2211.15661).</div></li>
+<li id="ref-20"><b>20</b><div>Bai, Chen, Wang, Xiong and Mei. <i>Transformers as Statisticians: Provable In-Context Learning with In-Context Algorithm Selection</i>. NeurIPS 2023 (arXiv:2306.04637).</div></li>
+<li id="ref-21"><b>21</b><div>Wu, Su, Hu, Song and Liu. <i>In-Context Deep Learning via Transformer Models</i>. ICML 2025 (arXiv:2411.16549).</div></li>
 </ol>
 </section>
 <footer><span lang="en">Every run, question by question, is in the <a href='exps.html'>experiment log</a>. Code and run logs will be released.</span><span lang="zh">按问题整理的每一次运行见<a href='exps.html'>实验日志</a>。代码和运行日志将会公开。</span></footer>
