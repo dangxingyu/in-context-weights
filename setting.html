@@ -75,6 +75,7 @@ h1 { font-size: clamp(32px, 5.4vw, 42px); line-height: 1.14; letter-spacing: -0.
 .toc > ol { display: block; border-left: 1px solid var(--rule); }
 .toc > ol > li > a { display: block; white-space: normal; padding: 5px 0 5px 14px; margin-left: -1px; border-left: 2px solid transparent; font-size: 13.5px; line-height: 1.35; }
 .toc > ol > li > a.active { border-left-color: var(--O); color: var(--ink); }
+.toc > ol > li.toc-g { padding: 11px 0 3px 14px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--O); line-height: 1.3; }
 html:has(.toc) { scroll-padding-top: 24px; }
 @media (min-width: 1180px) {
   .toc { position: fixed; top: 96px; left: max(12px, calc(50% - 440px - 248px)); width: min(208px, calc(50vw - 440px - 28px)); max-width: none; margin: 0; padding: 0;
@@ -82,6 +83,21 @@ html:has(.toc) { scroll-padding-top: 24px; }
   .toc > ol > li > a { font-size: 13px; }
 }
 @media (min-width: 1400px) { .toc > ol > li > a { font-size: 13.5px; } }
+
+.part { margin: 72px 0 0; padding-top: 18px; border-top: 2px solid var(--O); scroll-margin-top: 24px; }
+.part .pk { display: block; font: 700 12px/1.2 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--O); margin-bottom: 6px; }
+.part h2.pt { font-size: 29px; line-height: 1.22; font-weight: 600; color: var(--ink); margin: 0; text-wrap: balance; }
+.part + section > h2:first-child { margin-top: 28px; }
+.def { background: var(--panel); border-left: 3px solid var(--O); padding: 12px 18px; margin: 18px 0 0; border-radius: 4px; font-size: 16.5px; line-height: 1.58; }
+.def p { margin: 10px 0 0; }
+.def p:first-child { margin-top: 0; }
+table.small { border-collapse: collapse; width: 100%; margin: 18px 0 0; font: 14.5px/1.5 var(--sans); font-variant-numeric: tabular-nums; }
+table.small th, table.small td { border-bottom: 1px solid var(--rule); padding: 8px 12px 8px 0; text-align: left; vertical-align: top; }
+table.small thead th { border-top: 1.5px solid var(--ink); border-bottom: 1px solid var(--rule-2); font-size: 13px; font-weight: 700; color: var(--ink); }
+table.small tbody tr:last-child td { border-bottom: 1.5px solid var(--ink); }
+table.small td:first-child { color: var(--ink); font-weight: 600; white-space: nowrap; }
+table.small td.nw { white-space: nowrap; }
+table.small td a { text-decoration-color: var(--O); color: var(--O); font-weight: 600; }
 
 h2 { font-size: 25px; line-height: 1.3; font-weight: 600; color: var(--ink); margin: 60px 0 0; text-wrap: balance; }
 h3 { font-size: 19.5px; line-height: 1.35; font-weight: 600; color: var(--ink); margin: 40px 0 0; text-wrap: balance; }
@@ -239,6 +255,7 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: now
 <tr><td><a href="#partE">第五部分</a></td><td>边读边写：解释器自带的学习规则（正文用的那一条）</td><td>已完成</td></tr>
 <tr><td><a href="#partF">附录一</a></td><td>之前试过的几版规则</td><td>记录，正文未用</td></tr>
 <tr><td><a href="#appendix">附录二</a></td><td>outer embedding 是怎么实现的</td><td></td></tr>
+<tr><td><a href="#joint-run">附录三</a></td><td>联合训练的运行与核对（How joint training is run and checked）</td><td>正文第二部分核对细节</td></tr>
 </tbody></table>
 <p>“按顺序读很多段文本、累积写回 token 的行”那个实验没有收在这里：检查发现它的更新网络主要靠记住训练时见过的 token，结论不成立。</p>
 
@@ -870,6 +887,9 @@ $$\Delta y(x) \;=\; \sum_{t=1}^{M} \Bigl( M \cdot \operatorname{softmax}_t\bigl(
 <li>在不跨文档的样本上（64 个评估样本，文本和测试段来自同一篇文档）差距更大：44.8% 对 37.0%。</li>
 </ul>
 
+<h3 id="every-layer">在公开模型和固定内存预算下（往每一层里写）</h3>
+<p>同样的道理对 in-context LLM 的每个矩阵都成立，所以解释器可以给每个矩阵都写一个更新：key 是这个矩阵的输入，value 是一个误差信号。在我们自己的 3.06 亿 in-context LLM 上、读 768 个 token 时，这种形式能拿回文本价值的 36%，而按层拟合步长的 dynamic evaluation 是 32%（各两次拟合）。在 Qwen2.5-0.5B 上读 1.6 万 token 的单篇论文时，它和 dynamic evaluation 持平（1.129 到 1.157，对照是 1.129，都是单次拟合），而它追加的位置占用是 attention cache 的 21 到 28 倍。只往 unembedding 里写，占用是 cache 的 0.15 倍，结果是 1.134。一个固定预算的版本占用小得多。它把更新直接合并进每一层 attention 的 value 矩阵和 output 矩阵（就是普通的权重改动），另外把材料里 loss 最高的 512 个 token 留作位置；两部分加起来是 attention cache 的 0.56 倍。它每读一段要做两次反向传播，dynamic evaluation 是一次。在同样的 48 份文档上，它是 1.153。这落后于 dynamic evaluation（这次重跑是 1.130；换一个在测试文档上也能把其他论文的 loss 变化压在 0.010 以内的设置，是 1.140），也落后于不需要反向传播的 unembedding 规则（1.134）。和 unembedding 规则一起用是 1.122，但这时其他论文上的 loss 升高了 0.016，超过 0.010 的上限，所以这个数我们不算。在 Qwen3-0.6B-Base 上，同一种形式（1,024 个位置，cache 的 0.25 倍，32 份文档）和 dynamic evaluation 持平：1.077 对 1.076 到 1.081。在这个内存预算下，往每一层里写并没有胜过 dynamic evaluation；在这个规模上，只往 unembedding 里写的规则是更好的选择。</p>
+
 <h2>F9. 事先定下的标准，以及还在进行的实验</h2>
 <p>在看到真实材料上的数字之前，先写下什么算成功：</p>
 <ul>
@@ -1008,6 +1028,11 @@ $$\alpha_u = \frac{\exp\bigl(\beta \langle c(v), c(u)\rangle\bigr)}{\sum_{u'} \e
 <div class="def">
 <p><span class="tag">一句话。</span>outer embedding 只负责报编号。token 的意思存在 in-context embedding 里，由 outer LLM 用注意力到 prompt 里查出来。所以同一个 outer LLM 换一个 prompt，就能运行另一个 in-context LLM。</p>
 </div>
+
+<div class="part" id="joint-run"><span>附录三</span>联合训练的运行与核对（How joint training is run and checked）</div>
+<p>在 3.06 亿参数这个规模上，通过 GPT-2 解释器训练一步的代价是直接训练一步的 18 到 72 倍，因为 in-context LLM 的每一次矩阵乘法都变成了对 prompt 的几次注意力。因此大规模训练直接计算等价形式。我们用三种方式核对过两者。在这个规模的单个 batch 上，梯度的相对差是 10<sup>−7</sup>。通过解释器训练一段 96 步之后，两边的验证 loss 是 3.6540 和 3.6546。我们还把一个小的 in-context LLM（4 层，宽 256）从第一步到最后一步都通过解释器训练：冻结解释器是 4.379，联合训练是 4.353，各两个种子；在冻结解释器最优的学习率下，两者在单个种子上分别是 4.372 和 4.351。大规模训练把 LayerNorm 的缩放参数留作单独的参数，prompt 里则把它乘进了相邻的矩阵。把 3.06 亿模型的训练按 prompt 的方式重做一遍（两种设置各两个种子），联合训练使 loss 降低 0.046。</p>
+<p>我们也在完整规模上用 hybrid 解释器做了联合训练。我们给它加上上面机制里的两种（multi-stream residual 和 value residual）共 888 个可训练 outer 标量，解释器的宽度变成 319,225，层数仍是 170。然后从头训练 Qwen3-0.6B 300 步，每步 524,288 个 token，用四张 GB200，旁边用上面的等价形式跑同样的 300 步。训练代码并不携带整条宽 319,225 的 residual stream。它只在不恒为零的坐标上计算解释器的各种运算（linear attention 读取、SwiGLU 乘法、计算 1/√<i>s</i> 的 softmax 层），并跳过 prompt 的位置，因为它们从不变化。完整的解释器（170 层、宽 319,225、标量就在它的权重里）在第一步之前和第 300 步之后各在 64 个 token 上做一次前向；两次的 logits 都与等价形式相差 7×10<sup>−10</sup>（float64）。300 步之后，穿过解释器的验证 loss 是 5.245，等价形式是 5.244；第 50 到 200 步之间两者最多相差 0.12，之后重新会合。穿过解释器每步 0.92 秒，等价形式 0.83 秒，不带这些标量的 Qwen3-0.6B 普通训练 0.74 秒，也就是普通训练的 1.25 倍。这些数是在 bf16 下、每次 linear attention 读取算成一次矩阵乘法得到的。把两个 head 分开算时，bf16 的精度不够：300 步之后 loss 是 5.306，耗时是普通训练的 2.8 倍。在 float32 下，50 步之后两种算法的验证 loss 都与等价形式相差不到 0.00003（单个训练步上的 loss 最多相差 0.0012），耗时分别是普通训练的 2.6 倍和 4.8 倍。穿过需要 float64 的 GPT-2 解释器，在一个小的 Qwen3 形状的模型上，一步的代价是直接训练一步的 16 倍。</p>
+<p>在推理阶段（正文第一部分对已发布的 Qwen3-0.6B 的计时），每次 linear attention 读取同样算成一次矩阵乘法；把它的两个 head 分开算，1,024 个 token 的一次前向是 1.5 秒，float32 误差是 5.3×10<sup>−4</sup>。</p>
 
 </main>
 </div>
