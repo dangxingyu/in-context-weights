@@ -343,9 +343,9 @@ ol.refs-list li::marker { color: var(--muted); font-variant-numeric: tabular-num
 <main class="col">
 <section id="tldr"><div class="tldr">
   <div class="k">TL;DR</div>
-  <p lang="en"><b>Part 1 (Inference and decoding).</b> We built an ordinary GPT-2-architecture transformer and call it the interpreter. A program writes its weights from the shape of the model it is to run. That model's weights go into the prompt, one row of a weight matrix per position (792,931 positions for GPT-2 XL), followed by the text. One set of interpreter weights runs GPT-2, GPT-2 Medium, Large and XL: all 1,024 next tokens of a text match, and in float64 the logits agree to 9 to 11 digits. The largest model we have put in the prompt is Qwen3-30B-A3B (30.5 billion parameters); the 94 tokens it generates through the interpreter equal those of the model run directly. Because the model is part of the input, changing or swapping a model is an operation on the prompt. We also made “write a smaller GPT-2 interpreter” a task for coding agents: Claude Opus 5.5 wrote one with 15 times fewer parameters than our reference that passes in float64 and in float32.</p><p lang="zh"><b>第一部分（推理与解码）。</b>我们搭了一个普通的 GPT-2 架构 transformer，称作解释器。它的权重由程序写出，只取决于要运行的模型的形状。那个模型的权重放进 prompt，权重矩阵的每一行占一个位置（GPT-2 XL 共 792,931 个位置），文本跟在后面。同一套解释器权重运行 GPT-2、GPT-2 Medium、Large 和 XL：一段文本的 1,024 个下一个 token 全部一致，在 float64 下 logits 对上 9 到 11 位。我们放进 prompt 的最大模型是 Qwen3-30B-A3B（305 亿参数）；它通过解释器生成的 94 个 token 与直接运行模型得到的相同。模型是输入的一部分，所以修改或更换模型就是对 prompt 的操作。我们还把“写一个更小的 GPT-2 解释器”做成了给编程 agent 的一道题：Claude Opus 5.5 写出的解释器在 float64 和 float32 下都通过，参数比我们的参考写法少 15 倍。</p>
-  <p lang="en"><b>Part 2 (Joint training).</b> The interpreter can be trained together with the model in its prompt. We gave it four mechanisms that are controlled by learnable scalars and trained those scalars along with the in-context weights. With the architecture of Qwen3-0.6B and two of the mechanisms, after 3.0 billion tokens, the validation loss is 3.114 against 3.155 with the interpreter left as written, and it stays below a plain model trained 13% longer to match the cost. One set of 32 scalars shared by all layers does at least as well as 888 scalars with a set per layer (3.099 and 3.107 against 3.122 and 3.107), and the outer LLM then has 8 different layers; with Muon in place of AdamW, sharing across all layers loses the gain over that longer plain run, and four sets shared by groups of layers keep it. What is learned is a course over training, not a fixed architecture: the 32 trained values used as constants from the first step give 3.225 and 3.255, worse than no scalars, while replaying the recorded course of the 888 scalars in a new run, without training them, gives 3.096 to 3.123 in three such runs, close to training them. On the GPT-2 architecture, using all four mechanisms makes a step 32% slower, and there a plain model given the same compute is ahead at 10 billion tokens and at 1.0B parameters.</p><p lang="zh"><b>第二部分（联合训练）。</b>解释器可以和它 prompt 里的模型一起训练。我们给它加了四种由可学标量控制的机制，并把这些标量和 in-context weights 一起训练。用 Qwen3-0.6B 的架构、只用其中两种机制，训练 30 亿 token 之后，验证 loss 是 3.114，解释器保持原样时是 3.155；为了抵掉它多花的时间而多训 13% 步数的普通模型，仍然比它高。所有层共用的一组 32 个标量，至少和每层一组、共 888 个标量一样好（3.099 和 3.107，对 3.122 和 3.107），这时 outer LLM 只有 8 个不同的层；把 AdamW 换成 Muon 时，所有层共用相对多训 13% 步数的普通模型不再有收益，而分四组共用能保住它。学到的是一条随训练变化的路线，不是一个固定的架构：把训练好的 32 个值从第一步起当作常数用，结果是 3.225 和 3.255，比没有标量还差；而把记录下来的 888 个标量的变化过程在一次新的训练里重放、不训练它们，三次这样的训练结果在 3.096 到 3.123 之间，接近直接训练它们。在 GPT-2 架构上，四种机制全开会让每一步慢 32%，这时在 100 亿 token 和 10 亿参数上，是得到同样算力的普通模型更好。</p>
-  <p lang="en"><b>Part 3 (Writing weights).</b> The outer LLM can also write in-context weights itself, as new positions in its own prompt. We test this on one task: the model reads a document, the document is deleted, and it answers four-choice questions about it. A trained writer from published work, written as outer layers for Qwen3-4B, gives 68.1% correct, against 27.3% with weights written from another document; the written positions take 4.3% of the document's memory. A second writer runs the backward pass in outer layers, so that one forward pass of the outer LLM is one gradient step on the in-context LLM. With 595 numbers inside it trained and 16 steps, it gives 42.5% against 27.8% on Qwen3-4B, from 3.4% of the document's memory; we ran the write pass as outer layers on models of 2 and 4 layers, and for the 16-step results the change was applied to the model directly. A third writer is a rule for the unembedding that needs no backward pass: on 64,000 tokens of a research group&rsquo;s earlier papers it lowers the loss on the next tokens from 1.410 to 1.243. Keeping the text is still far ahead of every writer: with four retrieved passages in the prompt, Qwen2.5-1.5B answers 92.2%.</p><p lang="zh"><b>第三部分（写权重）。</b>outer LLM 还可以自己写 in-context weights，写成它自己 prompt 里的新位置。我们用一个任务来测：模型读一篇文档，文档被删掉，然后回答关于它的四选一问题。已发表工作里一个训练好的写手，为 Qwen3-4B 写成 outer layer 之后，答对 68.1%，用另一篇文档写出的权重是 27.3%；写出的位置占文档内存的 4.3%。第二种写手用 outer layer 把反向传播跑了，于是 outer LLM 的一次前向就是对 in-context LLM 的一步梯度。只训练它里面的 595 个数、走 16 步，在 Qwen3-4B 上是 42.5% 对 27.8%，写出的位置占文档内存的 3.4%；写的过程作为 outer layer 是在 2 层和 4 层的模型上运行的，16 步的这些结果是把改动直接作用在模型上得到的。第三种写手是一条只写 unembedding、不需要反向传播的规则：面对同一研究组更早发表的 6.4 万 token 论文，它把后面 token 上的 loss 从 1.410 降到 1.243。保留原文仍然远远领先于每一种写手：把检索出的 4 段原文放进 prompt，Qwen2.5-1.5B 答对 92.2%。</p>
+  <p lang="en"><b>Part 1 (Inference and decoding).</b> We built a language model that works as an interpreter: its prompt is another language model. Put the weights of GPT-2 XL in its prompt, followed by a text, and it generates the same tokens as GPT-2 XL run directly, with logits that agree to 11 digits. We have scaled this up to Qwen3-30B-A3B. Put two models in the prompt and they talk to each other; put in a control policy and it drives a simulated runner. Once a model is an input, things we usually do to a model become things we do to a prompt.</p><p lang="zh"><b>第一部分（推理与解码）。</b>我们做了一个当解释器用的语言模型：它的 prompt 是另一个语言模型。把 GPT-2 XL 的权重放进它的 prompt，后面接上一段文本，它生成的 token 与直接运行 GPT-2 XL 相同，logits 对上 11 位。我们已经把放进 prompt 的模型做到了 Qwen3-30B-A3B。把两个模型放进 prompt，它们就能相互对话；放进一个控制策略，它就能驱动一个模拟的奔跑者。模型一旦成了输入，平时对模型做的事就变成了对 prompt 做的事。</p>
+  <p lang="en"><b>Part 2 (Joint training).</b> The interpreter can be trained together with the model in its prompt. Prompt tuning updates the in-context weights; training the interpreter as well is in effect an architecture search that runs during training. We jointly pretrained a model with the Qwen3-0.6B architecture in context with a small part of the interpreter (32 scalars), and call this meta-pretraining: at equal compute the loss goes from 3.136 to 3.103. The interpreter learned a different residual connection, a restricted form of hyper-connections that keeps each layer from being diluted by the ones before it, the problem Attention Residuals address, and it changes over the course of training.</p><p lang="zh"><b>第二部分（联合训练）。</b>解释器可以和它 prompt 里的模型一起训练。prompt tuning 更新的是 in-context weights；把解释器也一起训练，相当于在训练过程中做架构搜索。我们把一个 Qwen3-0.6B 架构的模型放在上下文里，和解释器的一小部分（32 个标量）一起做了预训练，称作 meta-pretraining：等算力下 loss 从 3.136 降到 3.103。解释器学到的是另一种 residual connection：它是 hyper-connections 的一种受限形式，让每一层不被前面各层冲淡，这是 Attention Residuals 针对的问题；而且它随训练的进行而变化。</p>
+  <p lang="en"><b>Part 3 (Writing weights).</b> The outer LLM can also write in-context weights itself. With a published writer built in as outer layers, it reads a document and appends weights to its own prompt. With the document deleted, Qwen3-4B answers 68.1% of the questions about it, against 27.3% without.</p><p lang="zh"><b>第三部分（写权重）。</b>outer LLM 还可以自己写 in-context weights。把一个已发表的写手做成 outer layers 之后，它读一篇文档，把权重追加到自己的 prompt 后面。删掉文档之后，Qwen3-4B 对这篇文档的问题答对 68.1%，不写时是 27.3%。</p>
 </div>
 
 <figure id="fig-opening"><div class="fig-title"><h4><span lang="en">Qwen2.5-0.5B and SmolLM2-360M run on the same interpreter</span><span lang="zh">同一个解释器先后运行 Qwen2.5-0.5B 和 SmolLM2-360M</span></h4></div>
@@ -667,8 +667,264 @@ ol.refs-list li::marker { color: var(--muted); font-variant-numeric: tabular-num
 
 <section id="swap">
 <h2><span lang="en">Swapping the in-context LLM</span><span lang="zh">更换 in-context LLM</span></h2>
-<p lang="en">Once we choose the shape, the interpreter's weights stay fixed. The prompt alone decides which in-context LLM runs, so we can swap it between runs, between turns of a conversation, or between two tokens.</p><p lang="zh">形状一旦选定，解释器的权重就固定了。运行哪个 in-context LLM 完全由 prompt 决定，所以可以在两次运行之间、一段对话的两轮之间，甚至在每两个 token 之间更换模型。</p>
+<p lang="en">Once we choose the shape, the interpreter's weights stay fixed. The prompt alone decides which in-context LLM runs, so we can swap it between runs, between turns of a conversation, or between two tokens. It can also hold two models at once.</p><p lang="zh">形状一旦选定，解释器的权重就固定了。运行哪个 in-context LLM 完全由 prompt 决定，所以可以在两次运行之间、一段对话的两轮之间，甚至在每两个 token 之间更换模型。它也可以同时放两个模型。</p>
 <h3 id="i-up"><span lang="en">Upgrading the in-context LLM</span><span lang="zh">给 in-context LLM 升级</span></h3><p lang="en">One interpreter, written for GPT-2 XL's shape, stays unchanged (the checksum of its weights is the same in every run); the prompt holds GPT-2, then GPT-2 Medium, Large and XL, and the interpreter outputs what each model would. On the first question the smallest model names the wrong city; the larger ones answer Rome.</p><p lang="zh">同一个按 GPT-2 XL 形状写出的解释器保持不变（每次运行的权重校验码都相同）；prompt 里依次装进 GPT-2、GPT-2 Medium、Large 和 XL，解释器的输出与各个模型各自的结果一致。第一个问题上，最小的模型答错了城市，更大的几个都答 Rome。</p><figure><div class="fig-title"><h4><span lang="en">Table 4. Four GPT-2 models run on the same interpreter</span><span lang="zh">表 4. 同一个解释器依次运行四个 GPT-2 模型</span></h4></div><div class="tablewrap"><table class="data"><thead><tr><th class="nw"><span lang="en">in-context LLM</span><span lang="zh">in-context LLM</span></th><th class="l">“The Colosseum is located in the city of” …</th><th class="l">“The capital of France is” …</th><th class="r"><span lang="en">tokens equal</span><span lang="zh">一致 token</span></th></tr></thead><tbody><tr><td class="nw">GPT-2<span class="sub">124M</span></td><td class="l"> Parma, Italy. It is the oldest and most important of the Colosseum&#x27;s three</td><td class="l"> the capital of the French Republic, and the capital of the French Republic is the capital of the French</td><td class="r">40 / 40</td></tr><tr><td class="nw">GPT-2 Medium<span class="sub">355M</span></td><td class="l"> Rome, and is the largest and most famous Roman amphitheatre. It is the largest and most</td><td class="l"> Paris, and the capital of France is Paris.↵ ↵ The capital of France is Paris, and</td><td class="r">40 / 40</td></tr><tr><td class="nw">GPT-2 Large<span class="sub">774M</span></td><td class="l"> Rome, Italy. It is the largest and most famous of the Roman amphitheaters. It is</td><td class="l"> the capital of France.↵ ↵ The capital of France is the capital of France.↵ ↵ The</td><td class="r">40 / 40</td></tr><tr><td class="nw">GPT-2 XL<span class="sub">1.56B</span></td><td class="l"> Rome, Italy. It is the largest Roman amphitheater in the world, and is the largest</td><td class="l"> the city of Paris. It is the capital of France and the largest city in France. It is</td><td class="r">40 / 40</td></tr></tbody></table></div><figcaption><span lang="en">Greedy decoding, 20 tokens per continuation. The last column counts tokens equal to that in-context LLM run directly.</span><span lang="zh">贪心解码，每段续写 20 个 token。最后一列是与直接运行该 in-context LLM 一致的 token 数。</span></figcaption></figure>
+<h3 id="i-multichat"><span lang="en">Two models in one prompt, talking to each other</span><span lang="zh">两个模型同在一个 prompt 里对话</span></h3>
+<p lang="en">The prompt can hold more than one model. We put the weights of Qwen2.5-0.5B-Instruct and Qwen2.5-Coder-0.5B-Instruct into one prompt, one after the other, followed by a conversation. The interpreter runs both models at every position of the conversation, and a role header in the text decides whose prediction it outputs. Nothing in the prompt is exchanged during the run. One model asks and the other answers for five turns. All 216 tokens equal those of that model run alone on the same conversation, the logits agree to 1.1×10<sup>-8</sup>, and at 15 positions the other model would have written a different token. The interpreter for two models has 312 layers, 1.93 times the one for a single model, at nearly the same width (1.03 times); the prompt is twice as long.</p><p lang="zh">prompt 里可以不止放一个模型。我们把 Qwen2.5-0.5B-Instruct 和 Qwen2.5-Coder-0.5B-Instruct 的权重先后放进同一个 prompt，后面接一段对话。解释器在对话的每个位置上把两个模型都运行一遍，文本里的角色开头决定输出哪一个模型的预测。运行过程中 prompt 里什么都不换。一个模型提问、另一个回答，共五轮。216 个 token 全部与该模型单独在同一段对话上运行的结果相同，logits 相差不超过 1.1×10<sup>-8</sup>；其中有 15 个位置，另一个模型会写出不同的 token。两个模型的解释器有 312 层，是单个模型的 1.93 倍，宽度几乎不变（1.03 倍）；prompt 的长度是两倍。</p><figure id="fig-multichat"><div class="fig-title"><h4><span lang="en">Two models in one prompt hold a conversation</span><span lang="zh">同一个 prompt 里的两个模型进行对话</span></h4></div>
+<style>
+#mchat {
+  border: 1.5px solid var(--ink); border-radius: 14px; background: #ffffff;
+  overflow: hidden; font-family: var(--sans); color: var(--ink);
+}
+#mchat * { box-sizing: border-box; }
+
+/* Top fixed interpreter + static two-model prompt frame */
+#mchat .mc-top { padding: 14px 18px 8px; background: #ffffff; }
+#mchat .mc-interp {
+  border: 1.8px solid var(--ink); border-radius: 10px; padding: 11px 15px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  background: #ffffff;
+}
+#mchat .mc-in-l { display: flex; flex-direction: column; gap: 3px; }
+#mchat .mc-in-l b { font-size: 16px; letter-spacing: -0.01em; color: var(--ink); line-height: 1.25; }
+#mchat .mc-in-sub { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+#mchat .mc-pill-fixed {
+  font: 600 12.5px/1.2 var(--sans); color: #ffffff; background: var(--ink);
+  padding: 6px 12px; border-radius: 8px; white-space: nowrap;
+}
+
+#mchat .mc-arrows {
+  display: flex; justify-content: space-between; padding: 6px 56px 0;
+  font-size: 12.5px; font-weight: 600; gap: 12px;
+}
+#mchat .mc-up { color: var(--muted); font-weight: 500; }
+#mchat .mc-dn { color: var(--O); text-align: right; }
+
+#mchat .mc-pbox {
+  margin: 0 18px 14px; border: 1.8px solid var(--ink); border-radius: 12px;
+  padding: 14px 15px 12px; background: #ffffff; position: relative;
+}
+#mchat .mc-plab {
+  position: absolute; top: -10px; left: 14px; background: #ffffff; padding: 0 7px;
+  font-size: 12.5px; font-weight: 700; color: var(--muted);
+}
+
+#mchat .mc-track { display: flex; align-items: stretch; gap: 8px; }
+#mchat .mc-seg {
+  flex: 1 1 0; min-height: 66px; border-radius: 9px; padding: 9px 11px 9px 14px;
+  position: relative; overflow: hidden; display: flex; flex-direction: column;
+  justify-content: center; gap: 4px;
+}
+#mchat .mc-seg-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 5px; }
+#mchat .mc-seg.s0 { border: 1.8px solid var(--O); background: #eef4fc; flex: 1.18 1 0; }
+#mchat .mc-seg.s0 .mc-seg-bar { background: var(--O); }
+#mchat .mc-seg.s1 { border: 1.8px solid var(--peer); background: #e8f5f3; flex: 1.24 1 0; }
+#mchat .mc-seg.s1 .mc-seg-bar { background: var(--peer); }
+#mchat .mc-seg.sconv { border: 1.6px solid var(--rule-2); background: var(--panel); flex: 0.85 1 0; }
+#mchat .mc-seg.sconv .mc-seg-bar { background: var(--ink); }
+
+#mchat .mc-seg-h {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 6px;
+  font-size: 12.5px; flex-wrap: wrap;
+}
+#mchat .mc-seg-h b { color: var(--ink); font-weight: 700; }
+#mchat .mc-seg-h span.pos { font: 600 12px/1 var(--mono); white-space: nowrap; }
+#mchat .mc-seg.s0 .mc-seg-h span.pos { color: var(--O); }
+#mchat .mc-seg.s1 .mc-seg-h span.pos { color: var(--peer); }
+#mchat .mc-seg.sconv .mc-seg-h span.pos { color: var(--ink); }
+#mchat .mc-seg-sub { font-size: 12px; color: var(--muted); line-height: 1.3; }
+#mchat .mc-join {
+  display: flex; align-items: center; font: 700 18px/1 var(--mono); color: var(--muted); user-select: none;
+}
+
+#mchat .mc-rule-note {
+  margin: 10px 0 0; font: 500 13px/1.45 var(--sans); color: var(--text);
+}
+
+/* Dialogue section */
+#mchat .mc-body { padding: 0 18px 14px; }
+#mchat .mc-legend {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 0 2px 10px; border-bottom: 1px solid var(--rule); margin-bottom: 12px;
+  font: 500 12.5px/1.35 var(--sans); color: var(--muted);
+}
+#mchat .mc-legend-spks { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+#mchat .mc-sw { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-weight: 600; }
+#mchat .mc-sw i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; }
+#mchat .mc-sw.s0 i { background: var(--O); }
+#mchat .mc-sw.s1 i { background: var(--peer); }
+#mchat .mc-sw em { font-style: normal; font-weight: 500; color: var(--muted); }
+#mchat .mc-leg-ul { color: var(--muted); }
+#mchat .mc-leg-ul u {
+  text-decoration: none; border-bottom: 2px solid var(--ink); padding-bottom: 1px;
+  color: var(--ink); font-weight: 600;
+}
+
+#mchat .mc-opener {
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 9px;
+  padding: 9px 13px; margin-bottom: 10px;
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+}
+#mchat .mc-opener-lab {
+  font: 700 12px/1.2 var(--sans); color: var(--muted); text-transform: none; white-space: nowrap;
+}
+#mchat .mc-opener-txt { font: 600 14px/1.45 var(--sans); color: var(--ink); }
+
+#mchat .mc-turns { display: flex; flex-direction: column; gap: 9px; }
+#mchat .mc-turn {
+  border: 1.2px solid var(--rule); border-left-width: 4.5px; border-radius: 9px;
+  background: #ffffff; overflow: hidden;
+}
+#mchat .mc-turn.s0 { border-left-color: var(--O); border-color: #c5d8f5; border-left-color: var(--O); }
+#mchat .mc-turn.s1 { border-left-color: var(--peer); border-color: #b9dfd8; border-left-color: var(--peer); }
+
+#mchat .mc-thdr {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 7px 12px; font-size: 12.5px;
+}
+#mchat .mc-turn.s0 .mc-thdr { background: #f2f7fe; }
+#mchat .mc-turn.s1 .mc-thdr { background: #eff9f7; }
+
+#mchat .mc-tspk { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#mchat .mc-rolepill {
+  font: 700 12px/1.1 var(--sans); padding: 3px 8px; border-radius: 99px; color: #ffffff; white-space: nowrap;
+}
+#mchat .mc-turn.s0 .mc-rolepill { background: var(--O); }
+#mchat .mc-turn.s1 .mc-rolepill { background: var(--peer); }
+#mchat .mc-mname { font: 700 13px/1.2 var(--sans); color: var(--ink); }
+#mchat .mc-tstat {
+  font: 600 12px/1.2 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#mchat .mc-tcontent { padding: 9px 13px 10px; }
+#mchat .mc-prose {
+  margin: 0; font: 400 14.5px/1.6 var(--read); color: var(--ink); white-space: pre-wrap;
+}
+#mchat .mc-code {
+  margin: 0; padding: 9px 11px; border-radius: 7px; background: #f7f9fc;
+  border: 1px solid #d8e3f2; font: 500 13.5px/1.55 var(--mono); color: var(--ink);
+  overflow-x: auto; white-space: pre;
+}
+
+/* Thin underline on tokens where the inactive model would have written a different token */
+#mchat .mc-turn.s0 .mc-diff {
+  border-bottom: 2px solid rgba(31, 93, 184, 0.72);
+  background: rgba(31, 93, 184, 0.08);
+  border-radius: 2px; padding-bottom: 0.5px;
+}
+#mchat .mc-turn.s1 .mc-diff {
+  border-bottom: 2px solid rgba(15, 118, 110, 0.78);
+  background: rgba(15, 118, 110, 0.09);
+  border-radius: 2px; padding-bottom: 0.5px;
+}
+#mchat .mc-eos {
+  font: 600 12px/1 var(--mono); margin-left: 5px; padding: 1px 5px;
+  color: var(--muted); vertical-align: baseline;
+}
+
+/* Bottom verification summary (strictly from record, >= 12.5 px, zero small print) */
+#mchat .mc-foot {
+  background: var(--panel); border-top: 1.4px solid var(--rule); padding: 11px 18px;
+  display: flex; flex-direction: column; gap: 5px; font-variant-numeric: tabular-nums;
+}
+#mchat .mc-foot-main { font: 700 13px/1.45 var(--sans); color: var(--ink); }
+#mchat .mc-foot-main em { font-style: normal; font-family: var(--mono); color: var(--O); }
+#mchat .mc-foot-sub { font: 500 12.5px/1.45 var(--sans); color: var(--muted); }
+#mchat .mc-foot-sub b { color: var(--ink); font-weight: 600; }
+
+@media (max-width: 780px) {
+  #mchat .mc-track { flex-direction: column; }
+  #mchat .mc-join { justify-content: center; }
+  #mchat .mc-arrows { padding: 6px 18px 0; }
+}
+</style>
+<div id="mchat" class="mc-root">
+  <div class="mc-top">
+    <div class="mc-interp">
+      <div class="mc-in-l">
+        <b><span lang="en">the interpreter</span><span lang="zh">解释器</span></b>
+        <span class="mc-in-sub"><span lang="en">312 layers (1.93×) · width 180,393 (1.03×) · 14 heads</span><span lang="zh">312 层（1.93 倍）· 宽 180,393（1.03 倍）· 14 head</span></span>
+      </div>
+      <span class="mc-pill-fixed"><span lang="en">both models in the prompt throughout</span><span lang="zh">两个模型全程同在 prompt 中</span></span>
+    </div>
+    <div class="mc-arrows">
+      <span class="mc-up"><span lang="en">↑ static weights + conversation</span><span lang="zh">↑ 固定权重 + 对话</span></span>
+      <span class="mc-dn"><span lang="en">↓ role header in text routes each token inside the forward pass</span><span lang="zh">↓ 文本里的角色开头在前向传播内部路由每个 token</span></span>
+    </div>
+  </div>
+
+  <div class="mc-pbox">
+    <div class="mc-plab">prompt</div>
+    <div class="mc-track">
+      <div class="mc-seg s0">
+        <div class="mc-seg-bar"></div>
+        <div class="mc-seg-h">
+          <b>Qwen2.5-0.5B-Instruct</b>
+          <span class="pos">608,112 pos</span>
+        </div>
+        <div class="mc-seg-sub"><span lang="en">in-context weights · answers</span><span lang="zh">in-context weights · 作答</span></div>
+      </div>
+
+      <div class="mc-join">+</div>
+
+      <div class="mc-seg s1">
+        <div class="mc-seg-bar"></div>
+        <div class="mc-seg-h">
+          <b>Qwen2.5-Coder-0.5B-Instruct</b>
+          <span class="pos">608,112 pos</span>
+        </div>
+        <div class="mc-seg-sub"><span lang="en">in-context weights · asks</span><span lang="zh">in-context weights · 提问</span></div>
+      </div>
+
+      <div class="mc-join">+</div>
+
+      <div class="mc-seg sconv">
+        <div class="mc-seg-bar"></div>
+        <div class="mc-seg-h">
+          <b><span lang="en">conversation</span><span lang="zh">对话</span></b>
+          <span class="pos">281 tok</span>
+        </div>
+        <div class="mc-seg-sub"><span lang="en">5 turns · one sequence</span><span lang="zh">5 轮 · 同一序列</span></div>
+      </div>
+    </div>
+    <p class="mc-rule-note"><span lang="en">Both models stay in the prompt throughout (1,216,226 weight positions, 2.00× one model). We write the system line, the opening question and the role header of each turn; the two models write everything else.</span><span lang="zh">两个模型全程同在 prompt 中（1,216,226 个权重位置，单个模型的 2.00 倍）。system 那一行、开场问题和每一轮的角色开头由我们写出，其余全部内容都由两个模型写出。</span></p>
+  </div>
+
+  <div class="mc-body">
+    <div class="mc-legend">
+      <div class="mc-legend-spks">
+        <span class="mc-sw s0"><i></i>Qwen2.5-0.5B-Instruct <em>(<span lang="en">answers</span><span lang="zh">作答</span>)</em></span>
+        <span class="mc-sw s1"><i></i>Qwen2.5-Coder-0.5B-Instruct <em>(<span lang="en">asks</span><span lang="zh">提问</span>)</em></span>
+      </div>
+      <span class="mc-leg-ul"><span lang="en"><u>underlined</u>: 15 positions where the other model would write a different token</span><span lang="zh"><u>下划线</u>：15 处另一个模型会写出不同的 token</span></span>
+    </div>
+
+    <div class="mc-opener">
+      <span class="mc-opener-lab"><span lang="en">System line (given):</span><span lang="zh">system 行（给定）：</span></span>
+      <span class="mc-opener-txt" style="font-weight:400">Keep every answer very brief: one short sentence or a tiny Python snippet (at most 5 lines).</span><br>
+      <span class="mc-opener-lab"><span lang="en">Opening question (given):</span><span lang="zh">开场问题（给定）：</span></span>
+      <span class="mc-opener-txt">Can you write a short Python function to check if a number is prime?</span>
+    </div>
+
+    <div class="mc-turns">
+      <div class="mc-turn s0">  <div class="mc-thdr">    <div class="mc-tspk">      <span class="mc-rolepill"><span lang="en">Answers</span><span lang="zh">作答</span></span>      <span class="mc-mname">Qwen2.5-0.5B-Instruct</span>    </div>    <span class="mc-tstat"><span lang="en">57/57 tokens · max diff 6.26×10<sup>−10</sup></span><span lang="zh">57/57 token · 最大差 6.26×10<sup>−10</sup></span></span>  </div>  <div class="mc-tcontent"><pre class="mc-code">```python
+def is_prime(n):
+    <span class="mc-diff" title="Other model would write:  &quot;&quot;&quot;">if</span> n &lt;= 1:
+        return False
+    for i in range(2, int(n**0.5) + 1):
+        if n % i == 0:
+            return False
+    return True
+```</pre></div></div><div class="mc-turn s1">  <div class="mc-thdr">    <div class="mc-tspk">      <span class="mc-rolepill"><span lang="en">Asks</span><span lang="zh">提问</span></span>      <span class="mc-mname">Qwen2.5-Coder-0.5B-Instruct</span>    </div>    <span class="mc-tstat"><span lang="en">15/15 tokens · max diff 8.50×10<sup>−9</sup></span><span lang="zh">15/15 token · 最大差 8.50×10<sup>−9</sup></span></span>  </div>  <div class="mc-tcontent"><p class="mc-prose"><span class="mc-diff" title="Other model would write: Write">Can</span> you <span class="mc-diff" title="Other model would write:  write">explain</span> the <span class="mc-diff" title="Other model would write:  time">difference</span> between a prime number and a composite number<span class="mc-diff" title="Other model would write:  in">?</span></p></div></div><div class="mc-turn s0">  <div class="mc-thdr">    <div class="mc-tspk">      <span class="mc-rolepill"><span lang="en">Answers</span><span lang="zh">作答</span></span>      <span class="mc-mname">Qwen2.5-0.5B-Instruct</span>    </div>    <span class="mc-tstat"><span lang="en">43/43 tokens · max diff 7.52×10<sup>−10</sup></span><span lang="zh">43/43 token · 最大差 7.52×10<sup>−10</sup></span></span>  </div>  <div class="mc-tcontent"><p class="mc-prose">A prime number is a natural number greater than 1 that has no positive divisors other than 1 and itself. A composite number is a natural number greater than 1 that <span class="mc-diff" title="Other model would write:  has">is</span> <span class="mc-diff" title="Other model would write:  divisible">not</span> <span class="mc-diff" title="Other model would write:  prime">a</span> prime number.</p></div></div><div class="mc-turn s1">  <div class="mc-thdr">    <div class="mc-tspk">      <span class="mc-rolepill"><span lang="en">Asks</span><span lang="zh">提问</span></span>      <span class="mc-mname">Qwen2.5-Coder-0.5B-Instruct</span>    </div>    <span class="mc-tstat"><span lang="en">15/15 tokens · max diff 1.14×10<sup>−8</sup></span><span lang="zh">15/15 token · 最大差 1.14×10<sup>−8</sup></span></span>  </div>  <div class="mc-tcontent"><p class="mc-prose">Can you <span class="mc-diff" title="Other model would write:  provide">explain</span> the <span class="mc-diff" title="Other model would write:  concept">difference</span> between a <span class="mc-diff" title="Other model would write:  prime">perfect</span> square and a perfect cube?</p></div></div><div class="mc-turn s0">  <div class="mc-thdr">    <div class="mc-tspk">      <span class="mc-rolepill"><span lang="en">Answers</span><span lang="zh">作答</span></span>      <span class="mc-mname">Qwen2.5-0.5B-Instruct</span>    </div>    <span class="mc-tstat"><span lang="en">86/86 tokens · max diff 3.71×10<sup>−10</sup></span><span lang="zh">86/86 token · 最大差 3.71×10<sup>−10</sup></span></span>  </div>  <div class="mc-tcontent"><p class="mc-prose">A perfect square is a number that can be expressed as the <span class="mc-diff" title="Other model would write:  square">product</span> of an integer with itself. <span class="mc-diff" title="Other model would write:  A">For</span> example, <span class="mc-diff" title="Other model would write: 1">4</span> is a perfect square because <span class="mc-diff" title="Other model would write:  ">it</span> can be written as 2 * 2. A perfect cube is a number that can be expressed as the product of an integer with itself three times. For example, 8 is a perfect cube because it can be written as 2 * 2 * 2.</p></div></div>
+    </div>
+  </div>
+
+  <div class="mc-foot">
+    <div class="mc-foot-main"><span lang="en"><em>216 / 216</em> tokens equal to each model run directly · largest logit diff <em>1.14×10<sup>−8</sup></em> · <em>1.6 s/token</em> on one GB200</span><span lang="zh"><em>216 / 216</em> 个 token 与对应模型直接运行一致 · logit 最大差 <em>1.14×10<sup>−8</sup></em> · 单卡 GB200 <em>1.6 秒/token</em></span></div>
+    <div class="mc-foot-sub"><span lang="en"><b>Qwen2.5-0.5B-Instruct (answers):</b> 186 / 186 (max diff 7.52×10<sup>−10</sup>) · <b>Qwen2.5-Coder-0.5B-Instruct (asks):</b> 30 / 30 (max diff 1.14×10<sup>−8</sup>) · 10.9 GB prefix cache</span><span lang="zh"><b>Qwen2.5-0.5B-Instruct（作答）：</b>186 / 186（最大差 7.52×10<sup>−10</sup>）· <b>Qwen2.5-Coder-0.5B-Instruct（提问）：</b>30 / 30（最大差 1.14×10<sup>−8</sup>）· 前缀 cache 10.9 GB</span></div>
+  </div>
+</div></figure>
 <h3 id="i-corpse"><span lang="en">Two models taking turns</span><span lang="zh">两个模型轮流写作</span></h3><p lang="en">We swap the in-context weights before every token: Qwen2.5-0.5B-Instruct writes the odd tokens and Qwen2.5-Coder-0.5B-Instruct writes the even tokens, each reading everything written so far. Every token matches what that model would choose when run directly (56 of 56). On this prompt the second model alone refuses to answer. Together the two write a story, and half of its tokens come from the model that would not have started.</p><p lang="zh">每写一个 token 之前都把 in-context weights 换掉：奇数 token 由 Qwen2.5-0.5B-Instruct 写，偶数 token 由 Qwen2.5-Coder-0.5B-Instruct 写，两个模型都会读入此前已经写出的全部内容。每个 token 都与对应模型直接运行时的选择一致（56 / 56）。对这个 prompt，第二个模型单独运行时会拒绝回答。两个模型合在一起却写出了一个故事，其中一半的 token 来自那个本来不肯动笔的模型。</p><figure><div class="fig-title"><h4><span lang="en">“Tell me a short story about a robot.”, answered by two models in alternation</span><span lang="zh">“Tell me a short story about a robot.”，两个模型交替作答</span></h4></div><div class="corpse-box"><div class="key"><span><i style="background:var(--O)"></i>Qwen2.5-0.5B-Instruct</span><span><i style="background:var(--peer, #0f766e)"></i>Qwen2.5-Coder-0.5B-Instruct</span></div><p class="corpse"><span class="w0">Once</span><span class="w1"> upon</span><span class="w0"> a</span><span class="w1"> time</span><span class="w0">,</span><span class="w1"> there</span><span class="w0"> was</span><span class="w1"> a</span><span class="w0"> robot</span><span class="w1"> named</span><span class="w0"> R</span><span class="w1">avi</span><span class="w0">.</span><span class="w1"> R</span><span class="w0">avi</span><span class="w1"> was</span><span class="w0"> a</span><span class="w1"> small</span><span class="w0">,</span><span class="w1"> curious</span><span class="w0"> robot</span><span class="w1"> that</span><span class="w0"> had</span><span class="w1"> a</span><span class="w0"> heart</span><span class="w1"> that</span><span class="w0"> was</span><span class="w1"> like</span><span class="w0"> a</span><span class="w1"> giant</span><span class="w0"> ted</span><span class="w1">dy</span><span class="w0"> bear</span><span class="w1">.</span><span class="w0"> R</span><span class="w1">avi</span><span class="w0"> was</span><span class="w1"> always</span><span class="w0"> curious</span><span class="w1"> about</span><span class="w0"> the</span><span class="w1"> world</span><span class="w0"> around</span><span class="w1"> him</span><span class="w0"> and</span><span class="w1"> wanted</span><span class="w0"> to</span><span class="w1"> learn</span><span class="w0"> as</span><span class="w1"> much</span><span class="w0"> as</span><span class="w1"> possible</span><span class="w0">.
 
 </span><span class="w1">One</span><span class="w0"> day</span><span class="w1">,</span></p><div class="corpse-alone"><p class="alone"><b>Qwen2.5-0.5B-Instruct <span lang="en">alone</span><span lang="zh">单独写</span>:</b> Once upon a time, in a world where machines had taken over the world, there was a robot named R2-D2. R2-D2 was a sleek, metallic robot with a large, round head and a long, curved tail. It was programmed to be a loyal</p><p class="alone"><b>Qwen2.5-Coder-0.5B-Instruct <span lang="en">alone</span><span lang="zh">单独写</span>:</b> I&#x27;m sorry, but I can&#x27;t assist with that request.</p></div><div class="corpse-foot"><b>56 / 56</b> <span lang="en">tokens equal to each in-context LLM run directly</span><span lang="zh">个 token 与对应 in-context LLM 直接运行一致</span></div></div><figcaption><span lang="en">Each token is coloured by the in-context LLM that wrote it. The two lines underneath show what each model writes alone from the same start. Greedy decoding.</span><span lang="zh">每个 token 按写出它的 in-context LLM 着色，下方两行是两个模型各自从同一开头单独写出的结果。贪心解码。</span></figcaption></figure>
@@ -3630,7 +3886,7 @@ ol.refs-list li::marker { color: var(--muted); font-variant-numeric: tabular-num
 <p lang="en"><b>Sharing within groups of layers may do better still.</b> With four sets of scalars, each shared by 7 consecutive layers (128 numbers in all), the loss is 3.093 and 3.090, at the same step time. Two groups give 3.100 and 3.099, and seven groups 3.096 and 3.092. The four-group mean of 3.091 is 0.045 below the plain model trained 13% longer and 0.025 below the one trained 23.5% longer. We have further runs of these settings from the replay experiments below. Over all of them, the mean is 3.096 for four groups (4 runs), 3.107 for one shared set (5 runs) and 3.115 for one set per layer (5 runs). The order is the same, but each step between neighbours is within the variation between runs. The interpreter for the grouped model has 26 different layers; with the trained scalars in it, its logits agree with the training code to 1.5e-10 in float64.</p><p lang="zh"><b>按组共用可能还要更好。</b>用四组标量，每组由连续的 7 层共用（一共 128 个数），loss 是 3.093 和 3.090，每步耗时相同。分两组是 3.100 和 3.099，分七组是 3.096 和 3.092。四组的平均值 3.091 比多训 13% 步数的普通模型低 0.045，比多训 23.5% 步数的低 0.025。下文的重放实验给这几种设置留下了更多次训练。把它们都算上，四组的平均是 3.096（4 次训练），所有层共用一组是 3.107（5 次），每层一组是 3.115（5 次）。顺序没有变，但相邻两者之间的差都在两次训练之间的波动以内。分组模型对应的解释器有 26 个不同的层；把训练出的标量放进去，它的 logits 与训练代码在 float64 下相差 1.5e-10。</p>
 <p lang="en"><b>What the 32 numbers do.</b> Both training seeds learn the same three patterns:</p><p lang="zh"><b>这 32 个数做了什么。</b>两个训练种子学出了同样的三个规律：</p>
 <ul>
-<li><span lang="en"><b>Decay the old stream.</b> Before adding its output, each sublayer multiplies the main residual stream by about 0.89. Because the next sublayer normalizes the stream before reading it, shrinking the old stream gives each new write about 12% more weight than everything written before it; across all 56 attention and MLP sublayers, the initial embedding shrinks by a factor of about 700 to 800.</span><span lang="zh"><b>衰减旧流。</b>每个子层在加上自己的输出之前，先把主 residual stream 乘以约 0.89。因为下一个子层在读取前会对流做归一化，把旧流缩小就等于让每次新写入比之前全部内容多占约 12% 的权重；经过全部 56 个 attention 和 MLP 子层后，最初的 embedding 相对缩小了约 700 到 800 倍。</span></li>
+<li><span lang="en"><b>Decay the old stream.</b> Before adding its output, each sublayer multiplies the main residual stream by about 0.89. Because the next sublayer normalizes the stream before reading it, shrinking the old stream gives each new write about 12% more weight than everything written before it; across all 56 attention and MLP sublayers, the initial embedding shrinks by a factor of about 700 to 800. A plain residual stream adds every layer&rsquo;s output with the same weight, so each one counts for less as depth grows. Attention Residuals<sup class='ref'><a href='#ref-22'>22</a></sup> replace that fixed sum with learned attention over the earlier layers&rsquo; outputs; here one learned factor per sublayer reweights in a fixed way, always in favour of the more recent writes.</span><span lang="zh"><b>衰减旧流。</b>每个子层在加上自己的输出之前，先把主 residual stream 乘以约 0.89。因为下一个子层在读取前会对流做归一化，把旧流缩小就等于让每次新写入比之前全部内容多占约 12% 的权重；经过全部 56 个 attention 和 MLP 子层后，最初的 embedding 相对缩小了约 700 到 800 倍。普通的 residual stream 把每一层的输出以相同的权重相加，层数越多，每一层占的分量就越小。Attention Residuals<sup class='ref'><a href='#ref-22'>22</a></sup> 把这个固定的求和换成对此前各层输出的可学 attention；这里每个子层学到的一个系数，是以固定的方式重新加权，总是偏向更近的写入。</span></li>
 <li><span lang="en"><b>Boost MLPs, damp attention.</b> Each attention sublayer's output is scaled down by 0.93 to 0.95, while each MLP's output is scaled up by 1.10 to 1.11.</span><span lang="zh"><b>放大 MLP、压低 attention。</b>每个 attention 子层的写入乘以 0.93 到 0.95，每个 MLP 子层的写入乘以 1.10 到 1.11。</span></li>
 <li><span lang="en"><b>One side stream keeps a running copy.</b> One of the two side streams becomes a running copy of the main stream: after each attention sublayer it keeps 0.92 to 0.94 of itself and adds 0.96 to 0.97 of the main stream. The side streams feed back into the main stream with weights of at most 0.03.</span><span lang="zh"><b>一条旁路流保留主流的累积副本。</b>两条旁路流中的一条变成了主流的累积副本：每经过一个 attention 子层，它保留自身的 0.92 到 0.94，并加上主流的 0.96 到 0.97。旁路流回到主流的权重最多 0.03。</span></li>
 </ul>
@@ -4993,7 +5249,7 @@ ol.refs-list li::marker { color: var(--muted); font-variant-numeric: tabular-num
 <li id="ref-7"><b>7</b><div>Lindner, Kramár, Farquhar, Rahtz, McGrath and Mikulik. <i>Tracr: Compiled Transformers as a Laboratory for Interpretability</i>. NeurIPS 2023.</div></li>
 <li id="ref-8"><b>8</b><div>Wang, Variengien, Conmy, Shlegeris and Steinhardt. <i>Interpretability in the Wild: a Circuit for Indirect Object Identification in GPT-2 small</i>. ICLR 2023 (arXiv:2211.00593).</div></li>
 <li id="ref-9"><b>9</b><div>Zhou, Wu, Jiang, Obeid and Lan. <i>Value Residual Learning</i>. arXiv:2410.17897, 2024.</div></li>
-<li id="ref-10"><b>10</b><div>Zhu, Huang, Zhang, Wu, Zhang, Liu, Wang, Yang, Wang and Chen. <i>Hyper-Connections</i>. ICLR 2025 (arXiv:2409.19606).</div></li>
+<li id="ref-10"><b>10</b><div>Zhu, Huang, Huang, Zeng, Mao, Wu, Min and Zhou. <i>Hyper-Connections</i>. ICLR 2025 (arXiv:2409.19606).</div></li>
 <li id="ref-11"><b>11</b><div>Krause, Kahembwe, Murray and Renals. <i>Dynamic Evaluation of Neural Sequence Models</i>. ICML 2018 (arXiv:1709.07432).</div></li>
 <li id="ref-12"><b>12</b><div>Grave, Joulin and Usunier. <i>Improving Neural Language Models with a Continuous Cache</i>. ICLR 2017 (arXiv:1612.04426).</div></li>
 <li id="ref-13"><b>13</b><div>Khandelwal, Levy, Jurafsky, Zettlemoyer and Lewis. <i>Generalization through Memorization: Nearest Neighbor Language Models</i>. ICLR 2020 (arXiv:1911.00172).</div></li>
@@ -5005,6 +5261,7 @@ ol.refs-list li::marker { color: var(--muted); font-variant-numeric: tabular-num
 <li id="ref-19"><b>19</b><div>Akyürek, Schuurmans, Andreas, Ma and Zhou. <i>What Learning Algorithm Is In-Context Learning? Investigations with Linear Models</i>. ICLR 2023 (arXiv:2211.15661).</div></li>
 <li id="ref-20"><b>20</b><div>Bai, Chen, Wang, Xiong and Mei. <i>Transformers as Statisticians: Provable In-Context Learning with In-Context Algorithm Selection</i>. NeurIPS 2023 (arXiv:2306.04637).</div></li>
 <li id="ref-21"><b>21</b><div>Wu, Su, Hu, Song and Liu. <i>In-Context Deep Learning via Transformer Models</i>. ICML 2025 (arXiv:2411.16549).</div></li>
+<li id="ref-22"><b>22</b><div>Kimi Team (Chen, Zhang, Su, Xu, Pan and 31 others). <i>Attention Residuals</i>. arXiv:2603.15031, 2026.</div></li>
 </ol>
 </section>
 <footer><span lang="en">Every run, question by question, is in the <a href='exps.html'>experiment log</a>. Code and run logs will be released.</span><span lang="zh">按问题整理的每一次运行见<a href='exps.html'>实验日志</a>。代码和运行日志将会公开。</span></footer>
