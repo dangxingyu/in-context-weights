@@ -1100,7 +1100,7 @@ def is_prime(n):
 .ch-interp {
   flex-shrink: 0;
   height: 46px;
-  padding: 0 14px;
+  padding: 0 24px;
   border-radius: 8px;
   background: #10151c;
   color: #ffffff;
@@ -1110,12 +1110,12 @@ def is_prime(n):
   line-height: 1.18;
 }
 .ch-interp b {
-  font-size: 13px;
+  font-size: 14.5px;
   font-weight: 700;
   color: #ffffff;
   letter-spacing: .01em;
 }
-.ch-interp span {
+.ch-interp > span {
   font-size: 10.5px;
   color: #98a1ae;
   white-space: nowrap;
@@ -1340,7 +1340,6 @@ def is_prime(n):
       <span class="ch-arrow" aria-hidden="true">&rarr;</span>
       <div class="ch-interp">
         <b><span lang="en">Interpreter</span><span lang="zh">解释器</span></b>
-        <span><span lang="en">outer LLM · fixed outer weights</span><span lang="zh">outer LLM · 固定 outer weights</span></span>
       </div>
     </div>
   </div>
@@ -2143,43 +2142,51 @@ def is_prime(n):
   overflow: hidden; font-family: var(--sans); color: var(--ink);
 }
 #chs * { box-sizing: border-box; }
-#chs .cw-top { padding: 14px 18px 8px; background: #ffffff; }
+#chs .cw-top { padding: 16px 18px 10px; background: #ffffff; }
 #chs .cw-interp {
-  border: 1.8px solid var(--ink); border-radius: 10px; padding: 10px 14px;
-  display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap;
-  background: #ffffff;
+  border-radius: 12px; padding: 12px 16px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap;
+  background: #10151c; color: #ffffff;
 }
-#chs .cw-in-l { display: flex; flex-direction: column; gap: 2px; }
-#chs .cw-in-l b { font-size: 16px; letter-spacing: -0.01em; color: var(--ink); }
-#chs .cw-in-l span { font-size: 12px; color: var(--muted); }
+#chs .cw-in-l { display: flex; align-items: center; gap: 13px; }
+#chs .cw-glyph { flex: none; display: block; }
+#chs .cw-in-t { display: flex; flex-direction: column; gap: 3px; }
+#chs .cw-in-t b { font-size: 16px; letter-spacing: -0.01em; color: #ffffff; }
+#chs .cw-in-t > span { font-size: 12.5px; color: #aab3c0; }
 #chs .cw-models {
-  display: inline-flex; gap: 4px; background: var(--panel); padding: 3px; border-radius: 8px; flex-wrap: wrap;
+  display: inline-flex; gap: 4px; background: rgba(255,255,255,.09); padding: 4px; border-radius: 9px; flex-wrap: wrap;
 }
 #chs .cw-mbtn {
-  font: 600 12px/1 var(--sans); color: var(--muted); background: transparent; border: 0;
-  padding: 7px 11px; border-radius: 6px; cursor: pointer; transition: background .15s, color .15s;
+  font: 600 12.5px/1 var(--sans); color: #c9d0da; background: transparent; border: 0;
+  padding: 8px 12px; border-radius: 6px; cursor: pointer; transition: background .15s, color .15s;
   white-space: nowrap;
 }
-#chs .cw-mbtn:hover { color: var(--ink); }
+#chs .cw-mbtn:hover { color: #ffffff; }
 #chs .cw-mbtn[aria-pressed="true"] { background: var(--O); color: #ffffff; }
 #chs .cw-mbtn.teal[aria-pressed="true"] { background: var(--peer); color: #ffffff; }
 #chs .cw-mbtn.dl {
-  background: #ffffff; color: var(--ink); border: 1px solid var(--rule-2);
+  background: transparent; color: #e6eaf0; box-shadow: inset 0 0 0 1px rgba(255,255,255,.28);
 }
-#chs .cw-mbtn.dl:hover { border-color: var(--ink); }
+#chs .cw-mbtn.dl:hover { box-shadow: inset 0 0 0 1px rgba(255,255,255,.7); }
 #chs .cw-mbtn:disabled { opacity: .55; cursor: wait; }
 #chs .cw-mbtn:focus-visible, #chs .cw-chip:focus-visible {
   outline: 2px solid var(--O); outline-offset: 2px;
 }
 
 #chs .cw-arrows {
-  display: flex; justify-content: space-between; gap: 8px; padding: 6px 64px 0;
-  font-size: 12px; font-weight: 600; flex-wrap: wrap;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; padding: 0 30px;
+  font-size: 13px; font-weight: 600;
 }
-#chs .cw-up { color: var(--muted); font-weight: 500; }
-#chs .cw-dn { color: var(--O); transition: color .15s; }
-#chs .cw-dn.teal { color: var(--peer); }
-#chs .cw-dn em { font-style: normal; font-family: var(--mono); font-weight: 500; opacity: .9; }
+#chs .cw-fl { display: flex; align-items: center; gap: 10px; height: 46px; min-width: 0; }
+#chs .cw-fl svg { flex: none; display: block; }
+#chs .cw-fl-up { color: #4b5563; }
+#chs .cw-fl-dn { color: var(--O); transition: color .15s; }
+#chs .cw-fl-dn.teal { color: var(--peer); }
+#chs .cw-dn em {
+  font-style: normal; font-family: var(--mono); font-weight: 600; font-size: 12px;
+  margin-left: 8px; padding: 3px 8px; border-radius: 999px; background: rgba(31,93,184,.10); white-space: nowrap;
+}
+#chs .cw-fl-dn.teal .cw-dn em { background: rgba(15,118,110,.12); }
 
 #chs .cw-pbox {
   margin: 0 18px 14px; border: 1.8px solid var(--ink); border-radius: 12px;
@@ -2280,7 +2287,14 @@ def is_prime(n):
 }
 #chs .cw-cand.top span { color: var(--ink); }
 
-#chs .cw-actions { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+#chs .cw-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+#chs .cw-act {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 9px;
+  font-size: 12.5px; border-width: 1.3px;
+}
+#chs .cw-act svg { flex: none; display: block; }
+#chs .cw-act b { font-family: var(--mono); font-weight: 700; color: inherit; }
+#chs .cw-act.primary:hover { background: #184a94; border-color: #184a94; color: #ffffff; }
 #chs .cw-msg {
   margin-top: 10px; padding: 9px 11px; border-radius: 8px;
   background: #eef4fc; border-left: 3px solid var(--O);
@@ -2291,7 +2305,7 @@ def is_prime(n):
 #chs .cw-msg code { font: 600 12px var(--mono); color: var(--err); }
 
 #chs .cw-foot {
-  background: var(--panel); border-top: 1px solid var(--rule); padding: 8px 18px;
+  display: none; background: var(--panel); border-top: 1px solid var(--rule); padding: 8px 18px;
   font: 500 11px/1.45 var(--mono); color: var(--muted);
 }
 </style><script src="media/chess/chess_interp.js"></script>
@@ -2299,14 +2313,28 @@ def is_prime(n):
   <div class="cw-top">
     <div class="cw-interp">
       <div class="cw-in-l">
-        <b><span lang="en">the interpreter</span><span lang="zh">解释器</span></b>
-        <span data-role="interp-sub"></span>
+        <svg class="cw-glyph" width="46" height="40" viewBox="0 0 46 40" aria-hidden="true">
+          <rect x="3" y="3" width="40" height="6.5" rx="2.2" fill="#ffffff" opacity=".95"/>
+          <rect x="3" y="12.2" width="40" height="6.5" rx="2.2" fill="#ffffff" opacity=".72"/>
+          <rect x="3" y="21.4" width="40" height="6.5" rx="2.2" fill="#ffffff" opacity=".5"/>
+          <rect x="3" y="30.6" width="40" height="6.5" rx="2.2" fill="#ffffff" opacity=".3"/>
+        </svg>
+        <div class="cw-in-t">
+          <b><span lang="en">Interpreter</span><span lang="zh">解释器</span></b>
+          <span data-role="interp-sub"></span>
+        </div>
       </div>
       <div class="cw-models" data-role="models" role="group" aria-label="Chess model selection"></div>
     </div>
     <div class="cw-arrows">
-      <span class="cw-up" data-role="up-lbl"></span>
-      <span class="cw-dn" data-role="dn-lbl"></span>
+      <div class="cw-fl cw-fl-up">
+        <svg width="16" height="40" viewBox="0 0 16 40" aria-hidden="true"><path d="M8 39V5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M2.2 10.2L8 3.2l5.8 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="cw-up" data-role="up-lbl"></span>
+      </div>
+      <div class="cw-fl cw-fl-dn" data-role="dn-wrap">
+        <svg width="16" height="40" viewBox="0 0 16 40" aria-hidden="true"><path d="M8 1v34" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M2.2 29.8L8 36.8l5.8-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="cw-dn" data-role="dn-lbl"></span>
+      </div>
     </div>
   </div>
 
@@ -2320,7 +2348,7 @@ def is_prime(n):
         <div class="cw-presets" data-role="presets"></div>
       </div>
       <div>
-        <div class="cw-k"><span lang="en">raw ASCII PGN in the prompt (no board array)</span><span lang="zh">prompt 中的原始 ASCII PGN（无棋盘数组）</span></div>
+        <div class="cw-k"><span lang="en">the game in the prompt, as PGN text</span><span lang="zh">prompt 中的棋局，PGN 文本</span></div>
         <div class="cw-pgn" data-role="pgn"></div>
         <div class="cw-rec-note" data-role="rec-note" style="display:none"></div>
 
@@ -2919,10 +2947,10 @@ def is_prime(n):
     // Interpreter header subtitle & model buttons
     var sameGroup = models.filter(function (x) { return x.outer_layers === m.outer_layers && state.loadedModels[x.id]; }).length > 1;
     q('interp-sub').textContent = sameGroup
-      ? L('outer LLM · ' + m.outer_layers + ' GPT-2 layers · the same interpreter for both ' + m.depth + '-layer models',
-          'outer LLM · ' + m.outer_layers + ' 层 GPT-2 · 两个 ' + m.depth + ' 层模型共用同一个解释器')
-      : L('outer LLM · ' + m.outer_layers + ' GPT-2 layers · live float64 JS in browser',
-          'outer LLM · ' + m.outer_layers + ' 层 GPT-2 · 浏览器实时 float64 JS 运行');
+      ? L(m.outer_layers + ' GPT-2 layers, the same interpreter for both ' + m.depth + '-layer models',
+          m.outer_layers + ' 层 GPT-2，两个 ' + m.depth + ' 层模型共用同一个解释器')
+      : L(m.outer_layers + ' GPT-2 layers, running in this page',
+          m.outer_layers + ' 层 GPT-2，在本页中运行');
 
     q('models').innerHTML = models.map(function (item) {
       var isLoaded = !!state.loadedModels[item.id];
@@ -2930,10 +2958,10 @@ def is_prime(n):
       var active = item.id === state.modelId;
       var cls = 'cw-mbtn' + (item.color === 'teal' ? ' teal' : '') + (!isLoaded ? ' dl' : '');
       var lbl = isLoading
-        ? L('Loading ' + item.label + ' (' + item.download_mb + ' MB)...', '正在加载 ' + item.label + '（' + item.download_mb + ' MB）...')
+        ? L('Loading ' + item.label + ' · ' + item.download_mb + ' MB', '正在加载 ' + item.label + ' · ' + item.download_mb + ' MB')
         : (isLoaded
-            ? (item.label + ' (' + item.params_short + ')')
-            : L('Load ' + item.label + ' (' + item.download_mb + ' MB)', '加载 ' + item.label + '（' + item.download_mb + ' MB）'));
+            ? (item.label + ' · ' + item.params_short)
+            : L('Load ' + item.label + ' · ' + item.download_mb + ' MB', '加载 ' + item.label + ' · ' + item.download_mb + ' MB'));
       return '<button type="button" class="' + cls + '" data-mid="' + esc(item.id) + '" aria-pressed="' + (active ? 'true' : 'false') + '"' + (isLoading ? ' disabled' : '') + '>' + esc(lbl) + '</button>';
     }).join('');
     q('models').querySelectorAll('[data-mid]').forEach(function (b) {
@@ -2941,14 +2969,11 @@ def is_prime(n):
     });
 
     var bits = m.bits || 8;
-    q('up-lbl').textContent = L(
-      '↑ input (' + bits + '-bit prompt weights + ASCII PGN)',
-      '↑ 输入（' + bits + ' 位量化 prompt 权重 + ASCII PGN）'
-    );
+    q('up-lbl').textContent = L('reads the prompt: the weights, then the game', '读入 prompt：先是权重，然后是棋局');
 
     // Arrow status ("computing..." while running, exact timing + cold-reread explanation when done)
     var dn = q('dn-lbl');
-    dn.className = 'cw-dn' + (isTeal ? ' teal' : '');
+    q('dn-wrap').className = 'cw-fl cw-fl-dn' + (isTeal ? ' teal' : '');
     function fmtDur(ms) {
       if (ms >= 1000) return L((ms / 1000).toFixed(1) + ' s', (ms / 1000).toFixed(1) + ' 秒');
       return Math.round(ms) + ' ms';
@@ -2957,30 +2982,30 @@ def is_prime(n):
       var lm = getModel(state.loadingModelId);
       var lbits = (lm && lm.bits) || 8;
       var pctS = state.loadPct !== null ? (' ' + state.loadPct + '%') : '';
-      dn.innerHTML = L('↓ loading ' + lbits + '-bit prompt weights · <em>fetching' + pctS + '...</em>', '↓ 正在加载 ' + lbits + ' 位 prompt 权重 · <em>下载中' + pctS + '...</em>');
+      dn.innerHTML = L('loading the prompt weights <em>fetching' + pctS + '</em>', '正在加载 prompt 权重 <em>下载中' + pctS + '</em>');
     } else if (state.computing) {
-      dn.innerHTML = L('↓ writes PGN characters · <em>computing' + state.computeProg + '...</em>', '↓ 写出 PGN 字符 · <em>计算中' + state.computeProg + '...</em>');
+      dn.innerHTML = L('writes the next move as PGN text <em>computing' + state.computeProg + '</em>', '以 PGN 文本写出下一步 <em>计算中' + state.computeProg + '</em>');
     } else if (state.pred) {
       var dur = fmtDur(state.pred.ms);
       if (state.pred.cold_reread && state.pred.reason === 'swap') {
-        dn.innerHTML = L('↓ writes PGN characters · <em>' + dur + ', whole game re-read after the swap</em>',
-                         '↓ 写出 PGN 字符 · <em>' + dur + '，切换模型后重读整局</em>');
+        dn.innerHTML = L('writes the next move as PGN text <em>' + dur + ', game re-read after the swap</em>',
+                         '以 PGN 文本写出下一步 <em>' + dur + '，切换模型后重读整局</em>');
       } else if (state.pred.cold_reread) {
-        dn.innerHTML = L('↓ writes PGN characters · <em>' + dur + ', whole game read</em>',
-                         '↓ 写出 PGN 字符 · <em>' + dur + '，重读整局</em>');
+        dn.innerHTML = L('writes the next move as PGN text <em>' + dur + ', whole game read</em>',
+                         '以 PGN 文本写出下一步 <em>' + dur + '，重读整局</em>');
       } else {
-        dn.innerHTML = L('↓ writes PGN characters · <em>' + dur + ' in browser</em>',
-                         '↓ 写出 PGN 字符 · <em>浏览器耗时 ' + dur + '</em>');
+        dn.innerHTML = L('writes the next move as PGN text <em>' + dur + '</em>',
+                         '以 PGN 文本写出下一步 <em>' + dur + '</em>');
       }
     } else {
-      dn.innerHTML = L('↓ writes PGN characters', '↓ 写出 PGN 字符');
+      dn.innerHTML = L('writes the next move as PGN text', '以 PGN 文本写出下一步');
     }
 
     // Prompt weight band
     var band = q('band');
     band.className = 'cw-band' + (isTeal ? ' teal' : '') + (animateSwap ? ' swap-anim' : '');
     band.innerHTML =
-      '<div class="cw-pill"><b>' + esc(m.label) + '</b> <span>· ' + esc(m.params_short) + ' ' + L('parameters · ' + bits + '-bit prompt', '参数 · ' + bits + ' 位 prompt') + ' (' + esc(m.download_mb) + ' MB) · MIT</span></div>' +
+      '<div class="cw-pill"><b>' + esc(m.label) + '</b> <span>· ' + esc(m.params_short) + ' ' + L('parameters · ' + bits + '-bit prompt', '参数 · ' + bits + ' 位 prompt') + ' · ' + esc(m.download_mb) + ' MB</span></div>' +
       '<div class="cw-pos">' + fmtInt(m.positions) + ' ' + L('pos', '位置') + '</div>';
     if (animateSwap) requestAnimationFrame(function () { band.classList.remove('swap-anim'); });
 
@@ -3050,16 +3075,17 @@ def is_prime(n):
     // Action buttons
     var acts = [];
     if (state.pred && state.pred.best_legal) {
-      acts.push('<button type="button" class="cw-chip" data-play-best="1"' + (state.computing ? ' disabled' : '') + '>' +
-        L('Play interpreter move (' + state.pred.best_san + ')', '走解释器推荐步（' + state.pred.best_san + '）') + '</button>');
+      acts.push('<button type="button" class="cw-chip cw-act primary" data-play-best="1"' + (state.computing ? ' disabled' : '') + '>' +
+        L('Play interpreter move ', '走解释器的这一步 ') + '<b>' + esc(state.pred.best_san) + '</b></button>');
     } else if (state.pred && !state.pred.best_legal && state.pred.next_legal) {
       var nl = state.pred.next_legal;
-      acts.push('<button type="button" class="cw-chip primary" data-play-rec="1"' + (state.computing ? ' disabled' : '') + '>' +
-        L('Use next legal move (' + nl.san + ' · ' + (nl.prob * 100).toFixed(1) + '%)',
-          '采用下一个合法走法（' + nl.san + ' · ' + (nl.prob * 100).toFixed(1) + '%）') + '</button>');
+      acts.push('<button type="button" class="cw-chip cw-act primary" data-play-rec="1"' + (state.computing ? ' disabled' : '') + '>' +
+        L('Use the next legal move ', '采用下一个合法走法 ') + '<b>' + esc(nl.san) + '</b> ' + (nl.prob * 100).toFixed(1) + '%</button>');
     }
-    acts.push('<button type="button" class="cw-chip" data-back="1"' + (state.moves.length === 0 || state.computing ? ' disabled' : '') + '>← ' + L('Back', '悔棋') + '</button>');
-    acts.push('<button type="button" class="cw-chip" data-reset="1"' + (state.computing ? ' disabled' : '') + '>↺ ' + L('Reset', '重置') + '</button>');
+    var icoBack = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.8 2.8L2.4 6.2l3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.8 6.2h6.6a3.6 3.6 0 0 1 0 7.2H7.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var icoReset = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.4 8a5.4 5.4 0 1 1-1.7-3.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M13.6 1.9v3.3h-3.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    acts.push('<button type="button" class="cw-chip cw-act" data-back="1"' + (state.moves.length === 0 || state.computing ? ' disabled' : '') + '>' + icoBack + L('Back', '悔棋') + '</button>');
+    acts.push('<button type="button" class="cw-chip cw-act" data-reset="1"' + (state.computing ? ' disabled' : '') + '>' + icoReset + L('Reset', '重置') + '</button>');
     q('actions').innerHTML = acts.join('');
 
     var pb = q('actions').querySelector('[data-play-best]');
