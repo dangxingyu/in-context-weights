@@ -839,7 +839,7 @@ def is_prime(n):
 <h2><span lang="en">Models that draw and control</span><span lang="zh">会画画和会控制的模型</span></h2>
 <p lang="en">The model in the prompt does not have to be a language model. Its tokens can be pixels or motor commands, and its inputs can be real-valued vectors.</p><p lang="zh">prompt 里的模型不必是语言模型。它的 token 可以是像素或控制指令，它的输入也可以是实数向量。</p>
 <h3 id="i-draw"><span lang="en">Drawing images</span><span lang="zh">画图</span></h3><p lang="en">We put two small image models in the prompt, one for handwritten digits and one for clothing, each about 1.3 million parameters. Told what to draw, a model writes a 28×28 picture one pixel at a time. The interpreter drew the 40 pictures below. Sampling with the same random numbers, it chose the same grey level as the image model at all 31,360 pixels.</p><p lang="zh">我们把两个小图像模型放进 prompt，一个画手写数字，一个画衣物，各约 130 万参数。告诉它画什么，模型就一个像素一个像素地写出一张 28×28 的图。下面 40 张图都是解释器画的。用同样的随机数逐像素采样，它在全部 31,360 个像素上选的灰度都与图像模型相同。</p><figure><div class="fig-title"><h4><span lang="en">Handwritten digits and clothing drawn through the interpreter</span><span lang="zh">通过解释器画出的手写数字和服饰</span></h4></div><div class="draw-sub"><span lang="en">Handwritten digits · 28×28</span><span lang="zh">手写数字 · 28×28</span></div><div class="digits smooth"><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAi0lEQVR42tWSwRXDMAhDNQzLMAzLMAzLaJjEsR0T2iTnVkf+AwlsbC/CH0DyEZpC7B6G4JDzGxpOyScMRSoq9FlW7wMKHGYazY1S4Rg5c2wVRkd+nZKw9UkUd1+wJdB1luh5uKBCz9PZCGa5p8Di0CQt8+V8KEp35I6DpPmE9L6mqpF370nW+m/+vh3CRnfKYJ0jNwAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>0</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAi0lEQVR42sXSwRHEIAgF0F8MzVAMzVAMzfxijJCZ3axLPCYePPBGND9gbBYeQZrfowG6w4uud1IAa9EF04BoMADRRGuQAcm2c2/aEiDzbIejyr7D2OHokVXWHq3K34wWVObWJMT5TB/x+corembjJso1eEaFmvn9/087ydhNQvWUuBkThSrfGc3fdQCOTqGBXD/7CgAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>0</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAASklEQVR42s3SQQ0AMAgDwIqpGcRgBjGYmRg2A/TBY4HvJU0hoMRgAZI9Ono8gCmMPtYEBrJvawKDCoGaIRXmNvTxnqXO93Lzw2teFanfF+ZCfjYAAAAASUVORK5CYII=" width="84" height="84" alt=""><b>1</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAbElEQVR42r3SwRHAIAgEwCuGZizGZiyGZijGwCtg5njkId+dOfEUuxncQgWUIhpcHQ5AWtx/0I2j2zSCsauREkwcWUPTbRHUOJF0e4RWlBpaMEIHeTKL6xvBT2hCzb0dGJseoS+O0tvtr5nmAbgqwFvladtnAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>1</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAmUlEQVR42r3S0RGEMAgEUIqhGYqhmS1mm6EYj2QmQY1m5j7u8qU+JGRVjs2S32O4ihifMExyJSsXDBV1xoGswB1NNEaV3TCqmT/gqb+9HoWywdhhnsjfEPXiiplCrEjyOs5EqrbsjDqyKOyxjqV+wTQFOUtGWh1zn8gPlo890Pq3+0Jx69RTQLue6L0XahIaaiDgJH/9+77DD76gj7Jja6FHAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>2</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAnElEQVR42s2S3Q0EIQiEKYZmKIZmKIZmphhXVi8ixnu75Hgy+8HwM0vtS9AfQBgTkZ+wgyARKNCFVsgOdX5Wb16gDT1xH3kZgmfRq1968ls1Rcq0kauzt6Q3zWTGmku2I/T9kqaWCyHV6eV80dtwgfLZ4YToonxzhdOcFfpa/oAYgwKR4H66Yhp35HB1h7bMZJHiZxtes6VFf/RrPpyBd6N063XzAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>2</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAb0lEQVR42r3SyxWAMAgEwC2GZiiGZiiGZihGUS/GZPGkXOcRPgFbE/gc01Chazxt0BuqmKsASWt6hwqhGIDTUYbEB1YiKFavRjdUidGhd9g0JMO70yhkt28YaNBAaoa7sFHy+mpfnkkeaeI/n+YcOz1muqyeILMOAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>3</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAhUlEQVR42sWS0RHAIAhDs16GYT3Wa0HlikX9bPnoXX0GQw5ch8LPUEWEEC1Q7Rig2Ac6Q3XSNQX6ffYjLdBE0T2zDuPXu3Pttj3M5Sje0O1aaYFINcy9lU3KMLWMz+gJyhbqqW0IE5RnXJYQxnVJQSBb9ARySJgGaLXPNi/C7Nb2hB+s5g05DJPuX+paBQAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>3</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAlklEQVR42s2SwRFDIQhEtxiaoRiaoRiaoZiEyEcmjPmHTA7hpD52WUfxuCn8MTTItThAvqABNKECsjQC8IBxREvpW9iQqz+6fMAwpQwCYAYiwCqODNghOKGQb7gnRhyQahjphrlJ1yxpW30p3UwWYMkbNwRRathnWpfya/b2KmrONfv0ZFzXPUG6g/w1VJB//kPiP/l9T7UbkWSM47z2AAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>4</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAc0lEQVR42s3SzQ2AUAgD4A7DMm+YLsMwLNNhtN40gicT5frxFwK2h8DPUYEacQFrwgWreiRYQLaYCDmhOqwAj426mTaPc9sOE0fDHglPlJxCpq7oinNoxIh1RTGz6J1ATefjeZ/b4T/BePqE0PxDCb3xfTutv665cYD7iAAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>4</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAaklEQVR42t2SwRGAQAgDU0yaoRiaoZg0k2IUfSp3f+XJMiRkwLEp/B8qWTNUBRB6wm6TBFN+rFXPI1PSS9OBuucnQwaIWrqtFtTmFNYGBidYtxVzhLjEnBjXdiLZZ+bo1lcAoVXwtr/9QycNYttmQvLYVQAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>5</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAhklEQVR42s2SwQ3AMAgDPQzLMAzLMIyXYZhWpYqahDSvPsoL6SRjW+DYDH4Nw2BtJQfoimF6yBFdGg+0Dogq+5shDTgZsyF95KrbHYx2L6+9QUhsILRAzwS0JQxNwbTF2q1B7rRii+INnk14zUmVOSlq73Ys3d4sXksQW34Cp2JHtyT51fed/yVZUygU+gQAAAAASUVORK5CYII=" width="84" height="84" alt=""><b>5</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAfklEQVR42s3Syw3DMAwDUA7DZTiMltEwWobDtEnjQ1FXQnqrDr48A/riMQRuY2JADpjIHsk+pzFgonoUh1YYPZrusTBMSBNSPRqrHmekGwyc4c+ccdlRtNeQ3wvy+by+SFsrSkFXy9pnu5IV6W1lRUASIX+7IYeoqN8P7B/wCYmYywq02eXqAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>6</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAlUlEQVR42sWSwQ1DMQhDPQzLMAzLZBiWYZjfGKTq55NUqnpoDjnwZDBOcH04+BIa7AgHzjBwhiGAxB6SIfaGsmfs3VKnh1VC7z1XmMwPIciT3aDVglMvbU8a1cspB8YDztSEF4hlhU6jqXZrUDmwovPWVmZ55JocGwuMbDXLpv1VOE20rL7ZYqiOeg+hqA3/4YP9F74AUliFKKyM7HwAAAAASUVORK5CYII=" width="84" height="84" alt=""><b>6</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAkElEQVR42tXS0RGAIAgAUIZxGYZhGYZhGYYx0C6Bsr7zI7neYUBCf1nwVxQi4hEpSUXwhWoRQ9OE0gZCsxCAcqYbsj2RLOKE9qbJ2M70iDis6zxcMirr3P102fRJK6+irmLu6Eab8Um2hF7MHM0DYiymDt672P0VvCbzgKWahFy/GBFj+xVtAPtrwqXUrwt2AECSolNWSrNxAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>7</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAd0lEQVR42tXSwQ3AIAgFUIZhGYZhGYZhGYaxkHhAFJP2Vg56eCGRjzAuBf9EAkYAID9sw5BZsqF6l4kIn3AoUVx2xFnfkW6IgG0ImhorWs6govi0XbbRqB16PNxtxQ27lYVJgz5FemlBrJbQlikKyvqY2smvPtgDL+u9hl7V0R0AAAAASUVORK5CYII=" width="84" height="84" alt=""><b>7</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAjElEQVR42sWSwREDMQgDKcbNqBiaoRiaoZjEYJIZLpp7XvTww2tAYiyvG8n/oWErKLQlKWXQ5MgILJa1hn3AB0QV+XmwdYFp5dN7xQXuYV4E8JgzPS/LrRO3kIEGjDVC/rRNIxRGJ3ACNavMKdQuYtB6YRR+nTCIhsrcnrYOnlN73xIsZ9Q30Hjga74BIp1zFw7i0HoAAAAASUVORK5CYII=" width="84" height="84" alt=""><b>8</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAlklEQVR42sWS0Q3EMAhDPYyXyTAswzAswzB3pGkb2pL+nY4fIj1hsBV8Xgp/hg0gpIbBerUKElA3QZrFnKP3bkSzOyR0PLydygc0wAfTKZwmNzFnWpqgjEZ7HhS62vft6jcrYYLBrA5BewQUr+PzkZHUwYdDz8qXyS0kASuohxtfw6l7hVzDEGy+hNaDRX3QnoP8+mt+AUsCnnuTyedGAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>8</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAi0lEQVR42s3SwREDIQgF0F/Mb4ZiaIZiaIZizOqaWVCTUw7h6Bs+jIr2pfD36AT9jEpcJSe0LjTCNwwdFo2wFeNOjCaALuiDbGZbwW7iLe7sOfSNPVNURjTWmfMUqe9BO1haSEgdA/XD9XlprOhpmQ1ZraAtVpDjZs+4NSZ0rI0JmV55Q72eOX71+16VK4MEWUgayQAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>9</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAmUlEQVR42tWS0Q2DIQiEbxiWYRiWYRiWYRjLr9Ei1qav5Ynkk/OOgPal8LfQWBlRbAf0DnpxhUoAsZqZALZDjQHz0RN0hwTy9u43yIl5fOAJOqZSfzgdLTjt22PM24dJk0CgkjOkSERGTC8bekyM/MtqiuKqLOK+WauL16R6QF6LPWH8bVfIWbVCyqoFGiBXGKr3G3K2nw/sBRW0nDmR/h1XAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>9</b></span></div><div class="draw-sub"><span lang="en">Clothing · 28×28</span><span lang="zh">服饰 · 28×28</span></div><div class="digits smooth"><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA00lEQVR42o3SCw3EIAwG4FqohVqoBSxg4SycBSzUwixgAQuzgAWuKxuvy5H7l4WEbzzKgLIJ3G0WT15SisGRxDyhABIBIgIgE3EcUTscW6whzh3FPr+eOyQdHRk+UfQdwYjryKslbJiY8DF7dXMNdUms03GbPz6oO0TqMXRtWo8wqtbrc68zn6+u6Eqajq+4hoxuOdsyLbki9kNgzAvyjVboFs+fa6qnHcYdynJNxj9GrxkTjiPdjBH5X+Qd0hcOWRH0yj6pN2io8zgkvK+EIHLUvg9WVLcCr/oiWAAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>T-shirt</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAABEUlEQVR42m3SUbXEIAwE0GqpBSzEAhZiYSyMhViIBSxgoRZqgQ1bSnl9m4+2h3sYUmBrT5FQkWVgez5PEcl7Kj/QLaeUJGdleaFDVbOKXmUrVoA0d4uHmRF1QQb14S79QS4Y84Jp34oXcEyM1NxzhxGATzTqBuMoQ1JwIqBwvaLJ7CVDF8zWcrTCniqt7sA58FTEviivBZnbEbl1YFVN54W9IjHQBxbo1rNvPJvkb0cdDZomRrO1QYCBjF2N7BlrzQQ875nCZhNjkgfWe6b4goZW0kTHXtrcvo7HTqvLYeuDfbm/NyFzbILZOM0HD33ODOWFdWL8qL/QQfBO/od3P/2m/EBOtBcauP7oq6Gy1B37ARXzOwQ1M4SnAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>T-shirt</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAyklEQVR42nXSQbHEMAwD0GJZCqVgCqZgCqIgCqZgCqVQCqVQCv5pdmb/oUoOOeSNFdfN1r8VEWAx83ey/aMFYIikwMNADkpcb8ydSVRWnm98gBhX5vFGoEg4JcaoxLahSlVGFeyDVJhexd5D4uGj0zaT3V42ptPnngrbxgC6P+SlkDifXWIQd7dDIoH5RbwlxtjLJY6a2TRkbDyx7aEq84sWOnYe60p4HOtY83rQFR7mucTTnEu8zDBRvdvbLda4my9je/6ynhP+rj8HoJ/B43ppUAAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>trousers</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA1UlEQVR42n3SQRHEMAgF0FrAAhawgAUsYAELWIiFWKiFWKiFWmB/D91L2G1mesibH2jJUe8zxdxOx+t6t44vOgkTMwuNHQeLgLAaDDIFilLumGwq8mD0iKI4u0U39KPaooSLsRl3NSVdBnt0ODRNJntK8ykTaIti6NzxFGAB7dxxaZgD01aLGoWaHV7ALPHRTeWWRFKRvHcsfpL2A9V1lFtY9TgLR7eIH3ti5KotMnDipnSIea2a/BOvP0la/3EQU98QPd32SSKaFQe1yeWY8p3xHUp9ALddX6y2u8f2AAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>trousers</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA9klEQVR42m3SARGFIAwAUCqswiqswiqsghWsQAUrUMEKVFgFKvA3BQS/0+PQ5ybsCPWJLMwyPdfwTBOQBeYvVEBkNP7CiIRIzFw+kO5gSn+om1f0TMLthcVT7kS7ZcWtmbOFLmjvRNivK44Z9cq4qrJP9hlPvMq1stR/euNhe+wmPsy4OdJIXNHaJm0jd+qMRJAG7jaWFRV6VUddykLFjtFWsCJWaAvCGN9ID+62sbwg19B6i5u15JwR4kASfeNRBrItfMWkA6m8MJxHR0b9wxPHISrYzlFD+3RUFVv8nCmQagQOCAEM/PHB7AdONees3vJD7sb/ACag4HIoOjtJAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>pullover</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA7klEQVR42sWSW63EMAxEQ2EplEIomIIpDIWhYAqhEAqhEAqhUAq7ttvuS1f3d6dSIvlk/EhT7v+o/BCudUX2NeYXbOjdCChg1PUBB+hhMOS7fUAnVWjxpf8dji2Crlyo0l9wIcUrq+sFTXiSE1L7BZeQ9aKgSSV0PyEioE8nHfp6QIt4BLypbEs288QMOGr2p0e7bgFuXgNqDtWTmgh4TGNeZNM4tM0yNEbXvAGnzQ9YFQsvS8/5IC1LptubsLjNWe7T4GnRwnXUbX654DznbOzVDmgJbcj7LxuEpTPP4Osl7HNN15hjzX39/vX9qQeU4VGpbsoC+wAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>pullover</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAoUlEQVR42rXRYQ3DIBAF4GfhLGABC1hACxbOQi1gAQtYqIVa6Og6snu3jGQ/9hJowxeSuwPnzJ6K+TyD+dMhgpGxxw+MCHInQD3KOwgOD1h12FaohAdjNgh0xkCojEKYGSHBYPQ45VqJcKdi3U1uc47ohdWi/IJ9hVTQeLUvrVwkyU3Iop9QpF4KY1ph/hPKuiDM+Cc7W+l1U93GarXW+/ABYLCod0LdIIIAAAAASUVORK5CYII=" width="84" height="84" alt=""><b>dress</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA3ElEQVR42nXSaw3DMAwE4FAwhaNwFEzBFEqhFEKhFEJhFEKhFEZhu6Ra+yNeH1GVT37Eavnc19HOs9fanp1yfxnNrBjpCQbJumutCTZ334LBliGEZOCV4EvVNpf2BE8Qx270M8G32lWw4Q8SUN4s7QY6FIotOydguolIsHt4gFrSIXAkVuYEVRDqSZ7gqDcOk0W+dY7rQV+wj1NiJm4ZGtQPaMeCreCXN0MOML11RW1zRlqKY3ZMI6s6mf3imfyN+1WPKW4XDo0FA7NbzSDHYvOCr4Mfqffm8fxCny+1MDCod39E2wAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>dress</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAABIElEQVR42m3RAbWGIAwFYCpQgQqrcCvcCquwClSgAhWoYAUrWMF/oCKe9/DoUT839S6c79q31tpyfYb3tFF8s/0/rNRslhXbHzwySPqupB1fLID2rn6kAmXFBjX6LjBTX6wLGjvSIOal9MOC3skf90oZhQD3FwnpNy1eKERbMXa1JLljIsvEA0gYiOt7wDxxA+KC9L42sQJhaUt634kFErhWJqaJ/n/Jf/VGoiTieFCRBmbHHp9FYn/QXxLLXekBsUSM2QwE44M6MGCkcKFGVExEr6w37tCg+a2ET2dM7cEyspWrrYogT2SoWNDnMCIKV3phw6h4MFFvbJ77IR0TBlEW9Dan6I0gql7hhpG74Pwse7H4NL9YXjyz1i/u1B7fD1Rv2hJY9nprAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>coat</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA6UlEQVR42nXSARGFIAwAUCqswiqsAhWoQAUrWMEKVqACFahABf8G0w3PP8874clgQLgsMkfC3TqCw4Ag8YkNBDF8YSFECECY2xsLcvC4EbRi5x5RjPxBtypunE4eEGM9PaaRkAiGkdajKL1zOhpv9ijTzYwz0jIS4SFeE0aH/UEcSOSwIgEMmSMJHZZZiYZgNzyBAv7DA8ivlrEa7m8MxXADvPd8IpyGWcnwMEzgTXB/If3BqPakxc2Q23oLtE7KC2Ya90t+gV2PRRGJb1VvtbZWW2/oMUG6fOhp33XmBXOIbuPjuWBJo/0D2w/A1jW5pAgAAAAASUVORK5CYII=" width="84" height="84" alt=""><b>coat</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAArElEQVR42uXSQREDMQgF0NVSC1iIBSxgAQvfwreABSxgIRZiYctudzqddqYGlkNyeOHDIdv+p7a7I/IHI2efNcMdXzhJSyaMIP0DVyVrzSQHoRrUemN13JrVqGPYUDXjhauqIjurTdSaEDYujJURRNCsG49Wo184RyACx3uXh5xo0HViGhUekOHdJj3xmCm1FQAfHaYi1yUnusa2z94F3guag5GZVfmqeZdv8gRLlKj8cH6BEwAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>sandal</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAmUlEQVR42u2SUQ0EMQhEq6UWagELWMACFrCABSzUwlrAQi10h83d5Ta5nIKdpG3aNwx8tO0/ag+8w1TzuX7D6enMrFGad2iE7VBhlpLnG64jWNRY9jIhlAuuL6hFIJUrnojj0zPJEYc85ay2gF8DEQ3qCGMSrlCee2Xmbljb+hiDykLX0fsor7cMj1ChesSc6u5BsCLCnp8AndGas3qMymbaAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>sandal</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA0klEQVR42n2SARWFIAxFqWAFK1CBClSgwiq8CquwClSwghWswN/8fo5fJng8U65v25uEdl/731sL/enAGtawRD5GWHMpIdakoeMfPIgYMVHUSPxUgkArlsQatye0TZTMUOUzbRNNW4hgH40NFTCz3TTCXaGcGBh9arHvgoxQN3GmRXUgyaXcXiBeIGZKULV2ZQKF55AdSCRmxreiULHV9KDO/LTC4inZLn98+rsmsFyQHIgOqwe1nWzQ8SnFDpFK+xG6K5O2lAvgwR06OuIqvWT7AKMVg5niQAW+AAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>shirt</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAABDElEQVR42mXTAZHEMAgF0LVQC7UQC1jAAha+BSxgIRZiYS3UQi3cQZLtwV46Uzp9AyRp+vrZ47Zx3R4v0/5599oRUDADQmzQireomamI6FDDVXDAQq33uOso6KUmzuGPBb1lMtWCkhO9d0GGzKYOXX3OBQmnbDTQFzY7OdSzgKac8Wo9cA1rwnfCN/dDHzxY3gmHPAjYSTISduk0MbbYiKQnVIl9DYzLmC2hr8wYC70usRZkowmrruj/TKzha0HpycqwB1ly5oOyehb0VvSH0lAygY3+pHrmCXnNWVYW2pE3ofu5+2BouytG8sSI9IWeMRERKX/PwT579izySMzle461SLXuZ8gP7/4hfgHo5xyJW6aC0AAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>shirt</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAjklEQVR42uWSYQ0DMQhGsVALWMACFmoBC7VQC1iohVqoBSxgoTuul2ZbdjNwLyEhvHz8IMD8AzxV+r1sUtrqhP1TakYiZDV3wVTepVKAhClAylt6ReJTHmNcXHJIIjnVRSRpgo/eVCtzmLTBI29gmZmjeMcQ12aLtV1ryfQFixi42d2BHKbb6D9p9pQ3eQGd/5DhADg9rQAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>sneaker</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAiUlEQVR42uWSAQ0DMQhFMTkLtYAFLGABC1jAAhaw0H1CL7ks2wzcLyGEB5Q0pf1H9EhYae7fYUbCzKvLVO8ww7Nh8lrCryU3OG2wCGNmdfGBuMoiCyfTHXG4KebSWaQAql14y8xUNnV1zxsf0RBtoLYJu0+yC6btKDYh0SMgvnQi+fVC9eCf8KE319Xcc7CMENYAAAAASUVORK5CYII=" width="84" height="84" alt=""><b>sneaker</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA8ElEQVR42n2SC4HEIAxEYyEWYiEWYgELWMBCLdQCFs4CFtbCWeDy4bPX5W5oC+XBMLRA/0ewm993ya5ytwesSRUsJ5ay4bXIlMiENztc2NpcBswsIkmSdwcVzgMmJsM6QGVPHblmChMRL4kW5jQhuZijJlQRNYezbyresRgs+NY7gBYSg8+JYaxXg97gDAkv6Gz1ARMm6EdicVGgCx5tA1pY39fDFJE17TCZWi3QmV1grPIQaNqeAT9sbTCMLzT8fscNCDQX+oQVeKd5ww5fp41O+HXI48Z/zySp/rPNYiv2qBnjmLRarzjs1z7/L71/AE70Cq9qAhkBAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>bag</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA10lEQVR42q3SbQ3EIAwG4NcCFmqhFrCAhVnAwixgAQuzMAuzgIU7oJSPZXfJJdcf25JnpbwEvL4U/oLXR0zeWmZrndv2dEcyZHLB5Dff0CGrFvyKtU1RWxsGGKlCefEFSUSaDSFMmMisRRNuWJWwD4Rpe2XdEo6OpDvlOrKk2TvakVGjuo5jWJ/N08wlZglFihGjdQ5T0d+wPhSnkOMzCSY8IC7Bceq6o5LlFLSYY7QDKadQcGsLCQDyixPkfj7I5U5viJnasil3tToebt91xhBCjMcPl/oNK+igOz2XGSkAAAAASUVORK5CYII=" width="84" height="84" alt=""><b>bag</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA/ElEQVR42r2SYbGEMAyEsYCFWqiFWFgLsRALsRALtVALWKiFWuBly83Ng7m5n7cz/IAvW3YD2/lF209gh3kfY8xxtPGEEWbqpnnJPh/QQ9XczHMgHs6poSRuDugDhgboSrMCD5hnCtkn2KEKz4kU4HeoBubMwMrANzjhQpD2nPJ7WqeLbPnaDR7WWP/qEt3/Vzk8wvk8yapjbzhbsiCItaCk4PpG762FL8S1ZUMRSTi2s9NyEbu0Ejnq3KavN8XLxQVotlWRem5arnj+qgEppdZSBfnJhvJOgDVey76jUoKyvufh4DAlPs5TqhTyd5XReW6/Gjeqzx/9mnf9AS7WSCrRNK5uAAAAAElFTkSuQmCC" width="84" height="84" alt=""><b>boot</b></span><span class="digit"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA8UlEQVR42r3SUZHEMAgGYCxgAQu/BSxgAQuxEAu1EAuxEAu1UAt7kOzd7mbu9m2P6fTlgxRI6fYm6H+wvcFLzNv4A4cZQLiu3/CACoswkbm2DQuiEgpIZNQNXQMyRCA7qrorVgL3DaFq92rhraEDFqF5KLhsKB5h61TRV6xws5+O6AUHq5mX6fHQeEZYHGnLrYCPJ6zLstpKqSb6wA7X0JjSsiuveOAR+dOgawu+8BotvxInzsi9xvJMCt1a8ewh34tY1iyxvnPWlImmQqRjlkZtXFnPlUQ6c8qZI3FeqND3rZy9Ha2f95m8ttZ7/9R/+wW3CyVvWiLIdgAAAABJRU5ErkJggg==" width="84" height="84" alt=""><b>boot</b></span></div><figcaption><span lang="en">Under each picture is what was asked for. Every picture drawn is shown (31,360 of 31,360 sampled pixels equal to the image models run directly). Sampling temperature 0.9; largest logit difference 6.3×10<sup>-12</sup>; 0.07 s/pixel.</span><span lang="zh">每张图下面是要求画的内容。画出的全部图片都在这里（31,360 个采样像素中有 31,360 个与直接运行图像模型一致）。采样温度 0.9；logits 最大差 6.3×10<sup>-12</sup>；每个像素 0.07 秒。</span></figcaption></figure>
-<h3 id="i-cart"><span lang="en">Controlling a simulated runner</span><span lang="zh">控制模拟奔跑者</span></h3><p lang="en">Here the model in the prompt is a control policy for a simulated two-legged runner (the HalfCheetah task of the MuJoCo simulator). Twenty times a second it reads the runner's last four states and writes six joint torques, one token each. We trained three policies, each a transformer with 1.2 million parameters: one runs forward, one runs backward, and one does backflips.</p><p lang="en">In the replay below you choose, every two seconds, which of the three policies sits in the prompt. From the next step on the body changes behavior, with no reset. All 729 possible sequences of choices were run through the interpreter in a closed loop with the simulator, so whatever you pick plays back a recorded run; 262,080 of 262,080 actions equal those of the policy run directly.</p><p lang="zh">这里 prompt 里的模型是一个控制策略，控制一个模拟的双足奔跑者（MuJoCo 模拟器里的 HalfCheetah 任务）。它每秒 20 次读入奔跑者最近四步的状态，写出六个关节力矩，每个力矩一个 token。我们训练了三个策略，每个都是 120 万参数的 transformer：一个向前跑，一个向后跑，一个做后空翻。</p><p lang="zh">在下面的回放里，每隔两秒由你选择把三个策略中的哪一个放进 prompt。从下一步起身体就换了动作，中间没有重置。全部 729 种选择序列都已通过解释器与模拟器闭环运行过，所以无论怎么选，看到的都是录下来的运行；262,080 个动作中有 262,080 个与直接运行该策略相同。</p><figure><div class="fig-title"><h4><span lang="en">Exchanging the policy weights in the prompt mid-stride</span><span lang="zh">在奔跑中途更换 prompt 里的策略权重</span></h4></div><style>
+<h3 id="i-cart"><span lang="en">Controlling a simulated runner</span><span lang="zh">控制模拟奔跑者</span></h3><p lang="en">Here the model in the prompt is a control policy for a simulated two-legged runner (the HalfCheetah task of the MuJoCo simulator). Twenty times a second it reads the runner's last four states and writes six joint torques, one token each. We trained three policies, each a transformer with 1.2 million parameters: one runs forward, one runs backward, and one does backflips.</p><p lang="en">The replay below runs forward for four seconds, in reverse for four, and then backflips. At each change only the policy weights in the prompt are exchanged, and the body changes behavior from the next step, with no reset. We ran all 729 sequences of six two-second choices through the interpreter in a closed loop with the simulator; 262,080 of 262,080 actions equal those of the policy run directly.</p><p lang="zh">这里 prompt 里的模型是一个控制策略，控制一个模拟的双足奔跑者（MuJoCo 模拟器里的 HalfCheetah 任务）。它每秒 20 次读入奔跑者最近四步的状态，写出六个关节力矩，每个力矩一个 token。我们训练了三个策略，每个都是 120 万参数的 transformer：一个向前跑，一个向后跑，一个做后空翻。</p><p lang="zh">下面的回放先向前跑四秒，再向后跑四秒，然后做后空翻。每次变化只换了 prompt 里的策略权重，从下一步起身体就换了动作，中间没有重置。由六个两秒的选择组成的全部 729 种序列，都已通过解释器与模拟器闭环运行过；262,080 个动作中有 262,080 个与直接运行该策略相同。</p><figure><div class="fig-title"><h4><span lang="en">Exchanging the policy weights in the prompt mid-stride</span><span lang="zh">在奔跑中途更换 prompt 里的策略权重</span></h4></div><style>
 .ch-box {
   width: 100%;
   max-width: 880px;
@@ -1010,7 +1010,6 @@ def is_prime(n):
 .ch-tl-wrap {
   position: relative;
   padding: 4px 0 18px;
-  cursor: pointer;
   user-select: none;
 }
 .ch-tl-bar {
@@ -1084,89 +1083,21 @@ def is_prime(n):
   color: var(--muted, #667080);
   pointer-events: none;
 }
-/* Single streamlined control row */
-.ch-bar {
+.ch-legend {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 2px;
-}
-.ch-btns {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  flex-shrink: 0;
-}
-.ch-btn {
-  font: 600 13.5px/1 var(--sans, sans-serif);
-  color: var(--ink, #10151c);
-  background: var(--panel, #f3f5f8);
-  border: 1px solid var(--rule-2, #cdd3dc);
-  border-radius: 999px;
-  padding: 10px 16px;
-  cursor: pointer;
-  min-height: 38px;
-  transition: background-color 140ms ease;
-}
-.ch-btn:hover { background: #e7ebf2; }
-.ch-btn.primary {
-  background: #10151c;
-  color: #ffffff;
-  border-color: #10151c;
-  padding: 10px 20px;
-}
-.ch-btn.primary:hover { background: #262f3c; }
-.ch-pols {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  flex: 1 1 auto;
-  max-width: 590px;
-}
-.ch-pol {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
   justify-content: center;
-  gap: 7px;
-  font: 700 13.5px/1 var(--sans, sans-serif);
-  border-radius: 9px;
-  padding: 11px 14px;
-  cursor: pointer;
-  border: 1.5px solid var(--rule-2, #cdd3dc);
-  background: #ffffff;
-  color: var(--text, #2e3540);
-  min-height: 40px;
-  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+  gap: 34px;
+  margin-top: 4px;
+  font: 600 14px/1 var(--sans, sans-serif);
+  color: #98a1ae;
 }
-.ch-pol .ch-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 999px;
-  flex-shrink: 0;
-}
-.ch-pol[data-pol="0"] .ch-dot { background: #c8661a; }
-.ch-pol[data-pol="1"] .ch-dot { background: #0f766e; }
-.ch-pol[data-pol="2"] .ch-dot { background: #1f5db8; }
-.ch-pol.on .ch-dot { background: #ffffff; }
-.ch-pol[data-pol="0"].on { background: #c8661a; border-color: #c8661a; color: #ffffff; }
-.ch-pol[data-pol="1"].on { background: #0f766e; border-color: #0f766e; color: #ffffff; }
-.ch-pol[data-pol="2"].on { background: #1f5db8; border-color: #1f5db8; color: #ffffff; }
-.ch-pol[data-pol="0"]:not(.on):hover { background: #fbf1e7; border-color: #c8661a; color: #9a470d; }
-.ch-pol[data-pol="1"]:not(.on):hover { background: #ebf7f5; border-color: #0f766e; color: #0a5852; }
-.ch-pol[data-pol="2"]:not(.on):hover { background: #eef4fc; border-color: #1f5db8; color: #16468f; }
-.ch-pol.queued {
-  box-shadow: 0 0 0 2px #10151c;
-}
-.ch-pol-q {
-  font-size: 12px;
-  font-weight: 600;
-  opacity: .85;
-  margin-left: 2px;
-  display: none;
-}
-.ch-pol.queued .ch-pol-q { display: inline; }
+.ch-leg { display: inline-flex; align-items: center; gap: 8px; }
+.ch-leg-dot { width: 10px; height: 10px; border-radius: 50%; opacity: 0.45; }
+.ch-leg[data-pol="0"] .ch-leg-dot { background: #c8661a; }
+.ch-leg[data-pol="1"] .ch-leg-dot { background: #0f766e; }
+.ch-leg[data-pol="2"] .ch-leg-dot { background: #1f5db8; }
+.ch-leg.on { color: #10151c; }
+.ch-leg.on .ch-leg-dot { opacity: 1; }
 .ch-foot {
   display: flex;
   align-items: center;
@@ -1218,7 +1149,7 @@ def is_prime(n):
     <canvas width="1760" height="620"></canvas>
   </div>
   <div class="ch-ctrl">
-    <div class="ch-tl-wrap" title="Click or drag to scrub">
+    <div class="ch-tl-wrap">
       <div class="ch-tl-bar">
         <div class="ch-tl-seg" data-pol="0"><div class="ch-tl-fill"></div></div><div class="ch-tl-seg" data-pol="0"><div class="ch-tl-fill"></div></div>
         <div class="ch-tl-seg" data-pol="1"><div class="ch-tl-fill"></div></div><div class="ch-tl-seg" data-pol="1"><div class="ch-tl-fill"></div></div>
@@ -1228,16 +1159,10 @@ def is_prime(n):
       <div class="ch-tl-head" style="left:26.25%"></div>
       <div class="ch-tl-ticks"><span>0s</span><span>2s</span><span>4s</span><span>6s</span><span>8s</span><span>10s</span><span>12s</span></div>
     </div>
-    <div class="ch-bar">
-      <div class="ch-btns">
-        <button type="button" class="ch-btn primary ch-play"><span lang="en">Play</span><span lang="zh">播放</span></button>
-        <button type="button" class="ch-btn ch-replay"><span lang="en">Replay</span><span lang="zh">重播</span></button>
-      </div>
-      <div class="ch-pols" role="group" aria-label="Exchange in-context weights">
-        <button type="button" class="ch-pol on" data-pol="0"><span class="ch-dot"></span><span><span lang="en">A · Forward</span><span lang="zh">A · 向前冲</span></span><span class="ch-pol-q"></span></button>
-        <button type="button" class="ch-pol" data-pol="1"><span class="ch-dot"></span><span><span lang="en">B · Reverse</span><span lang="zh">B · 向后冲</span></span><span class="ch-pol-q"></span></button>
-        <button type="button" class="ch-pol" data-pol="2"><span class="ch-dot"></span><span><span lang="en">C · Backflip</span><span lang="zh">C · 后空翻</span></span><span class="ch-pol-q"></span></button>
-      </div>
+    <div class="ch-legend">
+      <span class="ch-leg on" data-pol="0"><span class="ch-leg-dot"></span><span lang="en">A · Forward</span><span lang="zh">A · 向前冲</span></span>
+      <span class="ch-leg" data-pol="1"><span class="ch-leg-dot"></span><span lang="en">B · Reverse</span><span lang="zh">B · 向后冲</span></span>
+      <span class="ch-leg" data-pol="2"><span class="ch-leg-dot"></span><span lang="en">C · Backflip</span><span lang="zh">C · 后空翻</span></span>
     </div>
   </div>
   <div class="ch-foot">
@@ -1262,9 +1187,7 @@ def is_prime(n):
   var tlFills = Array.prototype.slice.call(root.querySelectorAll('.ch-tl-fill'));
   var tlHead = root.querySelector('.ch-tl-head');
   var tlPulse = root.querySelector('.ch-tl-pulse');
-  var playBtn = root.querySelector('.ch-play');
-  var replayBtn = root.querySelector('.ch-replay');
-  var polBtns = Array.prototype.slice.call(root.querySelectorAll('.ch-pol'));
+  var legs = Array.prototype.slice.call(root.querySelectorAll('.ch-leg'));
 
   var COLORS = ['#c8661a', '#0f766e', '#1f5db8'];
   var COLORS_LIGHT = ['#eb944d', '#2ca89e', '#5590eb'];
@@ -1513,21 +1436,7 @@ def is_prime(n):
       tlFills[i].style.width = (frac * 100).toFixed(2) + '%';
     }
 
-    // Three large policy buttons (highlight active; show subtle queued badge if user picked next segment while playing)
-    var qSlot = (queuedNotice && slot < queuedNotice.segIdx) ? queuedNotice.segIdx : -1;
-    var qPol = qSlot >= 0 ? queuedNotice.pol : -1;
-    polBtns.forEach(function (b) {
-      var p = Number(b.getAttribute('data-pol'));
-      b.classList.toggle('on', p === pol);
-      b.classList.toggle('queued', p === qPol && p !== pol);
-      var qSpan = b.querySelector('.ch-pol-q');
-      if (p === qPol && p !== pol) {
-        qSpan.textContent = zh() ? ('@ ' + (qSlot * 2) + 's') : ('@ ' + (qSlot * 2) + 's');
-      } else {
-        qSpan.textContent = '';
-      }
-    });
-    playBtn.textContent = playing ? (zh() ? '暂停' : 'Pause') : (zh() ? '播放' : 'Play');
+    legs.forEach(function (b) { b.classList.toggle('on', Number(b.getAttribute('data-pol')) === pol); });
   }
 
   // Sculpted filled rounded capsule helper (tapered from r0 -> r1 with soft shading & top specular highlight)
@@ -1876,6 +1785,8 @@ def is_prime(n):
       simT = totalDur;
       playing = false;
       queuedNotice = null;
+      clearTimeout(endTimer);
+      endTimer = setTimeout(function () { if (visible) start(); }, 1500);
     }
     if (queuedNotice && currentSegSlot(simT) >= queuedNotice.segIdx) queuedNotice = null;
     updateUI(false);
@@ -1897,70 +1808,23 @@ def is_prime(n):
     paintCells(curCellEls, path[0]);
   }
 
-  playBtn.addEventListener('click', function () {
-    if (playing) {
-      playing = false;
-      updateUI(false);
-      return;
-    }
-    if (!startedOnce || simT >= totalDur - 0.02) {
-      resetToStart();
-    }
-    playing = true;
-    lastRaf = null;
-    updateUI(false);
-    requestAnimationFrame(tick);
-  });
-
-  replayBtn.addEventListener('click', function () {
-    resetToStart();
+  // Plays by itself while it is on screen, and starts again 1.5 s after the end.
+  var visible = false, endTimer = null;
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function start() {
+    if (playing || treeI16 === null || still) return;
+    if (!startedOnce || simT >= totalDur - 0.02) resetToStart();
     playing = true;
     lastRaf = null;
     updateUI(true);
     requestAnimationFrame(tick);
-  });
-
-  // Three large policy buttons: set the next 2 s segment when playing (or current segment when paused)
-  polBtns.forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var p = Number(btn.getAttribute('data-pol'));
-      var slot = currentSegSlot(simT);
-      if (playing && slot + 1 < META.depth) {
-        for (var k = slot + 1; k < META.depth; k++) path[k] = p;
-        queuedNotice = { segIdx: slot + 1, pol: p };
-      } else {
-        var prev = path[slot];
-        for (var k = slot; k < META.depth; k++) path[k] = p;
-        queuedNotice = null;
-        if (prev !== p) {
-          triggerWeightExchange(prev, p, slot);
-          lastPolShown = p;
-        }
-      }
-      updateUI(false);
-      draw(0.016, false);
-    });
-  });
-
-  // Thin colored timeline scrubbing (click or drag)
-  var dragging = false;
-  function scrubAt(clientX) {
-    var r = tlWrap.getBoundingClientRect();
-    var frac = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
-    simT = frac * totalDur;
-    startedOnce = true;
-    queuedNotice = null;
-    camInit = false;
-    updateUI(false);
-    draw(0.016, false);
   }
-  tlWrap.addEventListener('pointerdown', function (e) {
-    dragging = true;
-    if (tlWrap.setPointerCapture) tlWrap.setPointerCapture(e.pointerId);
-    scrubAt(e.clientX);
-  });
-  tlWrap.addEventListener('pointermove', function (e) { if (dragging) scrubAt(e.clientX); });
-  tlWrap.addEventListener('pointerup', function () { dragging = false; });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (es) {
+      visible = es[es.length - 1].isIntersecting;
+      if (visible) start(); else { playing = false; clearTimeout(endTimer); }
+    }, { threshold: 0.35 }).observe(root);
+  } else { visible = true; }
 
   document.addEventListener('click', function (e) {
     if (e.target && e.target.closest && e.target.closest('.langsw, .langs')) {
@@ -1981,6 +1845,7 @@ def is_prime(n):
     camInit = false;
     updateUI(true);
     draw(0.016, false);
+    if (visible) start();
   }
 
   window.__cheetahDemo = {
@@ -1997,7 +1862,7 @@ def is_prime(n):
       }
       updateUI(false); draw(0.016, false);
     },
-    play: function () { playBtn.click(); },
+    play: function () { start(); },
     ready: function () { return treeI16 !== null; }
   };
 
