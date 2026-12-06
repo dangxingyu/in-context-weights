@@ -527,12 +527,12 @@ ol.refs-list li::marker { color: var(--muted); font-variant-numeric: tabular-num
 <h2><span lang="en">Generating text</span><span lang="zh">生成文本</span></h2>
 <p lang="en">The interpreter generates text like any language model: the token it writes goes back into its input. The keys and values of the weight positions are computed once and cached, so a new token of GPT-2 XL takes about 2 seconds on two B200 GPUs. Generation in this post is greedy unless a figure says otherwise.</p><p lang="zh">解释器像普通语言模型一样生成文本：写出的 token 接回输入末尾。权重位置的 key 和 value 只算一次并缓存，所以 GPT-2 XL 每生成一个 token 在两张 B200 上大约需要 2 秒。除非图中另有说明，本文的生成都用贪心解码。</p>
 <figure id="fig-gen"><div class="fig-title"><h4><span lang="en">Figure 2. Text generated through the interpreter</span><span lang="zh">图 2. 通过解释器生成的文本</span></h4></div>
-<div class="stg" id="stg-gen"><canvas width="1760" height="700" style="width:880px;height:350px;display:block"></canvas></div>
+<div class="stg" id="stg-gen"><canvas width="1760" height="536" style="width:880px;height:268px;display:block"></canvas></div>
 <script>
 (function () {
 var D = {"runs":[{"name":"Qwen2.5-0.5B","L":24,"seed":31,"outer_layers":602,"prompt_pieces":["Alice"," was"," beginning"," to"," get"," very"," tired"," of"," sitting"," by"," her"," sister"," on"," the"," bank,"," and"],"pieces":[" of"," having"," nothing"," to"," do",";"," and"," she"," looked"," around"," her",","," and"," saw"," an"," old"," man"," sitting"," by"," himself",","," and"," was"," glad"," to"," see"," him","."," She"," went"," up"," to"," him",","," and"," said"," to"," him",","," \"","Good"," morning",","," sir",";"," do"," you"," not"]},{"name":"TinyLlama-1.1B","L":22,"seed":48,"outer_layers":552,"prompt_pieces":["Alice"," was"," beginning"," to"," get"," very"," tired"," of"," sitting"," by"," her"," sister"," on"," the"," bank,"," and"],"pieces":[" she"," was"," beginning"," to"," feel"," a"," little"," b","ored",".","\n","\n","\"","I","'","m"," going"," to"," go"," and"," see"," if"," I"," can"," find"," a"," place"," to"," sit"," down",",\""," she"," said",".","\n","\n","\"","No",","," you","'","re"," not",",\""," said"," Alice","."," \""]},{"name":"GPT-2 XL","L":48,"seed":65,"outer_layers":290,"prompt_pieces":["Alice"," was"," beginning"," to"," get"," very"," tired"," of"," sitting"," by"," her"," sister"," on"," the"," bank,"," and"],"pieces":[" she"," began"," to"," walk"," up"," and"," down"," the"," bank",","," and"," to"," look"," at"," the"," trees"," and"," the"," flowers",","," and"," to"," look"," at"," the"," birds"," and"," the"," insects",","," and"," to"," think"," of"," the"," things"," that"," were"," going"," to"," happen"," to"," her",".","\n","\n","\"","I"]},{"name":"GPT-2","L":12,"seed":82,"outer_layers":74,"prompt_pieces":["Alice"," was"," beginning"," to"," get"," very"," tired"," of"," sitting"," by"," her"," sister"," on"," the"," bank,"," and"],"pieces":[" she"," was"," getting"," tired"," of"," being"," alone","."," She"," was"," tired"," of"," being"," alone","."," She"," was"," tired"," of"," being"," alone","."," She"," was"," tired"," of"," being"," alone","."," She"," was"," tired"," of"," being"," alone","."," She"," was"," tired"," of"," being"," alone","."," She"," was"," tired"," of"," being"]}]};
 var root = document.getElementById('stg-gen'), cv = root.querySelector('canvas'), g = cv.getContext('2d');
-var W = 880, H = 350;
+var W = 880, H = 268;
 
 var INK = '#10151c', MUTED = '#667080', RULE = '#e4e7ec', EDGE = '#cfd5de', POS = '#1f5db8', BLL = '#5590eb', WCOL = '#c8661a', WIRE = '#1b222c';
 var SANS = "Inter, 'Helvetica Neue', Arial, sans-serif", MONO = "'Source Code Pro', ui-monospace, Menlo, monospace";
@@ -572,71 +572,70 @@ function texture(seedA, seedB, mix, l, k, x, y, w, h, cols, rows) {
     g.fillRect(x + c * cw, y + r * ch, cw + 0.4, ch + 0.4);
   }
 }
-/* the upper panel: the interpreter's stream over the in-context model's layers.
-   o: {L, seedA, seedB, mix, name, t, flash}; returns the x at which the stream leaves the panel */
-var XL = 140, PH_TOP = 0, yM = 58, yB = 88, BH = 80, PANEL_H = 194;
-function tower(o) {
-  var L = o.L, XR = W - 22, LW = (XR - XL) / L, ph = o.t * 46, wide = LW >= 96, BW = wide ? 50 : Math.max(5, LW * 0.42 - 1), l, u;
-  g.fillStyle = '#fff'; rr(0.5, PH_TOP + 0.5, W - 1, PANEL_H - 1, 12); g.fill(); g.strokeStyle = EDGE; g.lineWidth = 1; g.stroke();
-  g.save(); rr(1, PH_TOP + 1, W - 2, PANEL_H - 2, 12); g.clip();
-  for (l = 0; l < L; l++) {
-    if (l % 2 === 0) { g.fillStyle = '#f6f7f9'; g.fillRect(XL + l * LW, PH_TOP, LW, PANEL_H); }
-    if (wide) txt((zh() ? '第 ' + (l + 1) + ' 层' : 'Layer ' + (l + 1)), XL + (l + 0.5) * LW, PH_TOP + 25, '600 13px ' + SANS, MUTED, 'center');
-  }
-  g.fillStyle = '#fdf1e4'; g.fillRect(0, yB - 9, W, BH + 18);
-  if (o.flash > 0) { g.fillStyle = 'rgba(200,102,26,' + (0.22 * o.flash) + ')'; g.fillRect(0, yB - 9, W, BH + 18); }
-  txt(zh() ? '解释器' : 'Interpreter', 18, o.sub ? yM - 3 : yM + 5, '700 15px ' + SANS, POS);
-  if (o.sub) txt(o.sub, 18, yM + 15, '600 13px ' + SANS, INK);
-  txt('In-context', 18, yB + BH / 2 - 12, '700 15px ' + SANS, WCOL); txt('weights', 18, yB + BH / 2 + 7, '700 15px ' + SANS, WCOL);
-  txt(o.name, 18, yB + BH / 2 + 28, '600 13px ' + SANS, INK);
-  wire([[XL - 6, yM], [W + 10, yM]], 5, WIRE, 1, ph);
-  for (l = 0; l < L; l++) for (u = 0; u < 2; u++) {
-    var xc = XL + (l + (u ? 0.74 : 0.26)) * LW, d = wide ? 12 : Math.max(1.5, BW * 0.24);
-    wire([[xc - d, yM], [xc - d, yB]], wide ? 2.4 : 1.2, WIRE, 1, wide ? ph : null);
-    wire([[xc + d, yB], [xc + d, yM]], wide ? 2.4 : 1.2, WIRE, 1, wide ? ph : null);
-    if (wide) { g.fillStyle = '#fff'; g.strokeStyle = WIRE; g.lineWidth = 1.6; g.beginPath(); g.arc(xc + d, yM, 5.5, 0, Math.PI * 2); g.fill(); g.stroke(); }
-    var near = o.pulse === undefined || o.pulse === null ? 0 : clamp(1 - Math.abs(o.pulse - xc) / Math.max(26, LW * 0.8), 0, 1);
-    g.fillStyle = '#fff'; g.strokeStyle = WCOL; g.lineWidth = (wide ? 1.8 : 1) + 1.6 * near; rr(xc - BW / 2, yB, BW, BH, wide ? 8 : 2.5); g.fill(); g.stroke();
-    if (wide) {
-      texture(o.seedA, o.seedB, o.mix, l, u, xc - 21, yB + 7, 42, 46, 12, 12);
-      txt(u ? 'MLP' : (zh() ? '注意力' : 'Attn'), xc, yB + 71, '600 14px ' + SANS, INK, 'center');
-    } else texture(o.seedA, o.seedB, o.mix, l, u, xc - BW / 2 + 1.5, yB + 3, BW - 3, BH - 6, Math.max(2, Math.round((BW - 3) / 3.5)), 18);
-  }
-  if (o.fade > 0) { g.fillStyle = 'rgba(253,241,228,' + o.fade + ')'; g.fillRect(XL - 4, yM + 8, W, yB + BH + 9 - yM - 8); g.fillStyle = 'rgba(253,241,228,' + o.fade + ')'; g.fillRect(0, yB + BH / 2 + 14, XL - 4, 20); }
+/* the interpreter: one tube above the context. o: {sub, t, pulse (0..1 or null)} */
+var XL = 140, TY = 12, TUH = 34, CY = 84;
+function tube(o) {
+  var x0 = XL, x1 = W - 22, ym = TY + TUH / 2;
+  txt(zh() ? '解释器' : 'Interpreter', 18, ym - 3, '700 15px ' + SANS, POS);
+  txt(o.sub, 18, ym + 15, '600 13px ' + SANS, INK);
+  g.fillStyle = '#edf3fd'; rr(x0, TY, x1 - x0, TUH, TUH / 2); g.fill(); g.strokeStyle = POS; g.lineWidth = 1.6; g.stroke();
+  wire([[x0 + 18, ym], [x1 - 18, ym]], 4, WIRE, 1, o.t * 46);
   if (o.pulse !== undefined && o.pulse !== null) {
-    var gr = g.createRadialGradient(o.pulse, yM, 0, o.pulse, yM, 22); gr.addColorStop(0, 'rgba(85,144,235,0.95)'); gr.addColorStop(0.35, 'rgba(31,93,184,0.55)'); gr.addColorStop(1, 'rgba(31,93,184,0)');
-    g.fillStyle = gr; g.beginPath(); g.arc(o.pulse, yM, 22, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(o.pulse, yM, 3.2, 0, Math.PI * 2); g.fill();
+    var px = lerp(x0 + 18, x1 - 18, o.pulse), gr = g.createRadialGradient(px, ym, 0, px, ym, 20); gr.addColorStop(0, 'rgba(85,144,235,0.95)'); gr.addColorStop(0.35, 'rgba(31,93,184,0.55)'); gr.addColorStop(1, 'rgba(31,93,184,0)');
+    g.save(); rr(x0, TY, x1 - x0, TUH, TUH / 2); g.clip(); g.fillStyle = gr; g.beginPath(); g.arc(px, ym, 20, 0, Math.PI * 2); g.fill(); g.restore();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(px, ym, 3.2, 0, Math.PI * 2); g.fill();
   }
+}
+/* the in-context weights as the first stretch of the context: two tiles (attention, MLP) per in-context layer.
+   o: {x, y, w, h, L, seedA, seedB, mix, flash, alpha, labels} */
+function band(o) {
+  var n = 2 * o.L, tw = (o.w - 8) / n, pad = tw > 5 ? 0.8 : 0.3, lab = o.labels ? 17 : 0, i;
+  g.save(); if (o.alpha !== undefined) g.globalAlpha = o.alpha;
+  g.fillStyle = '#fdf1e4'; rr(o.x, o.y, o.w, o.h, 7); g.fill(); g.strokeStyle = WCOL; g.lineWidth = 1.5; g.stroke();
+  for (i = 0; i < n; i++) texture(o.seedA, o.seedB, o.mix || 0, i >> 1, i & 1, o.x + 4 + i * tw + pad, o.y + 4, tw - 2 * pad, o.h - 8 - lab, Math.max(1, Math.round(tw / 3.6)), Math.max(4, Math.round((o.h - 8 - lab) / 3.6)));
+  if (o.labels) for (i = 0; i < o.L; i++) txt(String(i + 1), o.x + 4 + (2 * i + 1) * tw, o.y + o.h - 7, '600 12px ' + SANS, WCOL, 'center');
+  if (o.flash > 0) { g.fillStyle = 'rgba(200,102,26,' + (0.4 * o.flash) + ')'; rr(o.x, o.y, o.w, o.h, 7); g.fill(); }
   g.restore();
 }
-/* text written piece by piece, wrapped at piece boundaries. style(i) -> {col, box}; returns the y of the last line */
-function flow(pieces, n, x0, y0, maxW, lh, font, style) {
+function ctxBox(x, y, w, h, hot) { g.fillStyle = '#fff'; rr(x + 0.5, y + 0.5, w - 1, h - 1, 12); g.fill(); g.strokeStyle = hot ? WCOL : EDGE; g.lineWidth = hot ? 1.8 : 1; g.stroke(); }
+function ctxLabel(name, y) {
+  txt(zh() ? '上下文' : 'Context', 18, y, '700 15px ' + SANS, INK);
+  txt(name, 18, y + 21, '700 13px ' + SANS, WCOL); txt(zh() ? '的权重' : 'weights', 18, y + 38, '700 13px ' + SANS, WCOL);
+}
+/* text written piece by piece, wrapped at piece boundaries; ind(y) is the left indent of the line with baseline y
+   (the text runs on beside the weights). style(i) -> {col, box}; returns the place of the last piece */
+function flow(pieces, n, x0, y0, maxW, lh, font, style, ind) {
   g.font = font; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-  var x = x0, y = y0;
+  var y = y0, lx = x0 + (ind ? ind(y) : 0), x = lx, last = { x: lx, y: y, w: 0 };
   for (var i = 0; i < n; i++) {
-    var s = pieces[i].replace(/\n/g, ' \u21b5 '), w = g.measureText(s).width;
-    if (x + w > x0 + maxW && x > x0) { x = x0; y += lh; s = s.replace(/^ +/, ''); w = g.measureText(s).width; }
-    else if (x === x0) { s = s.replace(/^ +/, ''); w = g.measureText(s).width; }
+    var s = pieces[i].replace(/\n/g, ' ↵ '), w = g.measureText(s).width;
+    if (x + w > x0 + maxW && x > lx) { y += lh; lx = x0 + (ind ? ind(y) : 0); x = lx; }
+    if (x === lx) { s = s.replace(/^ +/, ''); w = g.measureText(s).width; }
     var st = style(i), lead = s.length - s.replace(/^ +/, '').length, lw = lead ? g.measureText(s.slice(0, lead)).width : 0;
     if (st.box) { g.fillStyle = st.box; rr(x + lw - 3, y - lh * 0.66, w - lw + 6, lh * 0.9, 5); g.fill(); g.font = font; }
-    g.fillStyle = st.col; g.fillText(s, x, y); x += w;
+    g.fillStyle = st.col; g.fillText(s, x, y); last = { x: x + lw, y: y, w: w - lw }; x += w;
   }
-  return y;
+  return last;
 }
 
-/* timing: each recorded run is replayed token by token, then the next model takes its place */
+/* timing: each recorded run is replayed token by token, then the next model's weights take their place in the context */
 var DT = 0.17, HOLD = 1.6, FADE = 0.9, RUNT = D.runs.map(function (r) { return r.pieces.length * DT + HOLD + FADE; }), TOTAL = RUNT.reduce(function (a, b) { return a + b; }, 0);
-var OY = PANEL_H + 14, FONT = '400 19px ' + SANS, LH = 31;
+var BY = CY + 16, FONT = '400 19px ' + SANS, LH = 31, BH = 2 * LH - 10, TW = W - XL - 20;
 function frame(t) {
   g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, W, H);
   var ri = 0, lt = Math.min(t, TOTAL - 1e-3); while (lt >= RUNT[ri]) { lt -= RUNT[ri]; ri++; }
   var R = D.runs[ri], N = R.pieces.length, writing = lt < N * DT, k = writing ? Math.floor(lt / DT) : N, u = writing ? lt / DT - k : 0;
   var fade = lt > RUNT[ri] - FADE ? ease((lt - (RUNT[ri] - FADE)) / FADE) : 0, fin = lt < 0.5 ? 1 - ease(lt / 0.5) : 0;
-  tower({ L: R.L, seedA: R.seed, seedB: R.seed, mix: 0, name: R.name, sub: fmtInt(R.outer_layers) + (zh() ? ' 层' : ' layers'), t: t, pulse: writing ? lerp(XL, W - 8, u) : null });
-  if (zh()) txt('写出的文本', 18, OY + 26, '700 15px ' + SANS, INK); else { txt('Text it', 18, OY + 22, '700 15px ' + SANS, INK); txt('writes', 18, OY + 41, '700 15px ' + SANS, INK); }
+  var bw = 150 + 4 * R.L, ph = t * 46, xt = XL + bw + 14 + (TW - bw - 14) * 0.5;
+  tube({ sub: fmtInt(R.outer_layers) + (zh() ? ' 层' : ' layers'), t: t, pulse: writing ? u : null });
+  ctxBox(0, CY, W, H - CY - 2);
+  ctxLabel(R.name, BY + 16);
+  wire([[XL + bw / 2, BY], [XL + bw / 2, TY + TUH]], 3, WCOL, 1, ph);
+  wire([[xt, TY + TUH], [xt, BY + 2]], 3, POS, 1, writing ? ph : null);
+  band({ x: XL, y: BY, w: bw, h: BH, L: R.L, seedA: R.seed, seedB: R.seed });
   var words = R.prompt_pieces.concat(R.pieces), np = R.prompt_pieces.length;
-  flow(words, np + k + (writing ? 0 : 0), XL, OY + 26, W - XL - 8, LH, FONT, function (i) { return { col: i < np ? MUTED : INK, box: i === np + k - 1 && writing ? 'rgba(31,93,184,0.16)' : null }; });
+  flow(words, np + k, XL, BY + 23, TW, LH, FONT, function (i) { return { col: i < np ? MUTED : INK, box: i === np + k - 1 && writing ? 'rgba(31,93,184,0.16)' : null }; },
+       function (y) { return y < BY + BH + 14 ? bw + 14 : 0; });
   var a = Math.max(fade, fin); if (a > 0) { g.fillStyle = 'rgba(255,255,255,' + a + ')'; g.fillRect(0, 0, W, H); }
 }
 
@@ -660,19 +659,19 @@ new MutationObserver(function () { if (!playing && isReady) frame(tPlay); }).obs
 
 })();
 </script>
-<figcaption><span lang="en">A replay of recorded runs, each model on the interpreter written for its shape. All 48 tokens of each run equal those of the model run directly; the real time per token is 1.36 s for Qwen2.5-0.5B, 1.39 s for TinyLlama-1.1B, 2.32 s for GPT-2 XL, 0.35 s for GPT-2. GPT-2 repeats itself because that is what GPT-2 does under greedy decoding. TinyLlama runs without its beginning-of-text token (see “Where it breaks” below). The cells in the orange boxes stand for the weights and are not weight values.</span><span lang="zh">这是已记录运行的回放，每个模型用的是按它的形状写出的解释器。每次运行的 48 个 token 都与直接运行该模型一致；真实运行中每个 token 的耗时：Qwen2.5-0.5B 1.36 秒，TinyLlama-1.1B 1.39 秒，GPT-2 XL 2.32 秒，GPT-2 0.35 秒。GPT-2 会重复自己，因为贪心解码下的 GPT-2 就是这样。TinyLlama 的运行没有带开头 token（见下文“在哪里出错”一节）。橙色方框里的格子只表示这里是权重，不是权重的数值。</span></figcaption></figure>
+<figcaption><span lang="en">A replay of recorded runs, each model on the interpreter written for its shape. All 48 tokens of each run equal those of the model run directly; the real time per token is 1.36 s for Qwen2.5-0.5B, 1.39 s for TinyLlama-1.1B, 2.32 s for GPT-2 XL, 0.35 s for GPT-2. GPT-2 repeats itself because that is what GPT-2 does under greedy decoding. TinyLlama runs without its beginning-of-text token (see “Where it breaks” below). The context is one sequence: the in-context weights come first (the orange band, two tiles per in-context layer), and the tokens follow. The cells in the band stand for the weights and are not weight values.</span><span lang="zh">这是已记录运行的回放，每个模型用的是按它的形状写出的解释器。每次运行的 48 个 token 都与直接运行该模型一致；真实运行中每个 token 的耗时：Qwen2.5-0.5B 1.36 秒，TinyLlama-1.1B 1.39 秒，GPT-2 XL 2.32 秒，GPT-2 0.35 秒。GPT-2 会重复自己，因为贪心解码下的 GPT-2 就是这样。TinyLlama 的运行没有带开头 token（见下文“在哪里出错”一节）。context 是一条序列：前面是 in-context weights（橙色带，每个 in-context layer 两块），后面接 token。橙色带里的格子只表示这里是权重，不是权重的数值。</span></figcaption></figure>
 <h3 id="i-moe"><span lang="en">Mixture-of-experts models</span><span lang="zh">混合专家模型</span></h3><p lang="en">Our interpreter can also run in-context mixture-of-experts models. Qwen3-30B-A3B has 30.5 billion parameters and 128 experts per layer, of which a router picks 8 for each token. Over 128 tokens of a text, 128 of 128 next tokens match the model run directly, and the logits agree to 2.5×10<sup>-8</sup>, closer than ordinary float32 inference (7.4×10<sup>-5</sup>). The router's matrix is in the prompt, and one attention head computes the mixing weights: its softmax over the chosen experts is the router's softmax. The price is that the interpreter evaluates every expert and multiplies the unchosen ones by zero.</p><p lang="zh">我们的解释器也能运行 in-context 的混合专家模型。Qwen3-30B-A3B 有 305 亿参数，每层 128 个专家，路由器为每个 token 选出其中 8 个。在一段 128 个 token 的文本上，128 / 128 个下一个 token 与直接运行该模型一致，logits 相差 2.5×10<sup>-8</sup>，比普通 float32 推理（7.4×10<sup>-5</sup>）更接近。路由器的矩阵放在 prompt 里，由一个 attention head 算出混合权重：它在选中专家上的 softmax 就是路由器的 softmax。代价是解释器要把每个专家都算一遍，再把未选中的乘以零。</p><figure><div class="fig-title"><h4><span lang="en">Table 1. Qwen3-30B-A3B answering through the interpreter</span><span lang="zh">表 1. Qwen3-30B-A3B 通过解释器作答</span></h4></div><div class="tablewrap"><table class="data"><thead><tr><th class="nw"><span lang="en">in-context LLM</span><span lang="zh">in-context LLM</span></th><th><span lang="en">question</span><span lang="zh">问题</span></th><th class="l"><span lang="en">the interpreter's answer</span><span lang="zh">解释器的回答</span></th><th class="r"><span lang="en">tokens equal</span><span lang="zh">一致 token</span></th></tr></thead><tbody><tr><td class="nw">Qwen3-30B-A3B<span class="sub">30.5B · 128 <span lang="en">experts</span><span lang="zh">专家</span></span></td><td>Explain in two sentences why the sky is blue.</td><td class="l">The sky appears blue because molecules in the Earth&#x27;s atmosphere scatter shorter wavelengths of sunlight—like blue and violet—more than longer wavelengths like red and orange. Although violet light is scattered even more, our eyes are more sensitive to blue, making the sky appear blue to us.</td><td class="r">56 / 56</td></tr><tr><td class="nw"></td><td>Write a four-line poem about the sea.</td><td class="l">The sea breathes deep with salt and song,  ↵ A restless blue where shadows throng.  ↵ It whispers secrets to the shore,  ↵ And steals the stars before they&#x27;re gone.</td><td class="r">38 / 38</td></tr></tbody></table></div><figcaption><span lang="en">Greedy decoding; answers end at the end-of-text token.</span><span lang="zh">贪心解码；回答在结束符处结束。</span></figcaption></figure>
 </section>
 
 <section id="swap">
 <h2><span lang="en">Swapping the in-context LLM</span><span lang="zh">更换 in-context LLM</span></h2>
 <p lang="en">Once we choose the shape, the interpreter's weights stay fixed. The prompt alone decides which in-context LLM runs, so we can swap it between runs, between turns of a conversation, or between two tokens. It can also hold two models at once.</p><p lang="zh">形状一旦选定，解释器的权重就固定了。运行哪个 in-context LLM 完全由 prompt 决定，所以可以在两次运行之间、一段对话的两轮之间，甚至在每两个 token 之间更换模型。它也可以同时放两个模型。</p>
-<h3 id="i-up"><span lang="en">Upgrading the in-context LLM</span><span lang="zh">给 in-context LLM 升级</span></h3><p lang="en">We wrote one interpreter for the shape of GPT-2 XL and put GPT-2, GPT-2 Medium, Large and XL in its prompt in turn. It writes what each model would write: asked where the Colosseum is, the smallest model says Parma and the larger ones say Rome.</p><p lang="zh">我们按 GPT-2 XL 的形状写了一个解释器，依次把 GPT-2、GPT-2 Medium、Large 和 XL 放进它的 prompt。它写出的就是每个模型自己会写的内容：问斗兽场在哪里，最小的模型答 Parma，更大的几个答 Rome。</p><figure><div class="fig-title"><h4><span lang="en">Four GPT-2 models in turn in the context of one interpreter</span><span lang="zh">四个 GPT-2 模型依次放进同一个解释器的 context</span></h4></div><div class="stg" id="stg-swap"><canvas width="1760" height="900" style="width:880px;height:450px;display:block"></canvas></div>
+<h3 id="i-up"><span lang="en">Upgrading the in-context LLM</span><span lang="zh">给 in-context LLM 升级</span></h3><p lang="en">We wrote one interpreter for the shape of GPT-2 XL and put GPT-2, GPT-2 Medium, Large and XL in its prompt in turn. It writes what each model would write: asked where the Colosseum is, the smallest model says Parma and the larger ones say Rome.</p><p lang="zh">我们按 GPT-2 XL 的形状写了一个解释器，依次把 GPT-2、GPT-2 Medium、Large 和 XL 放进它的 prompt。它写出的就是每个模型自己会写的内容：问斗兽场在哪里，最小的模型答 Parma，更大的几个答 Rome。</p><figure><div class="fig-title"><h4><span lang="en">Four GPT-2 models in turn in the context of one interpreter</span><span lang="zh">四个 GPT-2 模型依次放进同一个解释器的 context</span></h4></div><div class="stg" id="stg-swap"><canvas width="1760" height="920" style="width:880px;height:460px;display:block"></canvas></div>
 <script>
 (function () {
-var D = {"models":[{"name":"GPT-2","L":12,"seed":53},{"name":"GPT-2 Medium","L":24,"seed":72},{"name":"GPT-2 Large","L":36,"seed":91},{"name":"GPT-2 XL","L":48,"seed":110}],"prompts":[{"prompt":"The Colosseum is located in the city of","words":[[" Parma,"," Italy."," It"," is"," the"," oldest"," and"," most"," important"," of"," the"," Colosseum's"," three"],[" Rome,"," and"," is"," the"," largest"," and"," most"," famous"," Roman"," amphitheatre."," It"," is"," the"," largest"," and"," most"],[" Rome,"," Italy."," It"," is"," the"," largest"," and"," most"," famous"," of"," the"," Roman"," amphitheaters."," It"," is"],[" Rome,"," Italy."," It"," is"," the"," largest"," Roman"," amphitheater"," in"," the"," world,"," and"," is"," the"," largest"]]},{"prompt":"The capital of France is","words":[[" the"," capital"," of"," the"," French"," Republic,"," and"," the"," capital"," of"," the"," French"," Republic"," is"," the"," capital"," of"," the"," French"],[" Paris,"," and"," the"," capital"," of"," France"," is"," Paris."," ↵","  ↵"," The"," capital"," of"," France"," is"," Paris,"," and"],[" the"," capital"," of"," France."," ↵","  ↵"," The"," capital"," of"," France"," is"," the"," capital"," of"," France."," ↵","  ↵"," The"],[" the"," city"," of"," Paris."," It"," is"," the"," capital"," of"," France"," and"," the"," largest"," city"," in"," France."," It"," is"]]}],"tokens":20,"outer_layers":290};
+var D = {"models":[{"name":"GPT-2","L":12,"seed":53},{"name":"GPT-2 Medium","L":24,"seed":72},{"name":"GPT-2 Large","L":36,"seed":91},{"name":"GPT-2 XL","L":48,"seed":110}],"prompts":[{"prompt":"The Colosseum is located in the city of","pp":["The"," Colosseum"," is"," located"," in"," the"," city"," of"],"words":[[" Parma,"," Italy."," It"," is"," the"," oldest"," and"," most"," important"," of"," the"," Colosseum's"," three"],[" Rome,"," and"," is"," the"," largest"," and"," most"," famous"," Roman"," amphitheatre."," It"," is"," the"," largest"," and"," most"],[" Rome,"," Italy."," It"," is"," the"," largest"," and"," most"," famous"," of"," the"," Roman"," amphitheaters."," It"," is"],[" Rome,"," Italy."," It"," is"," the"," largest"," Roman"," amphitheater"," in"," the"," world,"," and"," is"," the"," largest"]]},{"prompt":"The capital of France is","pp":["The"," capital"," of"," France"," is"],"words":[[" the"," capital"," of"," the"," French"," Republic,"," and"," the"," capital"," of"," the"," French"," Republic"," is"," the"," capital"," of"," the"," French"],[" Paris,"," and"," the"," capital"," of"," France"," is"," Paris."," ↵","  ↵"," The"," capital"," of"," France"," is"," Paris,"," and"],[" the"," capital"," of"," France."," ↵","  ↵"," The"," capital"," of"," France"," is"," the"," capital"," of"," France."," ↵","  ↵"," The"],[" the"," city"," of"," Paris."," It"," is"," the"," capital"," of"," France"," and"," the"," largest"," city"," in"," France."," It"," is"]]}],"tokens":20,"outer_layers":290};
 var root = document.getElementById('stg-swap'), cv = root.querySelector('canvas'), g = cv.getContext('2d');
-var W = 880, H = 450;
+var W = 880, H = 460;
 
 var INK = '#10151c', MUTED = '#667080', RULE = '#e4e7ec', EDGE = '#cfd5de', POS = '#1f5db8', BLL = '#5590eb', WCOL = '#c8661a', WIRE = '#1b222c';
 var SANS = "Inter, 'Helvetica Neue', Arial, sans-serif", MONO = "'Source Code Pro', ui-monospace, Menlo, monospace";
@@ -712,77 +711,70 @@ function texture(seedA, seedB, mix, l, k, x, y, w, h, cols, rows) {
     g.fillRect(x + c * cw, y + r * ch, cw + 0.4, ch + 0.4);
   }
 }
-/* the upper panel: the interpreter's stream over the in-context model's layers.
-   o: {L, seedA, seedB, mix, name, t, flash}; returns the x at which the stream leaves the panel */
-var XL = 140, PH_TOP = 0, yM = 58, yB = 88, BH = 80, PANEL_H = 194;
-function tower(o) {
-  var L = o.L, XR = W - 22, LW = (XR - XL) / L, ph = o.t * 46, wide = LW >= 96, BW = wide ? 50 : Math.max(5, LW * 0.42 - 1), l, u;
-  g.fillStyle = '#fff'; rr(0.5, PH_TOP + 0.5, W - 1, PANEL_H - 1, 12); g.fill(); g.strokeStyle = EDGE; g.lineWidth = 1; g.stroke();
-  g.save(); rr(1, PH_TOP + 1, W - 2, PANEL_H - 2, 12); g.clip();
-  for (l = 0; l < L; l++) {
-    if (l % 2 === 0) { g.fillStyle = '#f6f7f9'; g.fillRect(XL + l * LW, PH_TOP, LW, PANEL_H); }
-    if (wide) txt((zh() ? '第 ' + (l + 1) + ' 层' : 'Layer ' + (l + 1)), XL + (l + 0.5) * LW, PH_TOP + 25, '600 13px ' + SANS, MUTED, 'center');
-  }
-  g.fillStyle = '#fdf1e4'; g.fillRect(0, yB - 9, W, BH + 18);
-  if (o.flash > 0) { g.fillStyle = 'rgba(200,102,26,' + (0.22 * o.flash) + ')'; g.fillRect(0, yB - 9, W, BH + 18); }
-  txt(zh() ? '解释器' : 'Interpreter', 18, o.sub ? yM - 3 : yM + 5, '700 15px ' + SANS, POS);
-  if (o.sub) txt(o.sub, 18, yM + 15, '600 13px ' + SANS, INK);
-  txt('In-context', 18, yB + BH / 2 - 12, '700 15px ' + SANS, WCOL); txt('weights', 18, yB + BH / 2 + 7, '700 15px ' + SANS, WCOL);
-  txt(o.name, 18, yB + BH / 2 + 28, '600 13px ' + SANS, INK);
-  wire([[XL - 6, yM], [W + 10, yM]], 5, WIRE, 1, ph);
-  for (l = 0; l < L; l++) for (u = 0; u < 2; u++) {
-    var xc = XL + (l + (u ? 0.74 : 0.26)) * LW, d = wide ? 12 : Math.max(1.5, BW * 0.24);
-    wire([[xc - d, yM], [xc - d, yB]], wide ? 2.4 : 1.2, WIRE, 1, wide ? ph : null);
-    wire([[xc + d, yB], [xc + d, yM]], wide ? 2.4 : 1.2, WIRE, 1, wide ? ph : null);
-    if (wide) { g.fillStyle = '#fff'; g.strokeStyle = WIRE; g.lineWidth = 1.6; g.beginPath(); g.arc(xc + d, yM, 5.5, 0, Math.PI * 2); g.fill(); g.stroke(); }
-    var near = o.pulse === undefined || o.pulse === null ? 0 : clamp(1 - Math.abs(o.pulse - xc) / Math.max(26, LW * 0.8), 0, 1);
-    g.fillStyle = '#fff'; g.strokeStyle = WCOL; g.lineWidth = (wide ? 1.8 : 1) + 1.6 * near; rr(xc - BW / 2, yB, BW, BH, wide ? 8 : 2.5); g.fill(); g.stroke();
-    if (wide) {
-      texture(o.seedA, o.seedB, o.mix, l, u, xc - 21, yB + 7, 42, 46, 12, 12);
-      txt(u ? 'MLP' : (zh() ? '注意力' : 'Attn'), xc, yB + 71, '600 14px ' + SANS, INK, 'center');
-    } else texture(o.seedA, o.seedB, o.mix, l, u, xc - BW / 2 + 1.5, yB + 3, BW - 3, BH - 6, Math.max(2, Math.round((BW - 3) / 3.5)), 18);
-  }
-  if (o.fade > 0) { g.fillStyle = 'rgba(253,241,228,' + o.fade + ')'; g.fillRect(XL - 4, yM + 8, W, yB + BH + 9 - yM - 8); g.fillStyle = 'rgba(253,241,228,' + o.fade + ')'; g.fillRect(0, yB + BH / 2 + 14, XL - 4, 20); }
+/* the interpreter: one tube above the context. o: {sub, t, pulse (0..1 or null)} */
+var XL = 140, TY = 12, TUH = 34, CY = 84;
+function tube(o) {
+  var x0 = XL, x1 = W - 22, ym = TY + TUH / 2;
+  txt(zh() ? '解释器' : 'Interpreter', 18, ym - 3, '700 15px ' + SANS, POS);
+  txt(o.sub, 18, ym + 15, '600 13px ' + SANS, INK);
+  g.fillStyle = '#edf3fd'; rr(x0, TY, x1 - x0, TUH, TUH / 2); g.fill(); g.strokeStyle = POS; g.lineWidth = 1.6; g.stroke();
+  wire([[x0 + 18, ym], [x1 - 18, ym]], 4, WIRE, 1, o.t * 46);
   if (o.pulse !== undefined && o.pulse !== null) {
-    var gr = g.createRadialGradient(o.pulse, yM, 0, o.pulse, yM, 22); gr.addColorStop(0, 'rgba(85,144,235,0.95)'); gr.addColorStop(0.35, 'rgba(31,93,184,0.55)'); gr.addColorStop(1, 'rgba(31,93,184,0)');
-    g.fillStyle = gr; g.beginPath(); g.arc(o.pulse, yM, 22, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(o.pulse, yM, 3.2, 0, Math.PI * 2); g.fill();
+    var px = lerp(x0 + 18, x1 - 18, o.pulse), gr = g.createRadialGradient(px, ym, 0, px, ym, 20); gr.addColorStop(0, 'rgba(85,144,235,0.95)'); gr.addColorStop(0.35, 'rgba(31,93,184,0.55)'); gr.addColorStop(1, 'rgba(31,93,184,0)');
+    g.save(); rr(x0, TY, x1 - x0, TUH, TUH / 2); g.clip(); g.fillStyle = gr; g.beginPath(); g.arc(px, ym, 20, 0, Math.PI * 2); g.fill(); g.restore();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(px, ym, 3.2, 0, Math.PI * 2); g.fill();
   }
+}
+/* the in-context weights as the first stretch of the context: two tiles (attention, MLP) per in-context layer.
+   o: {x, y, w, h, L, seedA, seedB, mix, flash, alpha, labels} */
+function band(o) {
+  var n = 2 * o.L, tw = (o.w - 8) / n, pad = tw > 5 ? 0.8 : 0.3, lab = o.labels ? 17 : 0, i;
+  g.save(); if (o.alpha !== undefined) g.globalAlpha = o.alpha;
+  g.fillStyle = '#fdf1e4'; rr(o.x, o.y, o.w, o.h, 7); g.fill(); g.strokeStyle = WCOL; g.lineWidth = 1.5; g.stroke();
+  for (i = 0; i < n; i++) texture(o.seedA, o.seedB, o.mix || 0, i >> 1, i & 1, o.x + 4 + i * tw + pad, o.y + 4, tw - 2 * pad, o.h - 8 - lab, Math.max(1, Math.round(tw / 3.6)), Math.max(4, Math.round((o.h - 8 - lab) / 3.6)));
+  if (o.labels) for (i = 0; i < o.L; i++) txt(String(i + 1), o.x + 4 + (2 * i + 1) * tw, o.y + o.h - 7, '600 12px ' + SANS, WCOL, 'center');
+  if (o.flash > 0) { g.fillStyle = 'rgba(200,102,26,' + (0.4 * o.flash) + ')'; rr(o.x, o.y, o.w, o.h, 7); g.fill(); }
   g.restore();
 }
-/* text written piece by piece, wrapped at piece boundaries. style(i) -> {col, box}; returns the y of the last line */
-function flow(pieces, n, x0, y0, maxW, lh, font, style) {
+function ctxBox(x, y, w, h, hot) { g.fillStyle = '#fff'; rr(x + 0.5, y + 0.5, w - 1, h - 1, 12); g.fill(); g.strokeStyle = hot ? WCOL : EDGE; g.lineWidth = hot ? 1.8 : 1; g.stroke(); }
+function ctxLabel(name, y) {
+  txt(zh() ? '上下文' : 'Context', 18, y, '700 15px ' + SANS, INK);
+  txt(name, 18, y + 21, '700 13px ' + SANS, WCOL); txt(zh() ? '的权重' : 'weights', 18, y + 38, '700 13px ' + SANS, WCOL);
+}
+/* text written piece by piece, wrapped at piece boundaries; ind(y) is the left indent of the line with baseline y
+   (the text runs on beside the weights). style(i) -> {col, box}; returns the place of the last piece */
+function flow(pieces, n, x0, y0, maxW, lh, font, style, ind) {
   g.font = font; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-  var x = x0, y = y0;
+  var y = y0, lx = x0 + (ind ? ind(y) : 0), x = lx, last = { x: lx, y: y, w: 0 };
   for (var i = 0; i < n; i++) {
-    var s = pieces[i].replace(/\n/g, ' \u21b5 '), w = g.measureText(s).width;
-    if (x + w > x0 + maxW && x > x0) { x = x0; y += lh; s = s.replace(/^ +/, ''); w = g.measureText(s).width; }
-    else if (x === x0) { s = s.replace(/^ +/, ''); w = g.measureText(s).width; }
+    var s = pieces[i].replace(/\n/g, ' ↵ '), w = g.measureText(s).width;
+    if (x + w > x0 + maxW && x > lx) { y += lh; lx = x0 + (ind ? ind(y) : 0); x = lx; }
+    if (x === lx) { s = s.replace(/^ +/, ''); w = g.measureText(s).width; }
     var st = style(i), lead = s.length - s.replace(/^ +/, '').length, lw = lead ? g.measureText(s.slice(0, lead)).width : 0;
     if (st.box) { g.fillStyle = st.box; rr(x + lw - 3, y - lh * 0.66, w - lw + 6, lh * 0.9, 5); g.fill(); g.font = font; }
-    g.fillStyle = st.col; g.fillText(s, x, y); x += w;
+    g.fillStyle = st.col; g.fillText(s, x, y); last = { x: x + lw, y: y, w: w - lw }; x += w;
   }
-  return y;
+  return last;
 }
 
-/* timing: one prompt at a time; each model in turn is put in the context and its recorded continuation is written */
+/* timing: one prompt at a time; the four contexts differ only in the weights in front of the text, and the interpreter runs them in turn */
 var NM = D.models.length, DT = 0.13, SW = 0.9, MT = D.tokens * DT + SW, PT = NM * MT + 2.2, TOTAL = D.prompts.length * PT;
-var OY = PANEL_H + 14, ROWH = 52, FONT = '400 16.5px ' + SANS;
+var ROWH = 84, GAP = 8, FONT = '400 16.5px ' + SANS, LH = 22, BX = XL, BWID = W - 34 - BX;
 function frame(t) {
   g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, W, H);
   var tt = Math.min(t, TOTAL - 1e-3), pi = Math.floor(tt / PT), lt = tt - pi * PT, mi = Math.min(NM - 1, Math.floor(lt / MT)), ml = lt - mi * MT, allDone = lt >= NM * MT;
-  var writing = !allDone && ml < D.tokens * DT, sw = !allDone && !writing ? (ml - D.tokens * DT) / SW : 0, M = D.models[mi], Mn = D.models[(mi + 1) % NM];
-  var showNext = sw > 0.5, cur = showNext ? Mn : M, u = writing ? (ml / DT) % 1 : 0;
-  tower({ L: cur.L, seedA: cur.seed, seedB: cur.seed, mix: 0, name: cur.name, sub: fmtInt(D.outer_layers) + (zh() ? ' 层' : ' layers'), t: t, pulse: writing ? lerp(XL, W - 8, u) : null,
-          fade: allDone ? 0 : (sw > 0 ? Math.sin(Math.PI * sw) : 0), flash: sw > 0 ? Math.sin(Math.PI * sw) * 0.6 : 0 });
-  if (zh()) txt('写出的文本', 18, OY + 26, '700 15px ' + SANS, INK); else { txt('Text it', 18, OY + 22, '700 15px ' + SANS, INK); txt('writes', 18, OY + 41, '700 15px ' + SANS, INK); }
-  var P = D.prompts[pi];
-  txt('“' + P.prompt + '” …', XL, OY + 24, '600 17px ' + SANS, MUTED);
+  var writing = !allDone && ml < D.tokens * DT, u = writing ? (ml / DT) % 1 : 0, P = D.prompts[pi], ph = t * 46, ym = TY + TUH / 2;
+  tube({ sub: fmtInt(D.outer_layers) + (zh() ? ' 层' : ' layers'), t: t, pulse: writing ? u : null });
   for (var m = 0; m < NM; m++) {
-    var y = OY + 62 + m * ROWH, act = m === mi && !allDone, n = m < mi || allDone ? P.words[m].length : (m === mi ? Math.min(P.words[m].length, Math.ceil(P.words[m].length * Math.min(1, ml / (D.tokens * DT)))) : 0);
-    if (act) { g.fillStyle = '#fdf1e4'; rr(XL - 10, y - 21, W - XL + 6, ROWH - 6, 8); g.fill(); }
-    txt(D.models[m].name, XL, y, '700 15px ' + SANS, n > 0 || act ? INK : '#aeb6c2');
-    flow(P.words[m], n, XL + 132, y, W - XL - 140, 21, FONT, function (i) { return { col: INK, box: act && writing && i === n - 1 ? 'rgba(31,93,184,0.16)' : null }; });
+    var y = CY + m * (ROWH + GAP), act = m === mi && !allDone, M = D.models[m], bw = 50 + 2.5 * M.L, np = P.pp.length;
+    var n = m < mi || allDone ? P.words[m].length : (m === mi ? Math.min(P.words[m].length, Math.ceil(P.words[m].length * Math.min(1, ml / (D.tokens * DT)))) : 0);
+    if (act) wire([[BX + BWID, y + ROWH / 2], [W - 12, y + ROWH / 2], [W - 12, ym], [W - 22, ym]], 3, WIRE, 1, ph);
+    ctxBox(BX, y, BWID, ROWH, act);
+    txt(M.name, 18, y + ROWH / 2 - 4, '700 15px ' + SANS, act || n > 0 ? INK : '#9aa3b0');
+    txt(zh() ? '的上下文' : 'in the context', 18, y + ROWH / 2 + 14, '700 13px ' + SANS, act || n > 0 ? WCOL : '#e3bf9f');
+    band({ x: BX + 10, y: y + 10, w: bw, h: ROWH - 20, L: M.L, seedA: M.seed, seedB: M.seed, alpha: act || n > 0 ? 1 : 0.5 });
+    flow(P.pp.concat(P.words[m]), np + n, BX + bw + 24, y + 26, BX + BWID - 12 - (BX + bw + 24), LH, FONT,
+         function (i) { return { col: i < np ? MUTED : INK, box: act && writing && i === np + n - 1 ? 'rgba(31,93,184,0.16)' : null }; });
   }
 }
 
@@ -805,7 +797,7 @@ window['__stage_stg-swap'] = { seek: function (t) { playing = false; tPlay = t; 
 new MutationObserver(function () { if (!playing && isReady) frame(tPlay); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-lang'] });
 
 })();
-</script><figcaption><span lang="en">A replay of recorded runs. Greedy decoding, 20 tokens per continuation; all 160 tokens equal those of the in-context LLM run directly, and the interpreter's weights are the same in every run. The cells in the orange boxes stand for the weights and are not weight values.</span><span lang="zh">这是已记录运行的回放。贪心解码，每段续写 20 个 token；全部 160 个 token 都与直接运行该 in-context LLM 一致，解释器的权重在每次运行中都相同。橙色方框里的格子只表示这里是权重，不是权重的数值。</span></figcaption></figure>
+</script><figcaption><span lang="en">A replay of recorded runs. Greedy decoding, 20 tokens per continuation; all 160 tokens equal those of the in-context LLM run directly, and the interpreter's weights are the same in every run. The context is one sequence: the in-context weights come first (the orange band, two tiles per in-context layer), and the tokens follow. The cells in the band stand for the weights and are not weight values.</span><span lang="zh">这是已记录运行的回放。贪心解码，每段续写 20 个 token；全部 160 个 token 都与直接运行该 in-context LLM 一致，解释器的权重在每次运行中都相同。context 是一条序列：前面是 in-context weights（橙色带，每个 in-context layer 两块），后面接 token。橙色带里的格子只表示这里是权重，不是权重的数值。</span></figcaption></figure>
 <h3 id="i-multichat"><span lang="en">Two models in one prompt, talking to each other</span><span lang="zh">两个模型同在一个 prompt 里对话</span></h3>
 <p lang="en">The prompt can hold more than one model. We put Qwen2.5-0.5B-Instruct and Qwen2.5-Coder-0.5B-Instruct into one prompt, followed by a conversation. The interpreter runs both models at every position, and a role header in the text decides whose prediction it writes. One model asks and the other answers for five turns; we write only the system line, the opening question and the role headers. All 216 tokens equal those of the same model run alone on the conversation, and at 15 positions the other model would have written a different token. The interpreter for two models has about twice the layers of the one for a single model, and the prompt is twice as long.</p><p lang="zh">prompt 里可以不止放一个模型。我们把 Qwen2.5-0.5B-Instruct 和 Qwen2.5-Coder-0.5B-Instruct 放进同一个 prompt，后面接一段对话。解释器在每个位置上把两个模型都运行一遍，文本里的角色开头决定写出哪一个模型的预测。一个模型提问、另一个回答，共五轮；我们只写了 system 那一行、开场问题和各轮的角色开头。216 个 token 全部与该模型单独在这段对话上运行的结果相同；其中 15 个位置上，另一个模型会写出不同的 token。两个模型的解释器层数约为单个模型的两倍，prompt 也长一倍。</p><figure id="fig-multichat"><div class="fig-title"><h4><span lang="en">Two models in one prompt hold a conversation</span><span lang="zh">同一个 prompt 里的两个模型进行对话</span></h4></div>
 <style>
@@ -1054,12 +1046,12 @@ def is_prime(n):
 <section id="other">
 <h2><span lang="en">Models that draw and control</span><span lang="zh">会画画和会控制的模型</span></h2>
 <p lang="en">The model in the prompt does not have to be a language model. Its tokens can be pixels or motor commands, and its inputs can be real-valued vectors.</p><p lang="zh">prompt 里的模型不必是语言模型。它的 token 可以是像素或控制指令，它的输入也可以是实数向量。</p>
-<h3 id="i-draw"><span lang="en">Drawing images</span><span lang="zh">画图</span></h3><p lang="en">We put two small image models in the prompt, one for handwritten digits and one for clothing, each about 1.3 million parameters. Told what to draw, a model writes a 28×28 picture one pixel at a time. The interpreter drew the 40 pictures below. Sampling with the same random numbers, it chose the same grey level as the image model at all 31,360 pixels.</p><p lang="zh">我们把两个小图像模型放进 prompt，一个画手写数字，一个画衣物，各约 130 万参数。告诉它画什么，模型就一个像素一个像素地写出一张 28×28 的图。下面 40 张图都是解释器画的。用同样的随机数逐像素采样，它在全部 31,360 个像素上选的灰度都与图像模型相同。</p><figure><div class="fig-title"><h4><span lang="en">Handwritten digits and clothing drawn through the interpreter</span><span lang="zh">通过解释器画出的手写数字和服饰</span></h4></div><div class="stg" id="stg-draw"><canvas width="1760" height="990" style="width:880px;height:495px;display:block"></canvas></div>
+<h3 id="i-draw"><span lang="en">Drawing images</span><span lang="zh">画图</span></h3><p lang="en">We put two small image models in the prompt, one for handwritten digits and one for clothing, each about 1.3 million parameters. Told what to draw, a model writes a 28×28 picture one pixel at a time. The interpreter drew the 40 pictures below. Sampling with the same random numbers, it chose the same grey level as the image model at all 31,360 pixels.</p><p lang="zh">我们把两个小图像模型放进 prompt，一个画手写数字，一个画衣物，各约 130 万参数。告诉它画什么，模型就一个像素一个像素地写出一张 28×28 的图。下面 40 张图都是解释器画的。用同样的随机数逐像素采样，它在全部 31,360 个像素上选的灰度都与图像模型相同。</p><figure><div class="fig-title"><h4><span lang="en">Handwritten digits and clothing drawn through the interpreter</span><span lang="zh">通过解释器画出的手写数字和服饰</span></h4></div><div class="stg" id="stg-draw"><canvas width="1760" height="700" style="width:880px;height:350px;display:block"></canvas></div>
 <script>
 (function () {
 var D = {"sets":[{"L":6,"outer_layers":38,"seed":11,"short_en":"digit model","short_zh":"数字模型","images":[{"label":"0","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAi0lEQVR42tWSwRXDMAhDNQzLMAzLMAzLaJjEsR0T2iTnVkf+AwlsbC/CH0DyEZpC7B6G4JDzGxpOyScMRSoq9FlW7wMKHGYazY1S4Rg5c2wVRkd+nZKw9UkUd1+wJdB1luh5uKBCz9PZCGa5p8Di0CQt8+V8KEp35I6DpPmE9L6mqpF370nW+m/+vh3CRnfKYJ0jNwAAAABJRU5ErkJggg=="},{"label":"0","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAi0lEQVR42sXSwRHEIAgF0F8MzVAMzVAMzfxijJCZ3axLPCYePPBGND9gbBYeQZrfowG6w4uud1IAa9EF04BoMADRRGuQAcm2c2/aEiDzbIejyr7D2OHokVXWHq3K34wWVObWJMT5TB/x+corembjJso1eEaFmvn9/087ydhNQvWUuBkThSrfGc3fdQCOTqGBXD/7CgAAAABJRU5ErkJggg=="},{"label":"1","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAASklEQVR42s3SQQ0AMAgDwIqpGcRgBjGYmRg2A/TBY4HvJU0hoMRgAZI9Ono8gCmMPtYEBrJvawKDCoGaIRXmNvTxnqXO93Lzw2teFanfF+ZCfjYAAAAASUVORK5CYII="},{"label":"1","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAbElEQVR42r3SwRHAIAgEwCuGZizGZiyGZijGwCtg5njkId+dOfEUuxncQgWUIhpcHQ5AWtx/0I2j2zSCsauREkwcWUPTbRHUOJF0e4RWlBpaMEIHeTKL6xvBT2hCzb0dGJseoS+O0tvtr5nmAbgqwFvladtnAAAAAElFTkSuQmCC"},{"label":"2","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAmUlEQVR42r3S0RGEMAgEUIqhGYqhmS1mm6EYj2QmQY1m5j7u8qU+JGRVjs2S32O4ihifMExyJSsXDBV1xoGswB1NNEaV3TCqmT/gqb+9HoWywdhhnsjfEPXiiplCrEjyOs5EqrbsjDqyKOyxjqV+wTQFOUtGWh1zn8gPlo890Pq3+0Jx69RTQLue6L0XahIaaiDgJH/9+77DD76gj7Jja6FHAAAAAElFTkSuQmCC"},{"label":"2","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAnElEQVR42s2S3Q0EIQiEKYZmKIZmKIZmphhXVi8ixnu75Hgy+8HwM0vtS9AfQBgTkZ+wgyARKNCFVsgOdX5Wb16gDT1xH3kZgmfRq1968ls1Rcq0kauzt6Q3zWTGmku2I/T9kqaWCyHV6eV80dtwgfLZ4YToonxzhdOcFfpa/oAYgwKR4H66Yhp35HB1h7bMZJHiZxtes6VFf/RrPpyBd6N063XzAAAAAElFTkSuQmCC"},{"label":"3","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAb0lEQVR42r3SyxWAMAgEwC2GZiiGZiiGZihGUS/GZPGkXOcRPgFbE/gc01Chazxt0BuqmKsASWt6hwqhGIDTUYbEB1YiKFavRjdUidGhd9g0JMO70yhkt28YaNBAaoa7sFHy+mpfnkkeaeI/n+YcOz1muqyeILMOAAAAAElFTkSuQmCC"},{"label":"3","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAhUlEQVR42sWS0RHAIAhDs16GYT3Wa0HlikX9bPnoXX0GQw5ch8LPUEWEEC1Q7Rig2Ac6Q3XSNQX6ffYjLdBE0T2zDuPXu3Pttj3M5Sje0O1aaYFINcy9lU3KMLWMz+gJyhbqqW0IE5RnXJYQxnVJQSBb9ARySJgGaLXPNi/C7Nb2hB+s5g05DJPuX+paBQAAAABJRU5ErkJggg=="},{"label":"4","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAlklEQVR42s2SwRFDIQhEtxiaoRiaoRiaoZiEyEcmjPmHTA7hpD52WUfxuCn8MTTItThAvqABNKECsjQC8IBxREvpW9iQqz+6fMAwpQwCYAYiwCqODNghOKGQb7gnRhyQahjphrlJ1yxpW30p3UwWYMkbNwRRathnWpfya/b2KmrONfv0ZFzXPUG6g/w1VJB//kPiP/l9T7UbkWSM47z2AAAAAElFTkSuQmCC"},{"label":"4","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAc0lEQVR42s3SzQ2AUAgD4A7DMm+YLsMwLNNhtN40gicT5frxFwK2h8DPUYEacQFrwgWreiRYQLaYCDmhOqwAj426mTaPc9sOE0fDHglPlJxCpq7oinNoxIh1RTGz6J1ATefjeZ/b4T/BePqE0PxDCb3xfTutv665cYD7iAAAAABJRU5ErkJggg=="},{"label":"5","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAaklEQVR42t2SwRGAQAgDU0yaoRiaoZg0k2IUfSp3f+XJMiRkwLEp/B8qWTNUBRB6wm6TBFN+rFXPI1PSS9OBuucnQwaIWrqtFtTmFNYGBidYtxVzhLjEnBjXdiLZZ+bo1lcAoVXwtr/9QycNYttmQvLYVQAAAABJRU5ErkJggg=="},{"label":"5","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAhklEQVR42s2SwQ3AMAgDPQzLMAzLMIyXYZhWpYqahDSvPsoL6SRjW+DYDH4Nw2BtJQfoimF6yBFdGg+0Dogq+5shDTgZsyF95KrbHYx2L6+9QUhsILRAzwS0JQxNwbTF2q1B7rRii+INnk14zUmVOSlq73Ys3d4sXksQW34Cp2JHtyT51fed/yVZUygU+gQAAAAASUVORK5CYII="},{"label":"6","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAfklEQVR42s3Syw3DMAwDUA7DZTiMltEwWobDtEnjQ1FXQnqrDr48A/riMQRuY2JADpjIHsk+pzFgonoUh1YYPZrusTBMSBNSPRqrHmekGwyc4c+ccdlRtNeQ3wvy+by+SFsrSkFXy9pnu5IV6W1lRUASIX+7IYeoqN8P7B/wCYmYywq02eXqAAAAAElFTkSuQmCC"},{"label":"6","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAlUlEQVR42sWSwQ1DMQhDPQzLMAzLZBiWYZjfGKTq55NUqnpoDjnwZDBOcH04+BIa7AgHzjBwhiGAxB6SIfaGsmfs3VKnh1VC7z1XmMwPIciT3aDVglMvbU8a1cspB8YDztSEF4hlhU6jqXZrUDmwovPWVmZ55JocGwuMbDXLpv1VOE20rL7ZYqiOeg+hqA3/4YP9F74AUliFKKyM7HwAAAAASUVORK5CYII="},{"label":"7","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAkElEQVR42tXS0RGAIAgAUIZxGYZhGYZhGYYx0C6Bsr7zI7neYUBCf1nwVxQi4hEpSUXwhWoRQ9OE0gZCsxCAcqYbsj2RLOKE9qbJ2M70iDis6zxcMirr3P102fRJK6+irmLu6Eab8Um2hF7MHM0DYiymDt672P0VvCbzgKWahFy/GBFj+xVtAPtrwqXUrwt2AECSolNWSrNxAAAAAElFTkSuQmCC"},{"label":"7","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAd0lEQVR42tXSwQ3AIAgFUIZhGYZhGYZhGYaxkHhAFJP2Vg56eCGRjzAuBf9EAkYAID9sw5BZsqF6l4kIn3AoUVx2xFnfkW6IgG0ImhorWs6govi0XbbRqB16PNxtxQ27lYVJgz5FemlBrJbQlikKyvqY2smvPtgDL+u9hl7V0R0AAAAASUVORK5CYII="},{"label":"8","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAjElEQVR42sWSwREDMQgDKcbNqBiaoRiaoZjEYJIZLpp7XvTww2tAYiyvG8n/oWErKLQlKWXQ5MgILJa1hn3AB0QV+XmwdYFp5dN7xQXuYV4E8JgzPS/LrRO3kIEGjDVC/rRNIxRGJ3ACNavMKdQuYtB6YRR+nTCIhsrcnrYOnlN73xIsZ9Q30Hjga74BIp1zFw7i0HoAAAAASUVORK5CYII="},{"label":"8","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAlklEQVR42sWS0Q3EMAhDPYyXyTAswzAswzB3pGkb2pL+nY4fIj1hsBV8Xgp/hg0gpIbBerUKElA3QZrFnKP3bkSzOyR0PLydygc0wAfTKZwmNzFnWpqgjEZ7HhS62vft6jcrYYLBrA5BewQUr+PzkZHUwYdDz8qXyS0kASuohxtfw6l7hVzDEGy+hNaDRX3QnoP8+mt+AUsCnnuTyedGAAAAAElFTkSuQmCC"},{"label":"9","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAi0lEQVR42s3SwREDIQgF0F/Mb4ZiaIZiaIZizOqaWVCTUw7h6Bs+jIr2pfD36AT9jEpcJSe0LjTCNwwdFo2wFeNOjCaALuiDbGZbwW7iLe7sOfSNPVNURjTWmfMUqe9BO1haSEgdA/XD9XlprOhpmQ1ZraAtVpDjZs+4NSZ0rI0JmV55Q72eOX71+16VK4MEWUgayQAAAABJRU5ErkJggg=="},{"label":"9","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAmUlEQVR42tWS0Q2DIQiEbxiWYRiWYRiWYRjLr9Ei1qav5Ynkk/OOgPal8LfQWBlRbAf0DnpxhUoAsZqZALZDjQHz0RN0hwTy9u43yIl5fOAJOqZSfzgdLTjt22PM24dJk0CgkjOkSERGTC8bekyM/MtqiuKqLOK+WauL16R6QF6LPWH8bVfIWbVCyqoFGiBXGKr3G3K2nw/sBRW0nDmR/h1XAAAAAElFTkSuQmCC"}]},{"L":6,"outer_layers":38,"seed":24,"short_en":"clothing model","short_zh":"衣物模型","images":[{"label":"T-shirt","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA00lEQVR42o3SCw3EIAwG4FqohVqoBSxg4SycBSzUwixgAQuzgAWuKxuvy5H7l4WEbzzKgLIJ3G0WT15SisGRxDyhABIBIgIgE3EcUTscW6whzh3FPr+eOyQdHRk+UfQdwYjryKslbJiY8DF7dXMNdUms03GbPz6oO0TqMXRtWo8wqtbrc68zn6+u6Eqajq+4hoxuOdsyLbki9kNgzAvyjVboFs+fa6qnHcYdynJNxj9GrxkTjiPdjBH5X+Qd0hcOWRH0yj6pN2io8zgkvK+EIHLUvg9WVLcCr/oiWAAAAABJRU5ErkJggg=="},{"label":"T-shirt","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAABEUlEQVR42m3SUbXEIAwE0GqpBSzEAhZiYSyMhViIBSxgoRZqgQ1bSnl9m4+2h3sYUmBrT5FQkWVgez5PEcl7Kj/QLaeUJGdleaFDVbOKXmUrVoA0d4uHmRF1QQb14S79QS4Y84Jp34oXcEyM1NxzhxGATzTqBuMoQ1JwIqBwvaLJ7CVDF8zWcrTCniqt7sA58FTEviivBZnbEbl1YFVN54W9IjHQBxbo1rNvPJvkb0cdDZomRrO1QYCBjF2N7BlrzQQ875nCZhNjkgfWe6b4goZW0kTHXtrcvo7HTqvLYeuDfbm/NyFzbILZOM0HD33ODOWFdWL8qL/QQfBO/od3P/2m/EBOtBcauP7oq6Gy1B37ARXzOwQ1M4SnAAAAAElFTkSuQmCC"},{"label":"trousers","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAyklEQVR42nXSQbHEMAwD0GJZCqVgCqZgCqIgCqZgCqVQCqVQCv5pdmb/oUoOOeSNFdfN1r8VEWAx83ey/aMFYIikwMNADkpcb8ydSVRWnm98gBhX5vFGoEg4JcaoxLahSlVGFeyDVJhexd5D4uGj0zaT3V42ptPnngrbxgC6P+SlkDifXWIQd7dDIoH5RbwlxtjLJY6a2TRkbDyx7aEq84sWOnYe60p4HOtY83rQFR7mucTTnEu8zDBRvdvbLda4my9je/6ynhP+rj8HoJ/B43ppUAAAAABJRU5ErkJggg=="},{"label":"trousers","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA1UlEQVR42n3SQRHEMAgF0FrAAhawgAUsYAELWIiFWKiFWKiFWmB/D91L2G1mesibH2jJUe8zxdxOx+t6t44vOgkTMwuNHQeLgLAaDDIFilLumGwq8mD0iKI4u0U39KPaooSLsRl3NSVdBnt0ODRNJntK8ykTaIti6NzxFGAB7dxxaZgD01aLGoWaHV7ALPHRTeWWRFKRvHcsfpL2A9V1lFtY9TgLR7eIH3ti5KotMnDipnSIea2a/BOvP0la/3EQU98QPd32SSKaFQe1yeWY8p3xHUp9ALddX6y2u8f2AAAAAElFTkSuQmCC"},{"label":"pullover","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA9klEQVR42m3SARGFIAwAUCqswiqswiqsghWsQAUrUMEKVFgFKvA3BQS/0+PQ5ybsCPWJLMwyPdfwTBOQBeYvVEBkNP7CiIRIzFw+kO5gSn+om1f0TMLthcVT7kS7ZcWtmbOFLmjvRNivK44Z9cq4qrJP9hlPvMq1stR/euNhe+wmPsy4OdJIXNHaJm0jd+qMRJAG7jaWFRV6VUddykLFjtFWsCJWaAvCGN9ID+62sbwg19B6i5u15JwR4kASfeNRBrItfMWkA6m8MJxHR0b9wxPHISrYzlFD+3RUFVv8nCmQagQOCAEM/PHB7AdONees3vJD7sb/ACag4HIoOjtJAAAAAElFTkSuQmCC"},{"label":"pullover","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA7klEQVR42sWSW63EMAxEQ2EplEIomIIpDIWhYAqhEAqhEAqhUAq7ttvuS1f3d6dSIvlk/EhT7v+o/BCudUX2NeYXbOjdCChg1PUBB+hhMOS7fUAnVWjxpf8dji2Crlyo0l9wIcUrq+sFTXiSE1L7BZeQ9aKgSSV0PyEioE8nHfp6QIt4BLypbEs288QMOGr2p0e7bgFuXgNqDtWTmgh4TGNeZNM4tM0yNEbXvAGnzQ9YFQsvS8/5IC1LptubsLjNWe7T4GnRwnXUbX654DznbOzVDmgJbcj7LxuEpTPP4Osl7HNN15hjzX39/vX9qQeU4VGpbsoC+wAAAABJRU5ErkJggg=="},{"label":"dress","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAoUlEQVR42rXRYQ3DIBAF4GfhLGABC1hACxbOQi1gAQtYqIVa6Og6snu3jGQ/9hJowxeSuwPnzJ6K+TyD+dMhgpGxxw+MCHInQD3KOwgOD1h12FaohAdjNgh0xkCojEKYGSHBYPQ45VqJcKdi3U1uc47ohdWi/IJ9hVTQeLUvrVwkyU3Iop9QpF4KY1ph/hPKuiDM+Cc7W+l1U93GarXW+/ABYLCod0LdIIIAAAAASUVORK5CYII="},{"label":"dress","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA3ElEQVR42nXSaw3DMAwE4FAwhaNwFEzBFEqhFEKhFEJhFEKhFEZhu6Ra+yNeH1GVT37Eavnc19HOs9fanp1yfxnNrBjpCQbJumutCTZ334LBliGEZOCV4EvVNpf2BE8Qx270M8G32lWw4Q8SUN4s7QY6FIotOydguolIsHt4gFrSIXAkVuYEVRDqSZ7gqDcOk0W+dY7rQV+wj1NiJm4ZGtQPaMeCreCXN0MOML11RW1zRlqKY3ZMI6s6mf3imfyN+1WPKW4XDo0FA7NbzSDHYvOCr4Mfqffm8fxCny+1MDCod39E2wAAAABJRU5ErkJggg=="},{"label":"coat","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAABIElEQVR42m3RAbWGIAwFYCpQgQqrcCvcCquwClSgAhWoYAUrWMF/oCKe9/DoUT839S6c79q31tpyfYb3tFF8s/0/rNRslhXbHzwySPqupB1fLID2rn6kAmXFBjX6LjBTX6wLGjvSIOal9MOC3skf90oZhQD3FwnpNy1eKERbMXa1JLljIsvEA0gYiOt7wDxxA+KC9L42sQJhaUt634kFErhWJqaJ/n/Jf/VGoiTieFCRBmbHHp9FYn/QXxLLXekBsUSM2QwE44M6MGCkcKFGVExEr6w37tCg+a2ET2dM7cEyspWrrYogT2SoWNDnMCIKV3phw6h4MFFvbJ77IR0TBlEW9Dan6I0gql7hhpG74Pwse7H4NL9YXjyz1i/u1B7fD1Rv2hJY9nprAAAAAElFTkSuQmCC"},{"label":"coat","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA6UlEQVR42nXSARGFIAwAUCqswiqsAhWoQAUrWMEKVqACFahABf8G0w3PP8874clgQLgsMkfC3TqCw4Ag8YkNBDF8YSFECECY2xsLcvC4EbRi5x5RjPxBtypunE4eEGM9PaaRkAiGkdajKL1zOhpv9ijTzYwz0jIS4SFeE0aH/UEcSOSwIgEMmSMJHZZZiYZgNzyBAv7DA8ivlrEa7m8MxXADvPd8IpyGWcnwMEzgTXB/If3BqPakxc2Q23oLtE7KC2Ya90t+gV2PRRGJb1VvtbZWW2/oMUG6fOhp33XmBXOIbuPjuWBJo/0D2w/A1jW5pAgAAAAASUVORK5CYII="},{"label":"sandal","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAArElEQVR42uXSQREDMQgF0NVSC1iIBSxgAQvfwreABSxgIRZiYctudzqddqYGlkNyeOHDIdv+p7a7I/IHI2efNcMdXzhJSyaMIP0DVyVrzSQHoRrUemN13JrVqGPYUDXjhauqIjurTdSaEDYujJURRNCsG49Wo184RyACx3uXh5xo0HViGhUekOHdJj3xmCm1FQAfHaYi1yUnusa2z94F3guag5GZVfmqeZdv8gRLlKj8cH6BEwAAAABJRU5ErkJggg=="},{"label":"sandal","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAmUlEQVR42u2SUQ0EMQhEq6UWagELWMACFrCABSzUwlrAQi10h83d5Ta5nIKdpG3aNwx8tO0/ag+8w1TzuX7D6enMrFGad2iE7VBhlpLnG64jWNRY9jIhlAuuL6hFIJUrnojj0zPJEYc85ay2gF8DEQ3qCGMSrlCee2Xmbljb+hiDykLX0fsor7cMj1ChesSc6u5BsCLCnp8AndGas3qMymbaAAAAAElFTkSuQmCC"},{"label":"shirt","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA0klEQVR42n2SARWFIAxFqWAFK1CBClSgwiq8CquwClSwghWswN/8fo5fJng8U65v25uEdl/731sL/enAGtawRD5GWHMpIdakoeMfPIgYMVHUSPxUgkArlsQatye0TZTMUOUzbRNNW4hgH40NFTCz3TTCXaGcGBh9arHvgoxQN3GmRXUgyaXcXiBeIGZKULV2ZQKF55AdSCRmxreiULHV9KDO/LTC4inZLn98+rsmsFyQHIgOqwe1nWzQ8SnFDpFK+xG6K5O2lAvgwR06OuIqvWT7AKMVg5niQAW+AAAAAElFTkSuQmCC"},{"label":"shirt","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAABDElEQVR42mXTAZHEMAgF0LVQC7UQC1jAAha+BSxgIRZiYS3UQi3cQZLtwV46Uzp9AyRp+vrZ47Zx3R4v0/5599oRUDADQmzQireomamI6FDDVXDAQq33uOso6KUmzuGPBb1lMtWCkhO9d0GGzKYOXX3OBQmnbDTQFzY7OdSzgKac8Wo9cA1rwnfCN/dDHzxY3gmHPAjYSTISduk0MbbYiKQnVIl9DYzLmC2hr8wYC70usRZkowmrruj/TKzha0HpycqwB1ly5oOyehb0VvSH0lAygY3+pHrmCXnNWVYW2pE3ofu5+2BouytG8sSI9IWeMRERKX/PwT579izySMzle461SLXuZ8gP7/4hfgHo5xyJW6aC0AAAAABJRU5ErkJggg=="},{"label":"sneaker","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAjklEQVR42uWSYQ0DMQhGsVALWMACFmoBC7VQC1iohVqoBSxgoTuul2ZbdjNwLyEhvHz8IMD8AzxV+r1sUtrqhP1TakYiZDV3wVTepVKAhClAylt6ReJTHmNcXHJIIjnVRSRpgo/eVCtzmLTBI29gmZmjeMcQ12aLtV1ryfQFixi42d2BHKbb6D9p9pQ3eQGd/5DhADg9rQAAAABJRU5ErkJggg=="},{"label":"sneaker","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAAiUlEQVR42uWSAQ0DMQhFMTkLtYAFLGABC1jAAhaw0H1CL7ks2wzcLyGEB5Q0pf1H9EhYae7fYUbCzKvLVO8ww7Nh8lrCryU3OG2wCGNmdfGBuMoiCyfTHXG4KebSWaQAql14y8xUNnV1zxsf0RBtoLYJu0+yC6btKDYh0SMgvnQi+fVC9eCf8KE319Xcc7CMENYAAAAASUVORK5CYII="},{"label":"bag","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA8ElEQVR42n2SC4HEIAxEYyEWYiEWYgELWMBCLdQCFs4CFtbCWeDy4bPX5W5oC+XBMLRA/0ewm993ya5ytwesSRUsJ5ay4bXIlMiENztc2NpcBswsIkmSdwcVzgMmJsM6QGVPHblmChMRL4kW5jQhuZijJlQRNYezbyresRgs+NY7gBYSg8+JYaxXg97gDAkv6Gz1ARMm6EdicVGgCx5tA1pY39fDFJE17TCZWi3QmV1grPIQaNqeAT9sbTCMLzT8fscNCDQX+oQVeKd5ww5fp41O+HXI48Z/zySp/rPNYiv2qBnjmLRarzjs1z7/L71/AE70Cq9qAhkBAAAAAElFTkSuQmCC"},{"label":"bag","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA10lEQVR42q3SbQ3EIAwG4NcCFmqhFrCAhVnAwixgAQuzMAuzgIU7oJSPZXfJJdcf25JnpbwEvL4U/oLXR0zeWmZrndv2dEcyZHLB5Dff0CGrFvyKtU1RWxsGGKlCefEFSUSaDSFMmMisRRNuWJWwD4Rpe2XdEo6OpDvlOrKk2TvakVGjuo5jWJ/N08wlZglFihGjdQ5T0d+wPhSnkOMzCSY8IC7Bceq6o5LlFLSYY7QDKadQcGsLCQDyixPkfj7I5U5viJnasil3tToebt91xhBCjMcPl/oNK+igOz2XGSkAAAAASUVORK5CYII="},{"label":"boot","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA/ElEQVR42r2SYbGEMAyEsYCFWqiFWFgLsRALsRALtVALWKiFWuBly83Ng7m5n7cz/IAvW3YD2/lF209gh3kfY8xxtPGEEWbqpnnJPh/QQ9XczHMgHs6poSRuDugDhgboSrMCD5hnCtkn2KEKz4kU4HeoBubMwMrANzjhQpD2nPJ7WqeLbPnaDR7WWP/qEt3/Vzk8wvk8yapjbzhbsiCItaCk4PpG762FL8S1ZUMRSTi2s9NyEbu0Ejnq3KavN8XLxQVotlWRem5arnj+qgEppdZSBfnJhvJOgDVey76jUoKyvufh4DAlPs5TqhTyd5XReW6/Gjeqzx/9mnf9AS7WSCrRNK5uAAAAAElFTkSuQmCC"},{"label":"boot","png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAAAAABXZoBIAAAA8UlEQVR42r3SUZHEMAgGYCxgAQu/BSxgAQuxEAu1EAuxEAu1UAt7kOzd7mbu9m2P6fTlgxRI6fYm6H+wvcFLzNv4A4cZQLiu3/CACoswkbm2DQuiEgpIZNQNXQMyRCA7qrorVgL3DaFq92rhraEDFqF5KLhsKB5h61TRV6xws5+O6AUHq5mX6fHQeEZYHGnLrYCPJ6zLstpKqSb6wA7X0JjSsiuveOAR+dOgawu+8BotvxInzsi9xvJMCt1a8ewh34tY1iyxvnPWlImmQqRjlkZtXFnPlUQ6c8qZI3FeqND3rZy9Ha2f95m8ttZ7/9R/+wW3CyVvWiLIdgAAAABJRU5ErkJggg=="}]}]};
 var root = document.getElementById('stg-draw'), cv = root.querySelector('canvas'), g = cv.getContext('2d');
-var W = 880, H = 495;
+var W = 880, H = 350;
 
 var INK = '#10151c', MUTED = '#667080', RULE = '#e4e7ec', EDGE = '#cfd5de', POS = '#1f5db8', BLL = '#5590eb', WCOL = '#c8661a', WIRE = '#1b222c';
 var SANS = "Inter, 'Helvetica Neue', Arial, sans-serif", MONO = "'Source Code Pro', ui-monospace, Menlo, monospace";
@@ -1099,57 +1091,50 @@ function texture(seedA, seedB, mix, l, k, x, y, w, h, cols, rows) {
     g.fillRect(x + c * cw, y + r * ch, cw + 0.4, ch + 0.4);
   }
 }
-/* the upper panel: the interpreter's stream over the in-context model's layers.
-   o: {L, seedA, seedB, mix, name, t, flash}; returns the x at which the stream leaves the panel */
-var XL = 140, PH_TOP = 0, yM = 58, yB = 88, BH = 80, PANEL_H = 194;
-function tower(o) {
-  var L = o.L, XR = W - 22, LW = (XR - XL) / L, ph = o.t * 46, wide = LW >= 96, BW = wide ? 50 : Math.max(5, LW * 0.42 - 1), l, u;
-  g.fillStyle = '#fff'; rr(0.5, PH_TOP + 0.5, W - 1, PANEL_H - 1, 12); g.fill(); g.strokeStyle = EDGE; g.lineWidth = 1; g.stroke();
-  g.save(); rr(1, PH_TOP + 1, W - 2, PANEL_H - 2, 12); g.clip();
-  for (l = 0; l < L; l++) {
-    if (l % 2 === 0) { g.fillStyle = '#f6f7f9'; g.fillRect(XL + l * LW, PH_TOP, LW, PANEL_H); }
-    if (wide) txt((zh() ? '第 ' + (l + 1) + ' 层' : 'Layer ' + (l + 1)), XL + (l + 0.5) * LW, PH_TOP + 25, '600 13px ' + SANS, MUTED, 'center');
-  }
-  g.fillStyle = '#fdf1e4'; g.fillRect(0, yB - 9, W, BH + 18);
-  if (o.flash > 0) { g.fillStyle = 'rgba(200,102,26,' + (0.22 * o.flash) + ')'; g.fillRect(0, yB - 9, W, BH + 18); }
-  txt(zh() ? '解释器' : 'Interpreter', 18, o.sub ? yM - 3 : yM + 5, '700 15px ' + SANS, POS);
-  if (o.sub) txt(o.sub, 18, yM + 15, '600 13px ' + SANS, INK);
-  txt('In-context', 18, yB + BH / 2 - 12, '700 15px ' + SANS, WCOL); txt('weights', 18, yB + BH / 2 + 7, '700 15px ' + SANS, WCOL);
-  txt(o.name, 18, yB + BH / 2 + 28, '600 13px ' + SANS, INK);
-  wire([[XL - 6, yM], [W + 10, yM]], 5, WIRE, 1, ph);
-  for (l = 0; l < L; l++) for (u = 0; u < 2; u++) {
-    var xc = XL + (l + (u ? 0.74 : 0.26)) * LW, d = wide ? 12 : Math.max(1.5, BW * 0.24);
-    wire([[xc - d, yM], [xc - d, yB]], wide ? 2.4 : 1.2, WIRE, 1, wide ? ph : null);
-    wire([[xc + d, yB], [xc + d, yM]], wide ? 2.4 : 1.2, WIRE, 1, wide ? ph : null);
-    if (wide) { g.fillStyle = '#fff'; g.strokeStyle = WIRE; g.lineWidth = 1.6; g.beginPath(); g.arc(xc + d, yM, 5.5, 0, Math.PI * 2); g.fill(); g.stroke(); }
-    var near = o.pulse === undefined || o.pulse === null ? 0 : clamp(1 - Math.abs(o.pulse - xc) / Math.max(26, LW * 0.8), 0, 1);
-    g.fillStyle = '#fff'; g.strokeStyle = WCOL; g.lineWidth = (wide ? 1.8 : 1) + 1.6 * near; rr(xc - BW / 2, yB, BW, BH, wide ? 8 : 2.5); g.fill(); g.stroke();
-    if (wide) {
-      texture(o.seedA, o.seedB, o.mix, l, u, xc - 21, yB + 7, 42, 46, 12, 12);
-      txt(u ? 'MLP' : (zh() ? '注意力' : 'Attn'), xc, yB + 71, '600 14px ' + SANS, INK, 'center');
-    } else texture(o.seedA, o.seedB, o.mix, l, u, xc - BW / 2 + 1.5, yB + 3, BW - 3, BH - 6, Math.max(2, Math.round((BW - 3) / 3.5)), 18);
-  }
-  if (o.fade > 0) { g.fillStyle = 'rgba(253,241,228,' + o.fade + ')'; g.fillRect(XL - 4, yM + 8, W, yB + BH + 9 - yM - 8); g.fillStyle = 'rgba(253,241,228,' + o.fade + ')'; g.fillRect(0, yB + BH / 2 + 14, XL - 4, 20); }
+/* the interpreter: one tube above the context. o: {sub, t, pulse (0..1 or null)} */
+var XL = 140, TY = 12, TUH = 34, CY = 84;
+function tube(o) {
+  var x0 = XL, x1 = W - 22, ym = TY + TUH / 2;
+  txt(zh() ? '解释器' : 'Interpreter', 18, ym - 3, '700 15px ' + SANS, POS);
+  txt(o.sub, 18, ym + 15, '600 13px ' + SANS, INK);
+  g.fillStyle = '#edf3fd'; rr(x0, TY, x1 - x0, TUH, TUH / 2); g.fill(); g.strokeStyle = POS; g.lineWidth = 1.6; g.stroke();
+  wire([[x0 + 18, ym], [x1 - 18, ym]], 4, WIRE, 1, o.t * 46);
   if (o.pulse !== undefined && o.pulse !== null) {
-    var gr = g.createRadialGradient(o.pulse, yM, 0, o.pulse, yM, 22); gr.addColorStop(0, 'rgba(85,144,235,0.95)'); gr.addColorStop(0.35, 'rgba(31,93,184,0.55)'); gr.addColorStop(1, 'rgba(31,93,184,0)');
-    g.fillStyle = gr; g.beginPath(); g.arc(o.pulse, yM, 22, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(o.pulse, yM, 3.2, 0, Math.PI * 2); g.fill();
+    var px = lerp(x0 + 18, x1 - 18, o.pulse), gr = g.createRadialGradient(px, ym, 0, px, ym, 20); gr.addColorStop(0, 'rgba(85,144,235,0.95)'); gr.addColorStop(0.35, 'rgba(31,93,184,0.55)'); gr.addColorStop(1, 'rgba(31,93,184,0)');
+    g.save(); rr(x0, TY, x1 - x0, TUH, TUH / 2); g.clip(); g.fillStyle = gr; g.beginPath(); g.arc(px, ym, 20, 0, Math.PI * 2); g.fill(); g.restore();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(px, ym, 3.2, 0, Math.PI * 2); g.fill();
   }
+}
+/* the in-context weights as the first stretch of the context: two tiles (attention, MLP) per in-context layer.
+   o: {x, y, w, h, L, seedA, seedB, mix, flash, alpha, labels} */
+function band(o) {
+  var n = 2 * o.L, tw = (o.w - 8) / n, pad = tw > 5 ? 0.8 : 0.3, lab = o.labels ? 17 : 0, i;
+  g.save(); if (o.alpha !== undefined) g.globalAlpha = o.alpha;
+  g.fillStyle = '#fdf1e4'; rr(o.x, o.y, o.w, o.h, 7); g.fill(); g.strokeStyle = WCOL; g.lineWidth = 1.5; g.stroke();
+  for (i = 0; i < n; i++) texture(o.seedA, o.seedB, o.mix || 0, i >> 1, i & 1, o.x + 4 + i * tw + pad, o.y + 4, tw - 2 * pad, o.h - 8 - lab, Math.max(1, Math.round(tw / 3.6)), Math.max(4, Math.round((o.h - 8 - lab) / 3.6)));
+  if (o.labels) for (i = 0; i < o.L; i++) txt(String(i + 1), o.x + 4 + (2 * i + 1) * tw, o.y + o.h - 7, '600 12px ' + SANS, WCOL, 'center');
+  if (o.flash > 0) { g.fillStyle = 'rgba(200,102,26,' + (0.4 * o.flash) + ')'; rr(o.x, o.y, o.w, o.h, 7); g.fill(); }
   g.restore();
 }
-/* text written piece by piece, wrapped at piece boundaries. style(i) -> {col, box}; returns the y of the last line */
-function flow(pieces, n, x0, y0, maxW, lh, font, style) {
+function ctxBox(x, y, w, h, hot) { g.fillStyle = '#fff'; rr(x + 0.5, y + 0.5, w - 1, h - 1, 12); g.fill(); g.strokeStyle = hot ? WCOL : EDGE; g.lineWidth = hot ? 1.8 : 1; g.stroke(); }
+function ctxLabel(name, y) {
+  txt(zh() ? '上下文' : 'Context', 18, y, '700 15px ' + SANS, INK);
+  txt(name, 18, y + 21, '700 13px ' + SANS, WCOL); txt(zh() ? '的权重' : 'weights', 18, y + 38, '700 13px ' + SANS, WCOL);
+}
+/* text written piece by piece, wrapped at piece boundaries; ind(y) is the left indent of the line with baseline y
+   (the text runs on beside the weights). style(i) -> {col, box}; returns the place of the last piece */
+function flow(pieces, n, x0, y0, maxW, lh, font, style, ind) {
   g.font = font; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-  var x = x0, y = y0;
+  var y = y0, lx = x0 + (ind ? ind(y) : 0), x = lx, last = { x: lx, y: y, w: 0 };
   for (var i = 0; i < n; i++) {
-    var s = pieces[i].replace(/\n/g, ' \u21b5 '), w = g.measureText(s).width;
-    if (x + w > x0 + maxW && x > x0) { x = x0; y += lh; s = s.replace(/^ +/, ''); w = g.measureText(s).width; }
-    else if (x === x0) { s = s.replace(/^ +/, ''); w = g.measureText(s).width; }
+    var s = pieces[i].replace(/\n/g, ' ↵ '), w = g.measureText(s).width;
+    if (x + w > x0 + maxW && x > lx) { y += lh; lx = x0 + (ind ? ind(y) : 0); x = lx; }
+    if (x === lx) { s = s.replace(/^ +/, ''); w = g.measureText(s).width; }
     var st = style(i), lead = s.length - s.replace(/^ +/, '').length, lw = lead ? g.measureText(s.slice(0, lead)).width : 0;
     if (st.box) { g.fillStyle = st.box; rr(x + lw - 3, y - lh * 0.66, w - lw + 6, lh * 0.9, 5); g.fill(); g.font = font; }
-    g.fillStyle = st.col; g.fillText(s, x, y); x += w;
+    g.fillStyle = st.col; g.fillText(s, x, y); last = { x: x + lw, y: y, w: w - lw }; x += w;
   }
-  return y;
+  return last;
 }
 
 /* pictures: 28 x 28 grey images recorded from the interpreter, decoded from their PNG files */
@@ -1159,11 +1144,11 @@ D.sets.forEach(function (S, si) { S.images.forEach(function (im, i) {
   var img = new Image(); img.onload = function () { c.getContext('2d').drawImage(img, 0, 0); o.ok = true; loaded++; if (loaded === NPIC) ready(); }; img.src = im.png;
   PICS.push(o); NPIC++;
 }); });
-/* timing: four pictures are drawn at once; a set is five such groups; between the sets the weights are exchanged */
+/* timing: five pictures are drawn at once; a set is four such groups; between the sets the weights in the context are exchanged */
 var NB = 5, PAINT = 2.8, STAG = 0.3, HOLDB = 0.45, FLY = 0.6, BT = PAINT + (NB - 1) * STAG + HOLDB + FLY, PER = D.sets[0].images.length, GROUPS = PER / NB, SETT = GROUPS * BT, SWAP = 1.5, ENDHOLD = 2.5;
 var TOTAL = D.sets.length * SETT + (D.sets.length - 1) * SWAP + ENDHOLD;
-var OY = PANEL_H + 34, BIG = 136, PX = BIG / 28, GYT = OY + BIG + 44, TH = 31, NCOL = PER;
-function bigX(j) { var gap = (W - 2 - XL - NB * BIG) / (NB - 1); return XL + j * (BIG + gap); }
+var BIG = 98, BWD = 150, OY = CY + 16, BOXH = BIG + 58, GYT = CY + BOXH + 14, TH = 31, NCOL = PER, BX0 = XL + BWD + 18;
+function bigX(j) { var gap = (W - 18 - BX0 - NB * BIG) / (NB - 1); return BX0 + j * (BIG + gap); }
 function thumbRect(set, i) { var pitch = (W - 2 - XL) / NCOL; return { x: XL + i * pitch + (pitch - TH) / 2, y: GYT + set * (TH + 8), s: TH }; }
 function paint(p, x, y, s, frac) {            // the first frac of the 784 pixels, in the order they were written
   g.imageSmoothingEnabled = false;
@@ -1175,20 +1160,23 @@ function paint(p, x, y, s, frac) {            // the first frac of the 784 pixel
   if (frac > 0 && frac < 1) {                 // the pixels just written, and the one being written
     var K = 34;
     for (var i = 1; i <= K && n - i >= 0; i++) { var m = n - i, mr = Math.floor(m / 28), mc = m - mr * 28; g.fillStyle = 'rgba(46,112,214,' + (0.62 * Math.pow(1 - i / K, 1.4)) + ')'; g.fillRect(x + mc * k, y + mr * k, k + 0.3, k + 0.3); }
-    var cx = x + (c + 0.5) * k, cy = y + (r + 0.5) * k, gr = g.createRadialGradient(cx, cy, 0, cx, cy, 17);
+    var cx = x + (c + 0.5) * k, cy = y + (r + 0.5) * k, gr = g.createRadialGradient(cx, cy, 0, cx, cy, 15);
     gr.addColorStop(0, 'rgba(85,144,235,0.95)'); gr.addColorStop(0.3, 'rgba(31,93,184,0.5)'); gr.addColorStop(1, 'rgba(31,93,184,0)');
-    g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, 17, 0, Math.PI * 2); g.fill();
+    g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, 15, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#fff'; g.fillRect(cx - k / 2, cy - k / 2, k, k); g.strokeStyle = POS; g.lineWidth = 1.6; g.strokeRect(cx - k / 2, cy - k / 2, k, k);
   }
 }
 function frame(t) {
   g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, W, H);
-  t = Math.min(t, TOTAL - ENDHOLD - 1e-3 + (t >= TOTAL - ENDHOLD ? 0 : 0));
+  t = Math.min(t, TOTAL - ENDHOLD - 1e-3);
   var span = SETT + SWAP, si = Math.min(D.sets.length - 1, Math.floor(t / span)), lt = t - si * span, swapping = lt >= SETT && si < D.sets.length - 1;
   var mix = swapping ? ease((lt - SETT) / SWAP) : 0, S = D.sets[si], S2 = D.sets[Math.min(D.sets.length - 1, si + 1)];
-  var done = t >= TOTAL - ENDHOLD - 2e-3;
-  tower({ L: S.L, sub: fmtInt(S.outer_layers) + (zh() ? ' 层' : ' layers'), seedA: S.seed, seedB: S2.seed, mix: mix, name: (mix > 0.5 ? (zh() ? S2.short_zh : S2.short_en) : (zh() ? S.short_zh : S.short_en)), t: t, flash: swapping ? Math.sin(Math.PI * (lt - SETT) / SWAP) : 0 });
-  if (zh()) txt('画出的图', 18, OY + BIG / 2 + 5, '700 15px ' + SANS, INK); else { txt('Pictures', 18, OY + BIG / 2 - 4, '700 15px ' + SANS, INK); txt('it draws', 18, OY + BIG / 2 + 15, '700 15px ' + SANS, INK); }
+  var done = t >= TOTAL - ENDHOLD - 2e-3, cur = mix > 0.5 ? S2 : S, ph = t * 46;
+  tube({ sub: fmtInt(S.outer_layers) + (zh() ? ' 层' : ' layers'), t: t });
+  ctxBox(0, CY, W, BOXH);
+  ctxLabel(zh() ? cur.short_zh : cur.short_en, OY + 16);
+  wire([[XL + BWD / 2, OY], [XL + BWD / 2, TY + TUH]], 3, WCOL, 1, ph);
+  band({ x: XL, y: OY, w: BWD, h: BIG, L: S.L, seedA: S.seed, seedB: S2.seed, mix: mix, flash: swapping ? Math.sin(Math.PI * (lt - SETT) / SWAP) : 0, labels: true });
   /* gallery: every picture finished so far */
   var gi = swapping || done ? GROUPS : Math.min(GROUPS - 1, Math.floor(lt / BT)), bl = lt - gi * BT;
   for (var k = 0; k < PICS.length; k++) {
@@ -1196,13 +1184,14 @@ function frame(t) {
     g.strokeStyle = RULE; g.lineWidth = 1; g.strokeRect(r.x + 0.5, r.y + 0.5, r.s - 1, r.s - 1);
     if (fin) { g.imageSmoothingEnabled = false; g.drawImage(p.c, r.x, r.y, r.s, r.s); g.strokeStyle = EDGE; g.strokeRect(r.x + 0.5, r.y + 0.5, r.s - 1, r.s - 1); }
   }
+  D.sets.forEach(function (Z, zi) { txt(zh() ? Z.short_zh.replace('模型', '') : Z.short_en.replace(' model', 's').replace('clothings', 'clothing'), 18, GYT + zi * (TH + 8) + 21, '700 14px ' + SANS, INK); });
   if (swapping || done) for (var jj = 0; jj < NB; jj++) { g.strokeStyle = RULE; g.lineWidth = 1; g.strokeRect(bigX(jj) + 0.5, OY + 0.5, BIG - 1, BIG - 1); }
   if (!swapping && !done) for (var j = 0; j < NB; j++) {
     var q = PICS[si * PER + gi * NB + j], x0 = bigX(j), fr = clamp((bl - j * STAG) / PAINT, 0, 1), fl = ease(seg(bl, BT - FLY, BT)), tr = thumbRect(q.set, q.i);
     var x = lerp(x0, tr.x, fl), y = lerp(OY, tr.y, fl), s = lerp(BIG, tr.s, fl);
     g.strokeStyle = RULE; g.lineWidth = 1; g.strokeRect(x0 + 0.5, OY + 0.5, BIG - 1, BIG - 1);
     if (fl < 0.5) { g.globalAlpha = 1 - 2 * fl; txt(q.label, x0 + BIG / 2, OY + BIG + 22, '600 15px ' + MONO, INK, 'center'); g.globalAlpha = 1; }
-    if (fr > 0 && fr < 1) wire([[x0 + BIG / 2, PANEL_H], [x0 + BIG / 2, OY]], 3.2, POS, 1, t * 46);
+    if (fr > 0 && fr < 1) wire([[x0 + BIG / 2, TY + TUH], [x0 + BIG / 2, OY]], 3, POS, 1, ph);
     paint(q, x, y, s, fr);
   }
 }
@@ -1226,7 +1215,7 @@ window['__stage_stg-draw'] = { seek: function (t) { playing = false; tPlay = t; 
 new MutationObserver(function () { if (!playing && isReady) frame(tPlay); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-lang'] });
 
 })();
-</script><figcaption><span lang="en">A replay of the 40 recorded pictures, each painted in the order its pixels were written; the real run takes 0.07 s per pixel. Under each picture is what was asked for. All 31,360 sampled pixels equal those of the image models run directly (sampling temperature 0.9). The cells in the orange boxes stand for the weights and are not weight values.</span><span lang="zh">这是 40 张已记录图片的回放，每张按像素写出的顺序画出；真实运行每个像素 0.07 秒。每张图下面是要求画的内容。全部 31,360 个采样像素都与直接运行图像模型一致（采样温度 0.9）。橙色方框里的格子只表示这里是权重，不是权重的数值。</span></figcaption></figure>
+</script><figcaption><span lang="en">A replay of the 40 recorded pictures, each painted in the order its pixels were written; the real run takes 0.07 s per pixel. Under each picture is what was asked for. All 31,360 sampled pixels equal those of the image models run directly (sampling temperature 0.9). The context is one sequence: the in-context weights come first (the orange band, two tiles per in-context layer), and the tokens follow. The cells in the band stand for the weights and are not weight values.</span><span lang="zh">这是 40 张已记录图片的回放，每张按像素写出的顺序画出；真实运行每个像素 0.07 秒。每张图下面是要求画的内容。全部 31,360 个采样像素都与直接运行图像模型一致（采样温度 0.9）。context 是一条序列：前面是 in-context weights（橙色带，每个 in-context layer 两块），后面接 token。橙色带里的格子只表示这里是权重，不是权重的数值。</span></figcaption></figure>
 <h3 id="i-cart"><span lang="en">Controlling a simulated runner</span><span lang="zh">控制模拟奔跑者</span></h3><p lang="en">Here the model in the prompt is a control policy for a simulated two-legged runner (the HalfCheetah task of the MuJoCo simulator). Twenty times a second it reads the runner's last four states and writes six joint torques, one token each. We trained three policies, each a transformer with 1.2 million parameters: one runs forward, one runs backward, and one does backflips.</p><p lang="en">The replay below runs forward for four seconds, in reverse for four, and then backflips. At each change only the policy weights in the prompt are exchanged, and the body changes behavior from the next step, with no reset. We ran all 729 sequences of six two-second choices through the interpreter in a closed loop with the simulator; 262,080 of 262,080 actions equal those of the policy run directly.</p><p lang="zh">这里 prompt 里的模型是一个控制策略，控制一个模拟的双足奔跑者（MuJoCo 模拟器里的 HalfCheetah 任务）。它每秒 20 次读入奔跑者最近四步的状态，写出六个关节力矩，每个力矩一个 token。我们训练了三个策略，每个都是 120 万参数的 transformer：一个向前跑，一个向后跑，一个做后空翻。</p><p lang="zh">下面的回放先向前跑四秒，再向后跑四秒，然后做后空翻。每次变化只换了 prompt 里的策略权重，从下一步起身体就换了动作，中间没有重置。由六个两秒的选择组成的全部 729 种序列，都已通过解释器与模拟器闭环运行过；262,080 个动作中有 262,080 个与直接运行该策略相同。</p><figure><div class="fig-title"><h4><span lang="en">Exchanging the policy weights in the prompt mid-stride</span><span lang="zh">在奔跑中途更换 prompt 里的策略权重</span></h4></div><style>
 .ch-box {
   width: 100%;
