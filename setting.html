@@ -283,7 +283,7 @@ $$\tilde z_i = F_\Theta\big(\pi(W),\, t_1, \dots, t_i\big) \in \mathbb{R}^V, \qq
 <p><span class="tag">logits 最大差。</span>$\max_{i,v} \lvert \tilde z_{i,v} - z_{i,v} \rvert$，对所有文本位置和整个词表取最大。正文图里的“位数”是它的 $-\log_{10}$。</p>
 <p><span class="tag">生成。</span>贪心解码时每一步取 $\arg\max$，写出的 token 接回输入；比较的是两边写出的 token 序列。采样时两边使用同一串随机数，比较每一步取到的 token。</p>
 </div>
-<p>除了特别说明的地方，解释器在 float64 下运行。prompt 位置的 key 和 value 只算一次并缓存，之后每生成一个 token 只需要算新增的那个文本位置。</p>
+<p>有一部分解释器只输出最可能的 token，不输出 logits；对它们 $\tilde z_i$ 的取法见 I8。除了特别说明的地方，解释器在 float64 下运行。prompt 位置的 key 和 value 只算一次并缓存，之后每生成一个 token 只需要算新增的那个文本位置。</p>
 
 <h2>I2. 生成文本</h2>
 <p>四个公开模型，各用按它的形状写出的 GPT-2 架构解释器。输入是《爱丽丝漫游奇境》第一句的开头（17 个 token），贪心解码 48 个 token。</p>
@@ -315,52 +315,34 @@ $$g_e = \frac{\exp(r_e)}{\sum_{e' \in S} \exp(r_{e'})} \quad (e \in S), \qquad g
 
 <h2>I8. 解释器怎样完成每一种运算</h2>
 <p>输入序列先是 in-context weights 的位置，再是文本。以 GPT-2 XL 为例，权重位置 792,931 个，文本 1,024 个 token，文本占 0.13%。每种 in-context 运算对应哪些 outer 部件见正文表 2。层数的换算：GPT-2 家族每个 in-context layer 用 6 个 outer layer；Llama 家族用 25 个；Qwen3-30B-A3B 用的较新构造是 10 个。</p>
-<h3>outer embedding 是怎么实现的</h3>
-<p>这个附录和上面的实验无关，是为了说清楚一个容易混淆的地方：outer LLM 自己的 embedding 做什么，in-context embedding 又在哪里。</p>
-
-<h3>outer LLM 的输入向量分成几段</h3>
-<p>outer LLM 是 GPT-2 架构，输入的每个位置是一个宽度为 $D$ 的向量。它的 $D$ 个坐标被划成若干段，各有用途：</p>
+<h3>解释器的 tokenizer、embedding 和输出（以 GPT-2 XL 为例）</h3>
+<p><b>tokenizer。</b>解释器没有自己的 tokenizer。文本用 in-context LLM 的 tokenizer 切成 token 编号，解释器的词表大小 $V$ 等于它为之写出的那个形状的词表大小（GPT-2 家族共用的解释器是 50,257；Qwen2.5-0.5B 和 SmolLM2 共用的是 151,936）。较小的模型补零后放进同一个 prompt 布局，多出来的词表行的 logit 设为 $-10^{3}$。</p>
+<p><b>编号的编码。</b>把编号 $v$ 写成 $n$ 位二进制 $v = \sum_{k=1}^{n} \beta_k 2^{k-1}$，它的编码是 $2n$ 个 $\pm 1$：</p>
+$$c(v) = \bigl(s_1, \dots, s_n,\; -s_1, \dots, -s_n\bigr), \qquad s_k = 2\beta_k - 1, \qquad \langle c(u), c(v)\rangle = 2n - 4 \cdot \#\{k : u, v \text{ 的第 } k \text{ 位不同}\}.$$
+<p>所以 $u = v$ 时内积是 $2n$，否则至多 $2n - 4$。token 编号用 $n = 16$（32 个数），文本位置的编号用 $n = 10$（20 个数）。</p>
+<p><b>residual stream 的各段。</b>解释器每个位置的向量宽 $D = 24{,}569$，分成若干段：</p>
 <table class="small">
-<thead><tr><th>段</th><th>里面放什么</th><th>大小</th></tr></thead>
+<thead><tr><th>段</th><th>里面放什么</th><th>宽度</th></tr></thead>
 <tbody>
-<tr><td>token 编号码</td><td>这个位置的 token 是第几号（只有文本位置用）</td><td>$2n$ 个数</td></tr>
-<tr><td>位置编号码</td><td>这是文本的第几个位置</td><td>几十个数</td></tr>
-<tr><td>一行 in-context weights</td><td>某个矩阵的一行（只有权重位置用）</td><td>上千个数</td></tr>
-<tr><td>行号码</td><td>这是哪张表的第几行</td><td>几十个数</td></tr>
-<tr><td>工作区</td><td>outer LLM 运行时放 in-context LLM 的 hidden state 和中间结果</td><td>其余坐标</td></tr>
+<tr><td>token 编码、位置编码</td><td>文本位置上：这个 token 的 $c(v)$，以及它是文本第几个位置的 $c(t)$</td><td class="num">32，20</td></tr>
+<tr><td>行号编码</td><td>权重位置上：这是 in-context embedding、位置编码表或 unembedding 的第几行</td><td class="num">32，20，32</td></tr>
+<tr><td>输出编码</td><td>最后一层写出的、被选中 token 的 $c(u^*)$</td><td class="num">32</td></tr>
+<tr><td>in-context residual stream</td><td>in-context LLM 的 hidden state，正负各存一份</td><td class="num">$2 \times 1{,}600$</td></tr>
+<tr><td>一行权重</td><td>权重位置上放矩阵的一行；文本位置上这一段是工作区</td><td class="num">6,401</td></tr>
+<tr><td>读出的结果和标志</td><td>各次读取的结果，以及“这是哪张矩阵的行”“这是文本位置”等标志</td><td class="num">其余 14,800</td></tr>
 </tbody></table>
-
-<h3>编号的二进制码</h3>
-<p>把一个编号 $v$ 写成 $n$ 位二进制 $v = \sum_{k=1}^{n} \beta_k 2^{k-1}$，$\beta_k \in \{0, 1\}$。它的码是 $2n$ 个 $\pm 1$：</p>
-$$c(v) = \bigl(s_1, \dots, s_n,\; -s_1, \dots, -s_n\bigr), \qquad s_k = 2\beta_k - 1 .$$
-<p>例子：词表有 16 个 token 时 $n = 4$。5 号 token 从低位到高位是 1、0、1、0，所以 $c(5) = (+1, -1, +1, -1,\; -1, +1, -1, +1)$。（实现里 $n$ 总是取偶数，GPT-2 的词表用 $n = 16$。）</p>
-<p>两个码的内积只在编号相同时最大：</p>
-$$\langle c(u), c(v)\rangle \;=\; 2n - 4 \cdot \#\{\,k : u \text{ 和 } v \text{ 的第 } k \text{ 位不同}\,\}.$$
-<p>所以 $u = v$ 时内积是 $2n$，$u \ne v$ 时至多是 $2n - 4$。</p>
-
-<h3>文本位置：outer embedding</h3>
-<p>outer embedding 是一张普通的 embedding 矩阵，形状是 $V \times D$。它的第 $v$ 行在“token 编号码”那一段放 $c(v)$，其余坐标全是 0。这张表由生成 outer weights 的程序填好，不经过训练。</p>
-<p>所以 outer embedding 只告诉 outer LLM“这是第几号 token”。它不含这个 token 的意思。</p>
-
-<h3>权重位置：直接给向量</h3>
-<p>prompt 里放 in-context weights 的那些位置不经过 outer embedding。每个位置直接是一个实数向量：在“一行 in-context weights”那一段放这一行的数值，“行号码”那一段是一个码，说明这是哪张表的第几行。对 in-context embedding 的第 $u$ 行，这个码就是 $c(u)$。</p>
-<p>行号码和位置编号码不需要从外面给：权重在 prompt 里的排列是固定的，所以这两种码写在 outer LLM 的位置嵌入（outer positional embedding）里，同样由程序填好。只有更新网络新写出的行是例外，它们的行号码随输入一起给。</p>
-
-<h3>第一个 outer layer 用注意力查表</h3>
-<p>文本位置上是 token $v$。一个 outer attention head 做下面的事：</p>
-<ul>
-<li>query 取这个位置的 token 编号码 $c(v)$，乘一个大的常数 $\beta$。</li>
-<li>key 取每个权重位置的行号码 $c(u)$。</li>
-<li>value 取那个权重位置上的那一行 $E_u$。</li>
-</ul>
-<p>注意力权重是</p>
-$$\alpha_u = \frac{\exp\bigl(\beta \langle c(v), c(u)\rangle\bigr)}{\sum_{u'} \exp\bigl(\beta \langle c(v), c(u')\rangle\bigr)} ,$$
-<p>$\beta$ 足够大时，$\alpha_v \approx 1$，其余接近 0。这个 head 的输出就是 $\sum_u \alpha_u E_u \approx E_v$：它把 in-context embedding 的第 $v$ 行抄进了这个文本位置的 outer residual stream。</p>
-<p>从这一步之后，outer residual stream 里带的就是 in-context LLM 的 hidden state，后面的 outer layer 一层一层地执行 in-context layer 的计算。输出端的 in-context unembedding 也在 prompt 里，outer LLM 同样用注意力读它，算出 $\langle h, U_u\rangle + b_u$，得到 in-context LLM 的 logits。这里的注意力不是上面那种“只看一行”的查表：要得到的是内积的数值，所以用的是另一种构造（几个 head 以很小的角度去读，再把结果组合起来消掉误差），细节见正文。</p>
-
+<p><b>outer embedding。</b>一张 $V \times D = 50{,}257 \times 24{,}569$ 的表，由程序写出，不训练。第 $v$ 行在 token 编码那一段放 $c(v)$，其余全是 0。它只说明“这是第几号 token”。</p>
+<p><b>outer positional embedding。</b>长度是 prompt 位置数加文本长度，$792{,}931 + 1{,}024 = 793{,}955$，同样由程序写出。权重在 prompt 里的排列是固定的，所以每个权重位置的行号编码和“属于哪张矩阵”的标志都写在这里；文本位置上放“这是文本”的标志和位置编码 $c(t)$。</p>
+<p><b>权重位置。</b>不经过 outer embedding，直接给实数向量：在“一行权重”那一段放这一行的数值，其余为 0。792,931 个 prompt 位置是：1 个空位置，in-context embedding 的 50,257 行，in-context 位置编码表的 1,024 行，48 层每层 14,404 个，in-context unembedding 的 50,257 行。</p>
+<p><b>第一个 outer layer 查 in-context embedding。</b>文本位置上是 token $v$。一个 attention head 取 query 为 $\beta\, c(v)$（$\beta = 80$），key 为权重位置的行号编码 $c(u)$，value 为那个位置上的行 $E_u$。匹配的行得分 $2n\beta = 2{,}560$，其他行至多 $2{,}560 - 320$，所以其他行的权重不超过 $e^{-320}$，在 float64 下输出就是 $E_v$。同一层的第二个 head 用位置编码 $c(t)$ 以同样的办法取出 in-context 位置编码表的第 $t$ 行。Llama 家族没有位置编码表，prompt 里放的是旋转位置编码的 $(\cos, \sin)$ 表，同样按位置编码取出，再由解释器做旋转。</p>
+<p><b>输出，两种做法。</b></p>
 <div class="def">
-<p><span class="tag">一句话。</span>outer embedding 只负责报编号。token 的意思存在 in-context embedding 里，由 outer LLM 用注意力到 prompt 里查出来。所以同一个 outer LLM 换一个 prompt，就能运行另一个 in-context LLM。</p>
+<p><span class="tag">写出 logits。</span>要求 $D > V$。in-context unembedding 的每一行是一个 prompt 位置；解释器用读矩阵乘向量的办法把 $\langle h, U_u \rangle + b_u$ 写进 residual stream 里宽为 $V$ 的一段，解释器自己的 unembedding 是一张固定的选择矩阵，把这一段原样取出。图像模型、控制策略、国际象棋模型、Qwen3-0.6B、Qwen3-30B-A3B，以及导出成 GPT2LMHeadModel 的字符模型，对应的解释器用这种做法，采样就是从这些 logits 里采。</p>
+<p><span class="tag">只写出最可能的 token。</span>最后一个 attention head 取 query 为 $\beta_{\mathrm{out}}$ 乘以归一化后的 in-context hidden state（$\beta_{\mathrm{out}} = 10^5$），key 为 in-context unembedding 的各行，于是它注意到 logit 最大的那一行 $u^*$，把行号编码 $c(u^*)$ 抄到输出编码那一段。解释器的 unembedding 的第 $v$ 行是 $c(v)$，所以输出在 $u^*$ 处是 32，在别处至多 28。这不是 in-context LLM 的 logits，只有 $\arg\max$ 相同。GPT-2 家族，以及 Qwen2.5-0.5B、SmolLM2、TinyLlama 用这种做法（按第一种做法，GPT-2 XL 的解释器宽度会是 112,219）。</p>
 </div>
+<p>用第二种做法时，I1 里的“logits 最大差”是这样量的：把解释器最后一层之前带着的 in-context residual stream 读出来，对它施加 in-context LLM 自己的最后一次归一化和 unembedding，得到 $\tilde z_i$，再与直接运行的 $z_i$ 比较。token 一致数比较的是解释器自己输出的 $\arg\max$。</p>
+<p>解释器的 embedding 和 unembedding 是两张不同的表，不共用。导出成 <code>transformers.GPT2LMHeadModel</code> 时（只对小的字符模型做过），要求 head 数乘以 head 宽度等于 $D$；GPT-2 XL 对应的解释器有 25 个宽 6,404 的 head，不满足这个条件，用我们自己的代码运行。导出的模型里，权重位置作为 <code>inputs_embeds</code> 传入，文本位置用这个检查点自己的 embedding 查表。</p>
+<p><b>Qwen3 的 hybrid 解释器。</b>outer embedding 的第 $v$ 行不是二进制编码，而是宽为 $V$ 的一段里的 one-hot 向量，由 linear attention 精确取出 in-context embedding 的行；输出只有“写出 logits”一种做法，所以 $D \ge V$。</p>
 
 
 <h2>I9. 一致性结果</h2>
