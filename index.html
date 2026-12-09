@@ -6,6 +6,19 @@
 <meta name="robots" content="noindex">
 <title>In-Context Weights</title>
 <meta name="description" content="A GPT-2-architecture transformer whose prompt holds another model's weights, and which runs that model token for token.">
+<link rel="canonical" href="https://dangxingyu.github.io/llm-in-llm-blog/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Xingyu Dang">
+<meta property="og:title" content="In-Context Weights">
+<meta property="og:description" content="A GPT-2-architecture transformer whose prompt holds another model's weights, and which runs that model token for token.">
+<meta property="og:url" content="https://dangxingyu.github.io/llm-in-llm-blog/">
+<meta property="og:image" content="https://dangxingyu.github.io/covers/og-in-context-weights.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-11-30">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:creator" content="@xingyudang">
+<meta name="twitter:image" content="https://dangxingyu.github.io/covers/og-in-context-weights.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>/* Layout aligned with the megakernel post: 680px serif reading column, figures out to 880px, cool neutrals.
@@ -55,6 +68,9 @@ p > [lang="zh"], li > [lang="zh"], figcaption > [lang="zh"] { line-height: 1.85;
 .site-back { display: inline-flex; align-items: center; gap: 8px; font: 14px/1 var(--sans); color: var(--muted); text-decoration: none; padding: 8px 10px; margin: 0 0 6px -10px; border-radius: 6px; }
 .site-back:hover { color: var(--ink); background: var(--panel); }
 .site-back svg { width: 16px; height: 16px; }
+/* the ink banner above the title (画中画, from the homepage's covers), as in the site's other articles */
+.post-banner { display: block; width: 100%; height: auto; aspect-ratio: 5 / 1; object-fit: cover; object-position: 50% 50%; border-bottom: 1px solid var(--rule); }
+@media (max-width: 640px) { .post-banner { aspect-ratio: 3 / 1; } }
 
 h1 { font-size: clamp(32px, 5.4vw, 42px); line-height: 1.14; letter-spacing: -0.01em; font-weight: 600; color: var(--ink); margin: 0; text-wrap: balance; }
 .tagline { font: 600 clamp(20px, 2.8vw, 24px)/1.3 var(--read); color: var(--ink); margin: 10px 0 0; }
@@ -310,6 +326,7 @@ ol.refs-list li::marker { color: var(--muted); font-variant-numeric: tabular-num
 .todo b { color: var(--ink); }</style>
 </head>
 <body>
+<img class="post-banner" src="/covers/banner-in-context-weights.webp" alt="" width="2400" height="480">
 <div class="wrap">
 <header class="col masthead">
   <div class="langsw"><div class="tray" role="group" aria-label="Language"><button type="button" data-set="en">EN</button><button type="button" data-set="zh">中文</button></div></div>
@@ -5773,6 +5790,13 @@ new MutationObserver(function () { if (!playing && isReady) frame(tPlay); }).obs
   var links = Array.from(document.querySelectorAll('.toc a')), secs = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
   var ol = document.querySelector('.toc > ol');
   function mark() {
+    // on wide screens the contents column starts below the banner, then stays at its usual place
+    var toc = document.querySelector('.toc'), banner = document.querySelector('.post-banner');
+    if (toc && banner) {
+      var fixed = getComputedStyle(toc).position === 'fixed', top = Math.max(96, banner.getBoundingClientRect().bottom + 32);
+      toc.style.top = fixed ? top + 'px' : '';
+      toc.style.maxHeight = fixed ? (window.innerHeight - top - 32) + 'px' : '';
+    }
     var y = window.scrollY + 90, idx = 0;
     for (var i = 0; i < secs.length; i++) if (secs[i] && secs[i].offsetTop <= y) idx = i;
     links.forEach(function (a, i) { a.classList.toggle('active', i === idx); });
@@ -5783,7 +5807,7 @@ new MutationObserver(function () { if (!playing && isReady) frame(tPlay); }).obs
       else if (b0 > nav.scrollTop + nav.clientHeight) nav.scrollTop = b0 - nav.clientHeight + 12;
     }
   }
-  window.addEventListener('scroll', mark, { passive: true }); mark();
+  window.addEventListener('scroll', mark, { passive: true }); window.addEventListener('resize', mark); mark();
 })();
 </script>
 <button type="button" id="btt" aria-label="Back to top" title="Back to top">
