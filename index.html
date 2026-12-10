@@ -82,12 +82,21 @@ h1 { font-size: clamp(32px, 5.4vw, 42px); line-height: 1.14; letter-spacing: -0.
 .toc { font-family: var(--sans); max-width: var(--col); margin: 26px auto 0; }
 .toc ol { list-style: none; margin: 0; padding: 0; }
 .toc a { color: var(--muted); text-decoration: none; }
-.toc a:hover, .toc a.active { color: var(--ink); }
-.toc .toc-h { display: block; margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.toc > ol { display: block; border-left: 1px solid var(--rule); }
-.toc > ol > li > a { display: block; white-space: normal; padding: 5px 0 5px 14px; margin-left: -1px; border-left: 2px solid transparent; font-size: 13.5px; line-height: 1.35; }
-.toc > ol > li > a.active { border-left-color: var(--O); color: var(--ink); }
-.toc > ol > li.toc-g { padding: 11px 0 3px 14px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--O); line-height: 1.3; }
+.toc .toc-h { display: block; margin: 0 0 12px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+/* A rail runs beside the list: grey for the whole post, blue down to the section being read, a thicker mark on that section. */
+.toc > ol { display: block; position: relative; padding-left: 2px; }
+.toc > ol::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; border-radius: 2px;
+  background: linear-gradient(var(--O), var(--O)) 0 0 / 100% var(--p0, 0px) no-repeat var(--rule); opacity: .55; }
+.toc > ol::after { content: ""; position: absolute; left: -1px; top: var(--p0, 0px); width: 4px; height: var(--p1, 0px); border-radius: 4px; background: var(--O);
+  transition: top .22s ease, height .22s ease; }
+.toc > ol > li > a { display: block; white-space: normal; padding: 5px 10px 5px 14px; margin: 1px 0; border-radius: 0 8px 8px 0; font-size: 13.5px; line-height: 1.35;
+  transition: color .15s, background-color .15s; }
+.toc > ol > li > a.read { color: var(--text); }
+.toc > ol > li > a:hover { color: var(--ink); background: var(--panel); }
+.toc > ol > li > a.active { color: var(--O); font-weight: 600; background: var(--wash-o); }
+.toc > ol > li.toc-g { display: flex; align-items: center; gap: 8px; padding: 14px 0 5px 14px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink); line-height: 1.3; }
+.toc > ol > li.toc-g i { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--ink); color: var(--bg); font: 700 11px/18px var(--sans); text-align: center; letter-spacing: 0; }
+.toc > ol > li.toc-end { color: var(--muted); }
 html:has(.toc) { scroll-padding-top: 24px; }
 @media (min-width: 1180px) {
   .toc { position: fixed; top: 96px; left: max(12px, calc(50% - 440px - 248px)); width: min(208px, calc(50vw - 440px - 28px)); max-width: none; margin: 0; padding: 0;
@@ -95,6 +104,32 @@ html:has(.toc) { scroll-padding-top: 24px; }
   .toc > ol > li > a { font-size: 13px; }
 }
 @media (min-width: 1400px) { .toc > ol > li > a { font-size: 13.5px; } }
+
+/* The post on X that announced this post. It lives in the right margin, as the contents list lives in the left one,
+   and only where that margin is wide enough for it (>= 1400 px); narrower screens do not show it. */
+.xrail { display: none; font-family: var(--sans); }
+.xrail .x-h { margin: 0 0 12px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.xcard { border: 1px solid var(--rule); border-radius: 12px; background: var(--bg); padding: 14px 14px 12px; color: var(--ink); box-shadow: 0 1px 2px rgba(16, 21, 28, .04), 0 8px 24px -12px rgba(16, 21, 28, .12); }
+.xcard a { color: inherit; text-decoration: none; }
+.xcard .x-top { display: block; }
+.xcard .x-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.xcard .x-av { width: 36px; height: 36px; border-radius: 50%; flex: none; object-fit: cover; background: var(--panel); }
+.xcard .x-who { display: flex; flex-direction: column; min-width: 0; font-size: 12.5px; line-height: 1.35; }
+.xcard .x-who b { font-weight: 600; font-size: 14px; }
+.xcard .x-who span { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xcard .x-mark { margin-left: auto; width: 16px; height: 16px; flex: none; fill: var(--ink); }
+.xcard .x-text { display: block; margin: 12px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--text); white-space: pre-line; overflow-wrap: anywhere; }
+.xcard .x-media { display: grid; gap: 6px; margin: 12px 0 0; }
+.xcard .x-media img, .xcard .x-media video { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--rule); background: var(--panel); }
+.xcard .x-foot { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.xcard .x-like { display: inline-flex; align-items: center; gap: 5px; }
+.xcard .x-like svg { width: 15px; height: 15px; fill: var(--I); }
+.xcard .x-open { margin-left: auto; font-weight: 600; color: var(--O); }
+.xcard .x-top:hover b, .xcard .x-open:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (min-width: 1400px) {
+  .xrail { display: block; position: fixed; top: 96px; left: calc(50% + 440px + 40px); width: min(272px, calc(50vw - 440px - 56px));
+           z-index: 30; max-height: calc(100vh - 128px); overflow-y: auto; scrollbar-width: thin; }
+}
 
 .part { margin: 72px 0 0; padding-top: 18px; border-top: 2px solid var(--O); scroll-margin-top: 24px; }
 .part .pk { display: block; font: 700 12px/1.2 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--O); margin-bottom: 6px; }
@@ -340,7 +375,7 @@ ol.refs-list li::marker { color: var(--muted); font-variant-numeric: tabular-num
   <ol>
     <li><a href="#tldr"><span lang="en">TL;DR</span><span lang="zh">概要</span></a></li>
     <li><a href="#what"><span lang="en">What we built</span><span lang="zh">我们做了什么</span></a></li>
-    <li class="toc-g"><span lang="en">Part 1 · Inference</span><span lang="zh">第一部分 · 推理与解码</span></li>
+    <li class="toc-g"><i>1</i><span lang="en">Inference</span><span lang="zh">推理与解码</span></li>
     <li><a href="#generate"><span lang="en">Generating</span><span lang="zh">生成文本</span></a></li>
     <li><a href="#swap"><span lang="en">Swapping models</span><span lang="zh">更换模型</span></a></li>
     <li><a href="#other"><span lang="en">Draw &amp; control</span><span lang="zh">画画与控制</span></a></li>
@@ -349,7 +384,7 @@ ol.refs-list li::marker { color: var(--muted); font-variant-numeric: tabular-num
     <li><a href="#bench"><span lang="en">Agent benchmark</span><span lang="zh">给 agent 的题</span></a></li>
     <li><a href="#nesting"><span lang="en">Nesting</span><span lang="zh">嵌套</span></a></li>
     <li><a href="#limits"><span lang="en">Where it breaks</span><span lang="zh">在哪里出错</span></a></li>
-    <li class="toc-g"><span lang="en">Part 2 · Joint training</span><span lang="zh">第二部分 · 联合训练</span></li>
+    <li class="toc-g"><i>2</i><span lang="en">Joint training</span><span lang="zh">联合训练</span></li>
     <li><a href="#training"><span lang="en">Joint training</span><span lang="zh">联合训练</span></a></li>
     <li><a href="#t-results"><span lang="en">Better, in fewer steps</span><span lang="zh">更好，步数更少</span></a></li>
     <li><a href="#t-arch"><span lang="en">The architecture it finds</span><span lang="zh">它找到的架构</span></a></li>
@@ -357,15 +392,16 @@ ol.refs-list li::marker { color: var(--muted); font-variant-numeric: tabular-num
     <li><a href="#t-reuse"><span lang="en">It generalizes</span><span lang="zh">可以泛化</span></a></li>
     <li><a href="#t-full"><span lang="en">All of the interpreter</span><span lang="zh">训练整个解释器</span></a></li>
     <li><a href="#t-cost"><span lang="en">Which numbers carry the gain</span><span lang="zh">哪些数带来收益</span></a></li>
-    <li class="toc-g"><span lang="en">Part 3 · Writing weights</span><span lang="zh">第三部分 · 写权重</span></li>
+    <li class="toc-g"><i>3</i><span lang="en">Writing weights</span><span lang="zh">写权重</span></li>
     <li><a href="#writing"><span lang="en">Writing while reading</span><span lang="zh">边读边写权重</span></a></li>
-    <li class="toc-g"><span lang="en">Closing</span><span lang="zh">其他</span></li>
+    <li class="toc-g toc-end"><span lang="en">Closing</span><span lang="zh">其他</span></li>
     <li><a href="#related"><span lang="en">Related work</span><span lang="zh">相关工作</span></a></li>
     <li><a href="#ack"><span lang="en">Acknowledgements</span><span lang="zh">致谢</span></a></li>
     <li><a href="#refs"><span lang="en">References</span><span lang="zh">参考文献</span></a></li>
     <li><a href="#cite"><span lang="en">Citation</span><span lang="zh">引用</span></a></li>
   </ol>
 </nav>
+
 
 <main class="col">
 <section id="tldr"><div class="tldr">
@@ -5731,17 +5767,29 @@ new MutationObserver(function () { if (!playing && isReady) frame(tPlay); }).obs
 </ol>
 </section>
 <section id="cite"><h2><span lang="en">Citation</span><span lang="zh">引用</span></h2>
-<style>pre.bib{font:12.5px/1.6 var(--mono,ui-monospace,monospace);background:var(--panel,#f3f5f8);color:var(--ink,#10151c);padding:14px 16px;border-radius:10px;overflow-x:auto;margin:16px 0 0;white-space:pre}.bibrow{display:flex;justify-content:flex-end;margin-top:8px}.bibrow button{font:600 13px/1 var(--sans,system-ui,sans-serif);color:var(--bg,#fff);background:var(--ink,#10151c);border:0;border-radius:999px;padding:9px 16px;cursor:pointer}</style>
-<pre class="bib" id="bib">@misc{dang2026incontextweights,
-  title        = {In-Context Weights},
-  author       = {Dang, Xingyu},
-  year         = {2026},
-  month        = dec,
-  howpublished = {\url{https://dangxingyu.github.io/in-context-weights/}},
-  note         = {Blog post}
-}</pre>
-<div class="bibrow"><button id="copy-bib" type="button">Copy BibTeX</button></div>
-<script>(function(){var cb=document.getElementById("copy-bib"),el=document.getElementById("bib");if(!cb||!el)return;cb.addEventListener("click",function(){var done=function(){cb.textContent="Copied";setTimeout(function(){cb.textContent="Copy BibTeX";},1600);};var fallback=function(){var r=document.createRange();r.selectNodeContents(el);var s=getSelection();s.removeAllRanges();s.addRange(r);cb.textContent="Selected, press ⌘C";};try{navigator.clipboard.writeText(el.textContent).then(done,fallback);}catch(e){fallback();}});})();</script>
+<style>
+.bibcard{margin:18px 0 0;border:1px solid var(--rule,#e4e7ec);border-radius:12px;overflow:hidden;background:var(--bg,#fff)}
+.bibbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 16px;background:var(--panel,#f3f5f8);border-bottom:1px solid var(--rule,#e4e7ec)}
+.bibtag{font:600 12px/1 var(--sans,system-ui,sans-serif);letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#667080)}
+.bibbar button{display:inline-flex;align-items:center;gap:7px;font:600 13px/1 var(--sans,system-ui,sans-serif);color:var(--ink,#10151c);background:var(--bg,#fff);border:1px solid var(--rule-2,#cdd3dc);border-radius:8px;padding:7px 12px;cursor:pointer;transition:border-color .15s,color .15s}
+.bibbar button:hover{border-color:var(--ink,#10151c)}
+.bibbar button svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bibbar button .ok{display:none}
+.bibbar button.done{color:var(--peer,#0f766e);border-color:var(--peer,#0f766e)}
+.bibbar button.done .ok{display:block}.bibbar button.done .cp{display:none}
+pre.bib{font:13px/1.75 var(--mono,ui-monospace,monospace);color:var(--ink,#10151c);background:none;padding:16px 18px 18px;margin:0;border:0;border-radius:0;overflow-x:auto;white-space:pre;tab-size:2}
+pre.bib .bt{color:var(--O,#1f5db8);font-weight:600}pre.bib .bf{color:var(--muted,#667080)}pre.bib .bu{color:var(--O,#1f5db8)}
+</style>
+<div class="bibcard"><div class="bibbar"><span class="bibtag">BibTeX</span><button id="copy-bib" type="button" aria-label="Copy BibTeX"><svg class="cp" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><svg class="ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="lab"><span lang="en">Copy</span><span lang="zh">复制</span></span></button></div>
+<pre class="bib" id="bib"><span class="bt">@misc</span>{dang2026incontextweights,
+  <span class="bf">title        =</span> {In-Context Weights},
+  <span class="bf">author       =</span> {Dang, Xingyu},
+  <span class="bf">year         =</span> {2026},
+  <span class="bf">month        =</span> dec,
+  <span class="bf">howpublished =</span> {\url{<span class="bu">https://dangxingyu.github.io/in-context-weights/</span>}},
+  <span class="bf">note         =</span> {Blog post}
+}</pre></div>
+<script>(function(){var cb=document.getElementById("copy-bib"),el=document.getElementById("bib");if(!cb||!el)return;var lab=cb.querySelector(".lab"),t0=lab.innerHTML;cb.addEventListener("click",function(){var done=function(){cb.classList.add("done");lab.textContent="Copied";setTimeout(function(){cb.classList.remove("done");lab.innerHTML=t0;},1600);};var fallback=function(){var r=document.createRange();r.selectNodeContents(el);var s=getSelection();s.removeAllRanges();s.addRange(r);lab.textContent="Selected, press \u2318C";};try{navigator.clipboard.writeText(el.textContent).then(done,fallback);}catch(e){fallback();}});})();</script>
 </section>
 <footer><span lang="en">Code and run logs will be released.</span><span lang="zh">代码和运行日志将会公开。</span></footer>
 </main>
@@ -5766,12 +5814,20 @@ new MutationObserver(function () { if (!playing && isReady) frame(tPlay); }).obs
       toc.style.top = fixed ? top + 'px' : '';
       toc.style.maxHeight = fixed ? (window.innerHeight - top - 32) + 'px' : '';
     }
+    var xr = document.querySelector('.xrail');                 // the card in the right margin follows the same rule
+    if (xr && banner) {
+      var xf = getComputedStyle(xr).position === 'fixed', xt = Math.max(96, banner.getBoundingClientRect().bottom + 32);
+      xr.style.top = xf ? xt + 'px' : '';
+      xr.style.maxHeight = xf ? (window.innerHeight - xt - 32) + 'px' : '';
+    }
     var y = window.scrollY + 90, idx = 0;
     for (var i = 0; i < secs.length; i++) if (secs[i] && secs[i].offsetTop <= y) idx = i;
-    links.forEach(function (a, i) { a.classList.toggle('active', i === idx); });
+    links.forEach(function (a, i) { a.classList.toggle('active', i === idx); a.classList.toggle('read', i < idx); });
+    if (ol && links[idx]) {                                    // the rail beside the list is filled down to the current section
+      ol.style.setProperty('--p0', links[idx].offsetTop + 'px'); ol.style.setProperty('--p1', links[idx].offsetHeight + 'px'); }
     var nav = ol && ol.parentNode;
     if (nav && links[idx] && nav.scrollHeight > nav.clientHeight) {
-      var t0 = links[idx].offsetTop, b0 = t0 + links[idx].offsetHeight;
+      var t0 = ol.offsetTop + links[idx].offsetTop, b0 = t0 + links[idx].offsetHeight;
       if (t0 < nav.scrollTop) nav.scrollTop = Math.max(0, t0 - 12);
       else if (b0 > nav.scrollTop + nav.clientHeight) nav.scrollTop = b0 - nav.clientHeight + 12;
     }
