@@ -363,6 +363,7 @@ ol.refs-list li::marker { color: var(--muted); font-variant-numeric: tabular-num
     <li><a href="#related"><span lang="en">Related work</span><span lang="zh">相关工作</span></a></li>
     <li><a href="#ack"><span lang="en">Acknowledgements</span><span lang="zh">致谢</span></a></li>
     <li><a href="#refs"><span lang="en">References</span><span lang="zh">参考文献</span></a></li>
+    <li><a href="#cite"><span lang="en">Citation</span><span lang="zh">引用</span></a></li>
   </ol>
 </nav>
 
@@ -5728,6 +5729,17 @@ new MutationObserver(function () { if (!playing && isReady) frame(tPlay); }).obs
 <li id="ref-25"><b>25</b><div>Pérez, Barceló and Marinkovic. <i>Attention is Turing-Complete</i>. Journal of Machine Learning Research 22(75), 2021.</div></li>
 <li id="ref-26"><b>26</b><div>Karvonen. <i>Emergent World Models and Latent Variable Estimation in Chess-Playing Language Models</i>. arXiv:2403.15498, 2024. Models: huggingface.co/adamkarvonen/chess_llms.</div></li>
 </ol>
+</section>
+<section id="cite"><h2><span lang="en">Citation</span><span lang="zh">引用</span></h2>
+<style>pre.bib{font:12.5px/1.6 var(--mono,ui-monospace,monospace);background:var(--panel,#f3f5f8);color:var(--ink,#10151c);padding:14px 16px;border-radius:10px;overflow-x:auto;margin:16px 0 0;white-space:pre}.bibrow{display:flex;justify-content:flex-end;margin-top:8px}.bibrow button{font:600 13px/1 var(--sans,system-ui,sans-serif);color:var(--bg,#fff);background:var(--ink,#10151c);border:0;border-radius:999px;padding:9px 16px;cursor:pointer}</style>
+<pre class="bib" id="bib">@misc{dang2026incontextweights,
+  title        = {In-Context Weights},
+  author       = {Dang, Xingyu},
+  year         = {2026},
+  howpublished = {Blog post}
+}</pre>
+<div class="bibrow"><button id="copy-bib" type="button">Copy BibTeX</button></div>
+<script>(function(){var cb=document.getElementById("copy-bib"),el=document.getElementById("bib");if(!cb||!el)return;cb.addEventListener("click",function(){var done=function(){cb.textContent="Copied";setTimeout(function(){cb.textContent="Copy BibTeX";},1600);};var fallback=function(){var r=document.createRange();r.selectNodeContents(el);var s=getSelection();s.removeAllRanges();s.addRange(r);cb.textContent="Selected, press ⌘C";};try{navigator.clipboard.writeText(el.textContent).then(done,fallback);}catch(e){fallback();}});})();</script>
 </section>
 <footer><span lang="en">Code and run logs will be released.</span><span lang="zh">代码和运行日志将会公开。</span></footer>
 </main>
