@@ -105,32 +105,6 @@ html:has(.toc) { scroll-padding-top: 24px; }
 }
 @media (min-width: 1400px) { .toc > ol > li > a { font-size: 13.5px; } }
 
-/* The post on X that announced this post. It lives in the right margin, as the contents list lives in the left one,
-   and only where that margin is wide enough for it (>= 1400 px); narrower screens do not show it. */
-.xrail { display: none; font-family: var(--sans); }
-.xrail .x-h { margin: 0 0 12px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.xcard { border: 1px solid var(--rule); border-radius: 12px; background: var(--bg); padding: 14px 14px 12px; color: var(--ink); box-shadow: 0 1px 2px rgba(16, 21, 28, .04), 0 8px 24px -12px rgba(16, 21, 28, .12); }
-.xcard a { color: inherit; text-decoration: none; }
-.xcard .x-top { display: block; }
-.xcard .x-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.xcard .x-av { width: 36px; height: 36px; border-radius: 50%; flex: none; object-fit: cover; background: var(--panel); }
-.xcard .x-who { display: flex; flex-direction: column; min-width: 0; font-size: 12.5px; line-height: 1.35; }
-.xcard .x-who b { font-weight: 600; font-size: 14px; }
-.xcard .x-who span { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.xcard .x-mark { margin-left: auto; width: 16px; height: 16px; flex: none; fill: var(--ink); }
-.xcard .x-text { display: block; margin: 12px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--text); white-space: pre-line; overflow-wrap: anywhere; }
-.xcard .x-media { display: grid; gap: 6px; margin: 12px 0 0; }
-.xcard .x-media img, .xcard .x-media video { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--rule); background: var(--panel); }
-.xcard .x-foot { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.xcard .x-like { display: inline-flex; align-items: center; gap: 5px; }
-.xcard .x-like svg { width: 15px; height: 15px; fill: var(--I); }
-.xcard .x-open { margin-left: auto; font-weight: 600; color: var(--O); }
-.xcard .x-top:hover b, .xcard .x-open:hover { text-decoration: underline; text-underline-offset: 3px; }
-@media (min-width: 1400px) {
-  .xrail { display: block; position: fixed; top: 96px; left: calc(50% + 440px + 40px); width: min(272px, calc(50vw - 440px - 56px));
-           z-index: 30; max-height: calc(100vh - 128px); overflow-y: auto; scrollbar-width: thin; }
-}
-
 .part { margin: 72px 0 0; padding-top: 18px; border-top: 2px solid var(--O); scroll-margin-top: 24px; }
 .part .pk { display: block; font: 700 12px/1.2 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--O); margin-bottom: 6px; }
 .part h2.pt { font-size: 29px; line-height: 1.22; font-weight: 600; color: var(--ink); margin: 0; text-wrap: balance; }
@@ -401,7 +375,6 @@ ol.refs-list li::marker { color: var(--muted); font-variant-numeric: tabular-num
     <li><a href="#cite"><span lang="en">Citation</span><span lang="zh">引用</span></a></li>
   </ol>
 </nav>
-
 
 <main class="col">
 <section id="tldr"><div class="tldr">
@@ -5813,12 +5786,6 @@ pre.bib .bt{color:var(--O,#1f5db8);font-weight:600}pre.bib .bf{color:var(--muted
       var fixed = getComputedStyle(toc).position === 'fixed', top = Math.max(96, banner.getBoundingClientRect().bottom + 32);
       toc.style.top = fixed ? top + 'px' : '';
       toc.style.maxHeight = fixed ? (window.innerHeight - top - 32) + 'px' : '';
-    }
-    var xr = document.querySelector('.xrail');                 // the card in the right margin follows the same rule
-    if (xr && banner) {
-      var xf = getComputedStyle(xr).position === 'fixed', xt = Math.max(96, banner.getBoundingClientRect().bottom + 32);
-      xr.style.top = xf ? xt + 'px' : '';
-      xr.style.maxHeight = xf ? (window.innerHeight - xt - 32) + 'px' : '';
     }
     var y = window.scrollY + 90, idx = 0;
     for (var i = 0; i < secs.length; i++) if (secs[i] && secs[i].offsetTop <= y) idx = i;
